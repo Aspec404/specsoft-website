@@ -1938,6 +1938,19 @@
                         background: transparent; color: var(--text-primary, #f5f5f5); 
                         box-shadow: 0 0 30px var(--accent-glow), inset 0 0 20px var(--accent-dim);
                     }
+
+                    .sp-actions { display: grid; gap: 10px; }
+
+                    .sp-btn-secondary {
+                        background: transparent; color: var(--text-secondary, #999);
+                        border-color: var(--border-hover, #404040);
+                    }
+
+                    .sp-btn-secondary:hover { color: var(--text-primary, #f5f5f5); }
+
+                    @media (max-width: 480px) {
+                        .sp-modal-box { padding: 30px 22px; }
+                    }
                 </style>
                 
                 <div class="sp-modal-box">
@@ -1949,11 +1962,27 @@
                     </div>
                     <h3 class="sp-title">System Update</h3>
                     <div class="sp-version">VERSION ${releaseVersion}</div>
-                    <p class="sp-text">The Website got its latest update. Please restart the page to apply the latest changes, thank you!</p>
-                    <button class="sp-btn" onclick="location.reload(true)">Restart Page</button>
+                    <p class="sp-text">A new SPECSOFT update is ready. Restart now to load the latest changes, or stay here and update later.</p>
+                    <div class="sp-actions">
+                        <button class="sp-btn" data-update-restart>Restart to Update</button>
+                        <button class="sp-btn sp-btn-secondary" data-update-later>Let Me Stay for a Bit</button>
+                    </div>
                 </div>
             `;
             document.body.appendChild(popup);
+
+            popup.querySelector('[data-update-restart]').addEventListener('click', function () {
+                window.location.reload();
+            });
+            popup.querySelector('[data-update-later]').addEventListener('click', function () {
+                popup.remove();
+                // Offer the update again after five minutes if the visitor stays on this page.
+                window.setTimeout(function () {
+                    if (!hasWarned) return;
+                    hasWarned = false;
+                    checkVersion();
+                }, 5 * 60 * 1000);
+            });
         }
 
         checkVersion();

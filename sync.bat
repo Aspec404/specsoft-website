@@ -1,7 +1,10 @@
 @echo off
-setlocal enabledelayedexpansion
+setlocal
 title SPECSOFT - Sync to Live Site
 color 0A
+set "DEFAULT_RELEASE=2.8.6"
+
+cd /d "%~dp0"
 
 echo.
 echo  ============================================
@@ -9,106 +12,143 @@ echo    SPECSOFT(R) - Sync ^& Deploy
 echo  ============================================
 echo.
 
-:: ---- Check that we're in a git repo ----
-git rev-parse --is-inside-work-tree >nul 2>&1
+:: Check Git and initialize the repository if needed.
+git --version >nul 2>&1
 if errorlevel 1 (
-    color 0C
-    echo  [ERROR] This folder is not a Git repository.
-    echo  Make sure sync.bat is in the root of your project folder.
-    echo.
-    pause
-    exit /b 1
+    echo [ERROR] Git is not installed or not in PATH.
+    goto FAILED
 )
 
-:: ---- Show what's changed ----
-echo  [1/5] Checking for changes...
-echo.
-git status --short
+git rev-parse --is-inside-work-tree >nul 2>&1
+if errorlevel 1 (
+    echo [INFO] Initializing Git repository...
+    git init
+    if errorlevel 1 goto FAILED
+)
 
-:: ---- Check if there's anything to commit ----
-git diff --quiet && git diff --cached --quiet
+git branch -M main
+if errorlevel 1 goto FAILED
+
+git remote get-url origin >nul 2>&1
+if errorlevel 1 (
+    echo.
+    echo [SETUP] No GitHub remote found.
+    set /p "REMOTE_URL=Enter your GitHub repository URL: "
+    if not defined REMOTE_URL (
+        echo [ERROR] Repository URL is required.
+        goto FAILED
+    )
+    git remote add origin "%REMOTE_URL%"
+    if errorlevel 1 goto FAILED
+)
+
+echo.
+echo [1/6] Checking for changes...
+git status --short
+echo.
+
+:: Keep the user's existing staging area intact.
+git diff --cached --quiet
+if errorlevel 1 (
+    echo [ERROR] You already have staged changes.
+    echo Commit or unstage them before syncing.
+    goto FAILED
+)
+
+set "COMMIT_MSG="
+set /p "COMMIT_MSG=Commit message (Enter for auto): "
+if not defined COMMIT_MSG set "COMMIT_MSG=SPECSOFT update"
+
+echo.
+echo [3/6] FILE SELECTION
+echo Press ENTER immediately to stage EVERYTHING.
+echo Otherwise, enter file paths one at a time.
+echo Example: index.html
+echo Example: assets/music/theme.mp3
+echo.
+set "FILE="
+set /p "FILE=Enter first file path: "
+
+if not defined FILE (
+    git add -A
+    if errorlevel 1 goto FAILED
+) else (
+    call :ADD_FILES
+    if errorlevel 1 goto FAILED
+)
+
+echo [4/6] Selected files staged.
+git diff --cached --quiet
 if not errorlevel 1 (
     color 0E
     echo.
-    echo  [INFO] No changes detected. Nothing to push.
-    echo.
-    pause
-    exit /b 0
+    echo [INFO] No selected changes to commit.
+    goto END
 )
 
-:: ---- Ask for commit message ----
 echo.
-echo  --------------------------------------------
-echo.
-set "commitmsg="
-set /p "commitmsg=  Commit message (press ENTER for auto): "
-
-if "!commitmsg!"=="" (
-    for /f "tokens=1-4 delims=/ " %%a in ('date /t') do set "datepart=%%d-%%b-%%c"
-    for /f "tokens=1-2 delims=:." %%a in ('time /t') do set "timepart=%%a:%%b"
-    set "commitmsg=Auto-sync !datepart! !timepart!"
-)
-
-:: ---- Update Version File ----
-echo.
-echo  [2/5] Updating version.json for live site popup...
-powershell -NoProfile -Command "$build = Get-Date -Format 'yyyyMMddHHmmss'; $release = '2.8.5'; '{ \"version\": \"' + $build + '\", \"release\": \"' + $release + '\" }' | Out-File -FilePath version.json -Encoding utf8"
-
-:: ---- Stage all changes ----
-echo  [3/5] Staging changes...
-git add .
+echo [5/6] Preparing release metadata...
+echo [6/6] ENTER UPDATE VERSION
+echo The release number updates version.json and the homepage HUD.
+for /f "usebackq delims=" %%V in (`powershell -NoProfile -Command "try { (Get-Content -Raw version.json | ConvertFrom-Json).release } catch { '%DEFAULT_RELEASE%' }"`) do set "CURRENT_RELEASE=%%V"
+if not defined CURRENT_RELEASE set "CURRENT_RELEASE=%DEFAULT_RELEASE%"
+set "RELEASE_VERSION="
+set /p "RELEASE_VERSION=New release version (Enter to keep %CURRENT_RELEASE%): "
+if not defined RELEASE_VERSION set "RELEASE_VERSION=%CURRENT_RELEASE%"
+powershell -NoProfile -Command "if ('%RELEASE_VERSION%' -match '^\d{1,3}(\.\d{1,3}){2}$') { exit 0 } else { exit 1 }" >nul 2>&1
 if errorlevel 1 (
-    color 0C
-    echo.
-    echo  [ERROR] git add failed.
-    pause
-    exit /b 1
+    echo [ERROR] Use three numeric parts, for example 2.8.6.
+    goto FAILED
 )
 
-:: ---- Commit ----
-echo  [4/5] Committing...
-git commit -m "!commitmsg!"
-if errorlevel 1 (
-    color 0C
-    echo.
-    echo  [ERROR] git commit failed. Check the message above.
-    pause
-    exit /b 1
-)
+echo [INFO] Applying release %RELEASE_VERSION% to version.json and index.html...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$jsonPath = Join-Path (Get-Location) 'version.json'; $htmlPath = Join-Path (Get-Location) 'index.html'; $batPath = Join-Path (Get-Location) 'sync.bat'; $build = Get-Date -Format 'yyyyMMddHHmmss'; @{ version = $build; release = '%RELEASE_VERSION%' } | ConvertTo-Json -Compress | Set-Content -Path $jsonPath -Encoding utf8; $html = [IO.File]::ReadAllText($htmlPath); $q = [char]34; $pattern = '(<div class=' + $q + 'hud-item' + $q + '>VER )[^<]*(</div>)'; if (-not [regex]::IsMatch($html, $pattern)) { throw 'Could not find the homepage version HUD.' }; $updated = [regex]::Replace($html, $pattern, ('${1}%RELEASE_VERSION%${2}')); [IO.File]::WriteAllText($htmlPath, $updated); $bat = [IO.File]::ReadAllText($batPath); $batPattern = '(?m)^set ' + $q + 'DEFAULT_RELEASE=[0-9.]+' + $q + '.*$'; $batReplacement = 'set ' + $q + 'DEFAULT_RELEASE=%RELEASE_VERSION%' + $q; if (-not [regex]::IsMatch($bat, $batPattern)) { throw 'Could not find the sync.bat default release.' }; [IO.File]::WriteAllText($batPath, [regex]::Replace($bat, $batPattern, $batReplacement))"
+if errorlevel 1 goto FAILED
+git add -- version.json index.html sync.bat
+if errorlevel 1 goto FAILED
 
-:: ---- Push ----
-echo  [5/5] Pushing to GitHub...
-git push
-if errorlevel 1 (
-    color 0C
-    echo.
-    echo  [ERROR] git push failed. Check your internet or GitHub login.
-    pause
-    exit /b 1
-)
+echo [INFO] Committing...
+git commit -m "%COMMIT_MSG%"
+if errorlevel 1 goto FAILED
 
-:: ---- Success ----
+echo [INFO] Pushing to GitHub...
+git push -u origin main
+if errorlevel 1 goto FAILED
+
+color 0A
 echo.
 echo  ============================================
 echo    SUCCESS! Pushed to GitHub.
 echo.
-echo    Netlify will auto-deploy in ~30 seconds.
-echo    Active users will be prompted to refresh!
+echo    Netlify will auto-deploy in about 30 seconds.
+echo    Active visitors will see the update prompt.
 echo.
-echo    Live site:
-echo    https://specsoftdev.netlify.app
-echo.
-echo    Tip: press Ctrl+Shift+R on the live site
-echo    to bypass cache and see the newest version.
+echo    Live site: https://specsoftdev.netlify.app
 echo  ============================================
 echo.
+choice /C YN /M "Open the live site now"
+if errorlevel 2 goto END
+start "" "https://specsoftdev.netlify.app"
+goto END
 
-:: ---- Optional: open the live site ----
-choice /C YN /M "  Open the live site now"
-if errorlevel 2 goto :end
-start https://specsoftdev.netlify.app
+:ADD_FILES
+echo [INFO] Staging: %FILE%
+git add -A -- "%FILE%"
+if errorlevel 1 exit /b 1
+set "FILE="
+set /p "FILE=Enter another file path (Enter to finish): "
+if defined FILE goto ADD_FILES
+exit /b 0
 
-:end
+:FAILED
+color 0C
+echo.
+echo  ============================================
+echo              SYNC FAILED
+echo  ============================================
+echo Check the error messages above. Your local files are still here.
+
+:END
 echo.
 pause
 endlocal
