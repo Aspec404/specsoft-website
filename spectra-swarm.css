@@ -1,5 +1,5 @@
 /* SPECSOFT® Spectra Code: live Spectre swarm view. Load AFTER spectra-code.css. */
-.sc-swarm{margin:0 24px 10px;border:1px solid var(--sa-line,#333);border-radius:12px;background:var(--sa-glass,#111);font:12px/1.5 var(--font-mono,monospace);color:var(--sa-ink2,#ccc);overflow:hidden}
+.sc-swarm{margin:0 18px 8px;border:1px solid var(--sa-line,#333);border-radius:14px;background:var(--sa-glass,#111);font:12px/1.5 var(--font-mono,monospace);color:var(--sa-ink2,#ccc);overflow:hidden}
 .sc-swarm[hidden]{display:none}
 .sw-h{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:default;user-select:none}
 .sc-swarm.closed .sw-h{cursor:pointer}.sc-swarm.closed .sw-grid{display:none}

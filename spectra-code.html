@@ -11,74 +11,125 @@
 <link rel="stylesheet" href="cursor.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="spectra-ai.css">
-<link rel="stylesheet" href="spectra-code.css">
-<link rel="stylesheet" href="spectra-code-ide.css">   
-<link rel="stylesheet" href="spectra-swarm.css">      
+<link rel="stylesheet" href="spectra-code-ide.css?v=3">
+<link rel="stylesheet" href="spectra-code.css?v=3">
+<link rel="stylesheet" href="spectra-swarm.css?v=2">
 </head>
 <body class="sa-page sc-page" data-no-footer>
 <div class="grid-bg"></div><div class="vignette"></div>
 <div class="sc-block"><b>Spectra Code is PC only</b><span>Open it on a computer to build with Spectres.</span><a href="spectra-ai.html">Back to Spectra AI</a></div>
 
 <div class="sc-app" id="app">
+
+  <!-- title bar -->
+  <header class="tb">
+    <div class="tb-brand"><img data-logo src="logo.png" alt="SPECSOFT"><b>SPECTRA CODE</b><i></i><span>Build. Innovate. Accelerate.</span></div>
+    <button class="tb-search" data-pal="" type="button" title="Command palette (Ctrl+K)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Search anything...</span><kbd>Ctrl + K</kbd></button>
+    <div class="tb-win">
+      <button type="button" data-tog="sd" title="Toggle explorer"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M9.5 5v14"/></svg></button>
+      <button type="button" data-tog="ai" title="Toggle right panel"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M14.5 5v14"/></svg></button>
+      <i class="tb-sep"></i>
+      <button type="button" data-tog="focus" title="Focus mode (hide side panels)"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <button type="button" data-tog="full" title="Fullscreen"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+      <a href="spectra-ai.html" title="Back to Spectra AI"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+  </header>
+
+  <!-- activity rail -->
   <nav class="ab">
-    <a class="ab-b" href="spectra-ai.html" title="Spectra Chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></a>
-    <button class="ab-b on" data-v="exp" title="Explorer (Ctrl+B)"><svg viewBox="0 0 24 24"><path d="M4 6h6l2 2h8v10H4z"/></svg></button>
-    <button class="ab-b" data-v="search" title="Search (Ctrl+Shift+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></button>
-    <button class="ab-b" data-v="git" title="Review changes"><svg viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 4-6 2-10 5"/></svg><b class="bdg" id="gitN"></b></button>
-    <button class="ab-b" data-v="chats" title="Chats"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-    <button class="ab-b" data-pal title="Command palette (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M5 8l4 4-4 4M12 17h7"/></svg></button>
-    <a class="ab-b ab-end" href="profile.html" aria-label="Your profile"><span class="sa-ava" data-user-avatar style="--sp-size:30px"></span></a>
+    <button class="ab-b on" data-v="exp" title="Explorer (Ctrl+B)"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg><span>Explorer</span></button>
+    <button class="ab-b" data-v="search" title="Search (Ctrl+Shift+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Search</span></button>
+    <button class="ab-b" data-v="git" title="Review changes"><svg viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 4-6 2-10 5"/></svg><span>Source Control</span><b class="bdg" id="gitN"></b></button>
+    <button class="ab-b" data-v="chats" title="Your chats with Spectra"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chats</span></button>
+    <button class="ab-b" data-run title="Run the live preview"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Run &amp; Debug</span></button>
+    <a class="ab-b" href="studio.html" target="_blank" rel="noopener" title="Open SPECSOFT Studio"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Open SPECSOFT Studio</span></a>
+    <a class="ab-b" href="spectra-ai.html" title="Spectra AI"><svg viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15v5M16.5 17.5h5"/></svg><span>Spectra AI</span></a>
+    <button class="ab-b" data-v="set" title="Settings and commands"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span></button>
+    <div class="ab-end"><img data-logo src="logo.png" alt="SPECSOFT"></div>
   </nav>
 
-  <aside class="sd"><div class="sd-h" id="sdH"></div><div class="sd-b" id="sdB"></div><i class="rz rz-r" data-rz="sw"></i></aside>
+  <!-- explorer -->
+  <aside class="sd">
+    <div class="sd-h" id="sdH"></div>
+    <div class="sd-b" id="sdB"></div>
+    <div class="sd-as" id="sdAs">
+      <div class="sd-ah">SPECTRA ASSETS</div>
+      <div class="sd-ac"><img data-logo src="logo.png" alt=""><div><b>SPECSOFT</b><small>Build. Innovate. Accelerate.</small><button type="button" class="sc-btn" data-v="assets">Browse Assets <span>→</span></button></div></div>
+    </div>
+    <i class="rz rz-r" data-rz="sw"></i>
+  </aside>
 
+  <!-- editor / chat -->
   <section class="ed-col">
     <div class="ed-top"><div class="ed-tabs" id="edTabs"></div><div class="ed-act" id="edAct"></div></div>
+    <div class="crumb" id="crumb"></div>
     <div class="chat" id="chat"><div class="sc-msgs" id="scMsgs"></div>
-    <div class="sc-status" id="scStatus" hidden><i class="sc-dot"></i><span id="scStatusTxt">Orchestrating...</span><small id="scStatusMeta"></small></div>
-    <div class="sc-comp"><div class="sc-modes" id="scModes" hidden></div>
-      <div class="sc-in"><b>❯</b><textarea id="scIn" rows="2" placeholder="Tell Spectra what to build. Enter to send, Shift+Enter for a new line."></textarea></div>
-      <div class="sc-row">
-        <button class="sc-plusb" id="scPlus" type="button" aria-label="More options" title="Add files, modes and tools">+</button>
-        <select id="scModel" aria-label="Model">
-          <optgroup label="Spectrum Series"><option value="2.5">Spectrum 2.5</option><option value="3">Spectrum 3</option><option value="3.5">Spectrum 3.5</option></optgroup>
-          <optgroup label="Lumen Series"><option value="lumen4" selected>Lumen 4</option></optgroup>
-        </select>
-        <label class="sc-eff"><input type="range" id="scEff" min="0" max="3" value="1"><b id="scEffTxt">Medium</b></label>
-        <span class="sc-left" id="scLeft"></span><button class="sc-send" id="scSend" aria-label="Build" title="Build (Enter)">↑</button>
-      </div>
-      <input type="file" id="scFile" multiple hidden accept=".html,.css,.js,.ts,.json,.txt,.md,.py,.lua,.luau,.xml,.svg,.csv">
-      <input type="file" id="scMp3" multiple hidden accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a">
-      <input type="file" id="scSfx" multiple hidden accept=".mp3,.wav,.ogg,.m4a,audio/*">
-      <input type="file" id="scImg" multiple hidden accept=".png,.jpg,.jpeg,.webp,.gif,.svg,image/*">
-      <div class="sc-menu" id="scMenu" hidden>
-        <button type="button" data-m="files"><b>Import files</b><small>Import html, css, js and more so Spectres can read them</small></button>
-        <button type="button" data-m="mp3"><b>Import MP3/M4A</b><small>Music or voice, up to 30 MB. Spectra can use it in your project</small></button>
-        <button type="button" data-m="sfx"><b>Import SFX</b><small>Short sound effects (click, hit, win), up to 5 MB</small></button>
-        <button type="button" data-m="img"><b>Import Image</b><small>PNG, JPG, WEBP, GIF or SVG, up to 10 MB</small></button>
-        <button type="button" data-m="studio"><b>Import to SPECSOFT Studio</b><small>Creates a project called "Spectra Code Import" in Studio with your files as nodes</small></button>
-        <button type="button" data-m="plan"><b>Plan Mode</b><small>Review the plan before anything is built</small></button>
-        <button type="button" data-m="ask"><b>Ask Spectra</b><small>Ask about your code, no files written</small></button>
-        <button type="button" data-m="tools"><b>Tools</b><small>Copy, download, clear</small></button>
-        <div class="sc-tools" id="scTools" hidden><button type="button" data-t="copy">Copy all files</button><button type="button" data-t="dl">Download all files</button><button type="button" data-t="zip">Download project (.zip)</button><button type="button" data-t="clear">Clear terminal</button></div>
-        <button type="button" data-m="ver"><b>History</b><small>Browse and restore older versions of this file</small></button>
+      <div class="sc-status" id="scStatus" hidden><i class="sc-dot"></i><span id="scStatusTxt">Orchestrating...</span><small id="scStatusMeta"></small></div>
+      <div class="sc-comp"><div class="sc-modes" id="scModes" hidden></div>
+        <div class="sc-in"><textarea id="scIn" rows="2" placeholder="Ask Spectra anything about your project..."></textarea></div>
+        <div class="sc-row">
+          <button class="sc-plusb" id="scPlus" type="button" aria-label="More options" title="Add files, modes and tools"><svg viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.6 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/></svg></button>
+          <label class="sc-pill sc-model" title="Model"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+            <select id="scModel" aria-label="Model">
+              <optgroup label="Spectrum Series"><option value="2.5">Spectrum 2.5</option><option value="3">Spectrum 3</option><option value="3.5">Spectrum 3.5</option></optgroup>
+              <optgroup label="Lumen Series"><option value="lumen4" selected>Lumen 4</option><option value="lumen4.5">Lumen 4.5</option></optgroup>
+            </select><svg class="chv" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></label>
+          <button class="sc-pill sc-effb" id="scEffBtn" type="button" data-l="1" title="Effort (click to change)"><svg viewBox="0 0 24 24"><path class="b1" d="M5 19v-3"/><path class="b2" d="M10 19v-6"/><path class="b3" d="M15 19v-9"/><path class="b4" d="M20 19V6"/></svg><b id="scEffTxt">Medium</b><svg class="chv" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+          <input type="range" id="scEff" min="0" max="3" value="1" hidden>
+          <span class="sc-left" id="scLeft"></span>
+          <button class="sc-spark" id="scSpark" type="button" title="Plan Mode: review the plan before anything is built"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/></svg></button>
+          <button class="sc-send" id="scSend" aria-label="Build" title="Build (Enter)"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <input type="file" id="scFile" multiple hidden accept=".html,.css,.js,.ts,.json,.txt,.md,.py,.lua,.luau,.xml,.svg,.csv">
+        <input type="file" id="scMp3" multiple hidden accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a">
+        <input type="file" id="scSfx" multiple hidden accept=".mp3,.wav,.ogg,.m4a,audio/*">
+        <input type="file" id="scImg" multiple hidden accept=".png,.jpg,.jpeg,.webp,.gif,.svg,image/*">
+        <div class="sc-menu" id="scMenu" hidden>
+          <button type="button" data-m="files"><b>Import files</b><small>Import html, css, js and more so Spectres can read them</small></button>
+          <button type="button" data-m="mp3"><b>Import MP3/M4A</b><small>Music or voice, up to 30 MB. Spectra can use it in your project</small></button>
+          <button type="button" data-m="sfx"><b>Import SFX</b><small>Short sound effects (click, hit, win), up to 5 MB</small></button>
+          <button type="button" data-m="img"><b>Import Image</b><small>PNG, JPG, WEBP, GIF or SVG, up to 10 MB</small></button>
+          <button type="button" data-m="studiocur" disabled><b>Import Current to Studio</b><small>Locked until this project has been imported to Studio once</small></button>
+          <button type="button" data-m="studio"><b>Import to Studio</b><small>Imports everything into a NEW Studio project called "Spectra Code Import"</small></button>
+          <button type="button" data-m="plan"><b>Plan Mode</b><small>Review the plan before anything is built</small></button>
+          <button type="button" data-m="ask"><b>Ask Spectra</b><small>Ask about your code, no files written</small></button>
+          <button type="button" data-m="tools"><b>Tools</b><small>Copy, download, clear</small></button>
+          <div class="sc-tools" id="scTools" hidden><button type="button" data-t="copy">Copy all files</button><button type="button" data-t="dl">Download all files</button><button type="button" data-t="zip">Download project (.zip)</button><button type="button" data-t="clear">Clear terminal</button></div>
+          <button type="button" data-m="ver"><b>History</b><small>Browse and restore older versions of this file</small></button>
+        </div>
       </div>
     </div>
-</div>
     <div class="ed-main" id="edMain" hidden>
       <div class="ed-empty" id="edEmpty">Open a file from the Explorer</div>
       <div class="ed-wrap" id="edWrap" hidden><pre class="gut" id="gut"></pre><div class="ed-in"><pre id="hl"></pre><textarea id="ta" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off"></textarea></div></div>
       <div class="ed-alt" id="edAlt" hidden></div>
     </div>
-    <div class="bt" id="bt" hidden><i class="rz rz-t" data-rz="bh"></i>
-      <div class="bt-h"><button class="on" data-b="term">Terminal</button><span></span><button data-b="x" title="Close (Ctrl+J)">×</button></div>
-      <pre class="sc-term" id="scTerm"></pre>
-    </div>
   </section>
 
-  <aside class="pp"><i class="rz rz-l" data-rz="aw"></i><div class="pp-h"><button class="on" data-pt="props">Properties</button><button data-pt="prev">Preview</button><span></span><button data-refresh title="Refresh preview">↻</button></div><div class="pp-b" id="ppB"></div><iframe id="pv" title="Preview" sandbox="allow-scripts allow-modals" hidden></iframe></aside>
+  <!-- right panel -->
+  <aside class="pp"><i class="rz rz-l" data-rz="aw"></i>
+    <div class="pp-h"><button class="on" data-pt="props">Project</button><button data-pt="prev">Preview</button><button data-pt="cloud">Spectra Cloud</button><span></span><button class="ide-ib" data-refresh title="Refresh preview" hidden>↻</button></div>
+    <div class="pp-b" id="ppB">
+      <section class="pc"><div class="pc-h"><b id="pcChT">Changes (0)</b><button type="button" data-v="git">View all <span>→</span></button></div><div id="pcCh"></div></section>
+      <section class="pc"><div class="pc-h"><b id="pcTkT">Running Tasks (0)</b><button type="button" data-tasks>View all <span>→</span></button></div><div id="pcTk"></div></section>
+      <section class="pc"><div class="pc-h"><b>Preview</b><span class="pc-live" id="pcLive" data-on="0"><i></i><span id="pcLiveT">No page yet</span></span><button type="button" class="pc-pop" data-pop title="Open preview in a new tab"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg></button></div>
+        <button type="button" class="pc-pv" data-pt="prev" title="Open the full preview"><div class="pc-fr" id="pcFr" data-on="0"><iframe id="pvMini" sandbox="allow-scripts" tabindex="-1" title="Preview thumbnail"></iframe><span class="pc-none">No page yet</span></div></button></section>
+      <section class="pc"><div class="pc-h"><b>Spectra Chat Agents</b><button type="button" data-chat>View all <span>→</span></button></div><div id="pcAg"></div></section>
+    </div>
+    <div class="pp-b" id="ppC" hidden></div>
+    <iframe id="pv" title="Preview" sandbox="allow-scripts allow-modals" hidden></iframe>
+  </aside>
 
-  <footer class="sb" id="sb"></footer>
+  <!-- terminal (spans the editor and right panel) -->
+  <div class="bt" id="bt"><i class="rz rz-t" data-rz="bh"></i>
+    <div class="bt-h"><button class="on" data-b="term">Terminal</button><button data-b="out">Output</button><button data-b="dbg">Debug Console</button><span></span>
+      <button class="bt-i" data-b="clr" title="Clear"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+      <button class="bt-i" data-b="x" title="Close (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div>
+    <pre class="sc-term" id="scTerm"></pre>
+  </div>
+
+  <!-- status bar -->
+  <footer class="sb" id="sb"><div class="sb-l" id="sbL"></div><div class="sb-r" id="sbR"></div><a class="sb-ava" href="profile.html" aria-label="Your profile"><span class="sa-ava" data-user-avatar style="--sp-size:26px"></span></a></footer>
 </div>
 
 <div class="pal" id="pal" hidden><div class="pal-b"><input id="palIn" autocomplete="off" spellcheck="false" placeholder="Type a file name, or > for commands"><div id="palList"></div></div></div>
@@ -87,8 +138,10 @@
 <script src="supabase-config.js"></script>
 <script src="ban.js"></script>
 <script src="main.js?v=3"></script>
-<script src="spectra-swarm.js"></script>        
-<script src="spectra-code.js"></script>
+<script src="spectra-swarm.js"></script>
+<script src="spectra-blender.js?v=1"></script>
+<script src="spectra-chats.js?v=1"></script>
+<script src="spectra-code.js?v=6"></script>
 <script src="cursor.js" defer></script>
 <script src="gate.js"></script>
 <script src="seasons.js"></script>

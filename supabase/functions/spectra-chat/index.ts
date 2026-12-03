@@ -13,6 +13,7 @@
 //   SPECTRA_THINK_MODEL=model1,model2
 //   SPECTRA_MODEL_25 / SPECTRA_MODEL_3 / SPECTRA_MODEL_35 = models behind the Spectrum 2.5 / 3 / 3.5 picker
 //   SPECTRA_MODEL_LUMEN4 = models behind the Lumen 4 picker (default gemini-4-hydrogen, the usual fallbacks stay behind it)
+//   SPECTRA_MODEL_LUMEN45 = models behind the Lumen 4.5 picker (defaults to the Lumen 4 setting, so still gemini-4-hydrogen)
 //   SPECTRA_SEARCH_MODEL=model1,model2   (models for Web search / Deep research; must support Google Search grounding)
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';   // pinned: the unpinned esm.sh @2 resolved to a fresh release whose dependency was not built yet (deploy error 400)
 import { KNOWLEDGE } from './spectra-knowledge.ts';
@@ -403,6 +404,7 @@ function tierModels(id: unknown): string[] {
   if (k === '3') return list(Deno.env.get('SPECTRA_MODEL_3') ?? 'gemini-3.5-flash-lite,gemini-3.1-flash-lite');
   if (k === '3.5') return list(Deno.env.get('SPECTRA_MODEL_35') ?? '');
   if (k === 'lumen4') return list(Deno.env.get('SPECTRA_MODEL_LUMEN4') ?? 'gemini-4-hydrogen');
+  if (k === 'lumen4.5') return list(Deno.env.get('SPECTRA_MODEL_LUMEN45') ?? Deno.env.get('SPECTRA_MODEL_LUMEN4') ?? 'gemini-4-hydrogen');
   return [];
 }
 const lead = (pref: string[], base: string[]) => [...new Set([...pref, ...base])];
@@ -1227,7 +1229,7 @@ Deno.serve(async (req) => {
     if (think) attempts.unshift({ ...basePayload, model, reasoning_effort: 'high' });
     for (const payload of attempts) {
       try {
-        const up = await callGemini(key, payload, body.model === 'lumen4' && model === models[0] ? 15000 : TIMEOUT_MS); // Lumen 4 gets more time before falling back
+        const up = await callGemini(key, payload, (body.model === 'lumen4' || body.model === 'lumen4.5') && model === models[0] ? 15000 : TIMEOUT_MS); // Lumen 4 / 4.5 get more time before falling back
         if (up.ok && up.body) {
           const h: Record<string, string> = { ...cors, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' };
           if (left !== null) h['X-Spectra-Left'] = String(left);

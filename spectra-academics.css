@@ -608,3 +608,125 @@ html.ac-pvon,html.ac-pvon body{overflow:hidden}
 
 /* Keep a previous account's cached history off-screen until the current session is known. */
 .ac-shell.auth-pending .ac-main,.ac-shell.auth-pending #cl,.ac-shell.auth-pending #pl{visibility:hidden}
+
+/* ===== v17: sidebar GLOW-UP. Frosted glass, 3-blob aurora, gradient icon chips on Notes / Lab / Tasks, shiny New chat, glowing folders + chats, aurora profile card.
+   CSS only. Rules use ".ac-side ..." so they beat the older notes/lab/tasks stylesheets, and the collapsed (min) rules above still win in the collapsed bar. ===== */
+@property --sbh{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes sbh{to{--sbh:360deg}}
+@keyframes sbpulse{0%,100%{filter:drop-shadow(0 0 5px rgba(124,92,255,.45))}50%{filter:drop-shadow(0 0 11px rgba(34,211,238,.7))}}
+@keyframes sbaur2{to{transform:translate(-8%,-6%) scale(1.15)}}
+
+/* frosted glass shell */
+.ac-side{border-radius:24px;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(243,244,248,.66));border-color:rgba(255,255,255,.65);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 24px 60px -18px rgba(70,50,160,.34),0 6px 18px -10px rgba(0,0,0,.18)}
+[data-theme=dark] .ac-side{background:linear-gradient(180deg,rgba(26,26,32,.74),rgba(10,10,14,.86));border-color:rgba(255,255,255,.08);box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 26px 64px -16px rgba(0,0,0,.9),0 0 46px -22px rgba(124,92,255,.5)}
+@media (max-width:850px){
+  .ac-side{background:linear-gradient(180deg,rgba(252,252,255,.97),rgba(240,241,246,.97))}
+  [data-theme=dark] .ac-side{background:linear-gradient(180deg,rgba(24,24,30,.98),rgba(10,10,14,.99))}
+}
+
+/* aurora: top violet + cyan + pink blob, and a bottom mint/pink glow */
+.ac-aur{height:60%;background:radial-gradient(38% 52% at 24% 34%,rgba(124,92,255,.50),transparent 70%),radial-gradient(34% 48% at 78% 22%,rgba(34,211,238,.40),transparent 70%),radial-gradient(30% 40% at 56% 62%,rgba(255,107,214,.24),transparent 72%);filter:blur(24px);opacity:.55}
+[data-theme=dark] .ac-aur{opacity:.85}
+.ac-side::before{content:"";position:absolute;z-index:0;left:-30%;right:-30%;bottom:-16%;height:34%;pointer-events:none;background:radial-gradient(42% 60% at 30% 70%,rgba(52,245,197,.34),transparent 70%),radial-gradient(40% 55% at 74% 80%,rgba(124,92,255,.34),transparent 70%);filter:blur(26px);opacity:.45;animation:sbaur2 19s ease-in-out infinite alternate}
+[data-theme=dark] .ac-side::before{opacity:.6}
+
+/* brand */
+.ac-brand{padding:2px 4px 4px}
+.ac-brand b{font-weight:700;font-size:15.5px}
+.ac-logo{animation:sbpulse 5s ease-in-out infinite}
+.ac-bn{background:linear-gradient(100deg,var(--ink) 20%,#7c5cff 70%,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ac-bn span{color:var(--ink2);-webkit-text-fill-color:var(--ink2)}
+.ac-side #col{border-radius:11px;transition:background .15s,color .15s,transform .2s}
+.ac-side #col:hover{background:var(--act);color:var(--ink);transform:scale(1.08)}
+
+/* New chat: gradient shine sweep on hover (the rainbow ring from v7 stays) */
+.ac-side .ac-new{height:44px;border-radius:15px;font-weight:700;letter-spacing:.005em;background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.38) 50%,transparent 62%) -160% 0/260% 100% no-repeat,var(--acc);box-shadow:0 10px 24px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06) inset;transition:transform .15s,box-shadow .25s,background-position .8s ease}
+[data-theme=dark] .ac-side .ac-new{background:linear-gradient(110deg,transparent 38%,rgba(124,92,255,.32) 50%,transparent 62%) -160% 0/260% 100% no-repeat,var(--acc)}
+.ac-side .ac-new:hover{background-position:160% 0,0 0;box-shadow:0 16px 34px -14px rgba(124,92,255,.9)}
+.ac-side .ac-new i{transition:transform .25s}
+.ac-side .ac-new:hover i{transform:rotate(90deg)}
+
+/* search */
+.ac-side .ac-s{height:38px;border-radius:14px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background .2s}
+[data-theme=dark] .ac-side .ac-s{background:rgba(255,255,255,.05)}
+.ac-side .ac-s:hover{background:var(--hov)}
+.ac-side .ac-s:focus-within{background:var(--card);box-shadow:inset 0 0 0 1px #7c5cff,0 0 0 4px rgba(124,92,255,.18),0 10px 24px -14px rgba(124,92,255,.7)}
+.ac-side .ac-s:focus-within svg{color:#7c5cff}
+
+/* Notes / Lab / My Tasks: gradient icon chips + colour sweep on hover */
+.ac-side #nt,.ac-side #lab,.ac-side #tk{--c1:#7c5cff;--c2:#a78bfa;position:relative;display:flex;align-items:center;gap:11px;height:42px;padding:0 10px 0 7px;border:0;border-radius:14px;background:none;color:var(--ink);font:600 13px Inter,sans-serif;text-align:left;text-decoration:none;cursor:pointer;overflow:hidden;transition:background .2s,transform .15s,box-shadow .2s}
+.ac-side #nt{--c1:#ff9a5a;--c2:#ff5fa2}
+.ac-side #lab{--c1:#0ea5e9;--c2:#2dd4a7}
+.ac-side #tk{--c1:#7c5cff;--c2:#b794ff}
+.ac-side #nt,.ac-side #lab{margin-bottom:-6px}
+.ac-side #nt>i,.ac-side #lab>i,.ac-side #tk>i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:10px;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 6px 14px -6px var(--c1),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.ac-side #nt>i svg,.ac-side #lab>i svg,.ac-side #tk>i svg{width:16px;height:16px;color:#fff}
+.ac-side #nt>span,.ac-side #lab>span,.ac-side #tk>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:transform .2s}
+.ac-side #nt:hover,.ac-side #lab:hover,.ac-side #tk:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 17%,transparent),transparent 88%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 22%,transparent)}
+.ac-side #nt:hover>i,.ac-side #lab:hover>i,.ac-side #tk:hover>i{transform:scale(1.1) rotate(-6deg)}
+.ac-side #nt:hover>span,.ac-side #lab:hover>span,.ac-side #tk:hover>span{transform:translateX(2px)}
+.ac-side #nt:active,.ac-side #lab:active,.ac-side #tk:active{transform:scale(.98)}
+.ac-side #nt.on,.ac-side #lab.on,.ac-side #tk.on,.ac-side #nt[aria-pressed=true],.ac-side #lab[aria-pressed=true],.ac-side #tk[aria-pressed=true],.ac-shell.notes-on #nt,.ac-shell.lab-on #lab,.ac-shell.tasks-on #tk{background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 24%,transparent),transparent 92%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 34%,transparent)}
+.ac-side #ntc,.ac-side #tkc{flex:none;min-width:20px;padding:2px 8px;border-radius:99px;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;font:700 10.5px Inter,sans-serif;font-style:normal;text-align:center;box-shadow:0 4px 10px -4px var(--c1)}
+.ac-side #ntc[hidden],.ac-side #tkc[hidden]{display:none}
+
+/* section titles */
+.ac-sbs{gap:14px;-webkit-mask-image:linear-gradient(transparent 0,#000 8px,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(transparent 0,#000 8px,#000 calc(100% - 20px),transparent);padding:6px 4px 14px}
+.ac-sh{margin-bottom:4px}
+.ac-sh span{display:flex;align-items:center;gap:7px}
+.ac-sh span::before{content:"";width:12px;height:2px;border-radius:2px;background:linear-gradient(90deg,#7c5cff,#22d3ee)}
+.ac-side #np{border-radius:9px;background:var(--hov);box-shadow:inset 0 0 0 1px var(--edge);transition:background .15s,transform .2s,box-shadow .2s}
+.ac-side #np:hover{background:var(--card);color:#7c5cff;transform:rotate(90deg);box-shadow:inset 0 0 0 1px rgba(124,92,255,.5),0 6px 14px -8px rgba(124,92,255,.8)}
+.ac-gl{display:flex;align-items:center;gap:6px;padding:10px 10px 4px}
+.ac-gl::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--edge),transparent)}
+
+/* project folders */
+.ac-pr{height:38px;gap:8px;border-radius:13px;transition:background .15s,box-shadow .2s,transform .15s}
+.ac-pr:hover,.ac-pj.mo>.ac-pr{background:linear-gradient(90deg,rgba(124,92,255,.13),transparent 90%);box-shadow:inset 0 0 0 1px rgba(124,92,255,.16)}
+.ac-pc{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:color-mix(in srgb,var(--pc,#7c5cff) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc,#7c5cff) 34%,transparent);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.ac-pc svg{width:15px;height:15px}
+.ac-pr:hover .ac-pc{transform:scale(1.1) rotate(-5deg)}
+.ac-pr em{background:color-mix(in srgb,var(--hov) 100%,rgba(124,92,255,.1));box-shadow:inset 0 0 0 1px var(--edge)}
+.ac-pk{position:relative;border-left:0;margin:2px 0 6px 17px;padding-left:8px}
+.ac-pk::before{content:"";position:absolute;left:0;top:2px;bottom:8px;width:2px;border-radius:2px;background:linear-gradient(180deg,rgba(124,92,255,.55),rgba(34,211,238,.28) 60%,transparent)}
+
+/* chats */
+.ac-it{border-radius:13px;padding:9px 10px;transition:background .15s,color .15s,transform .15s,box-shadow .2s}
+.ac-it:hover{background:linear-gradient(90deg,var(--hov),transparent 96%);transform:translateX(2px)}
+.ac-it.on{color:var(--ink);font-weight:600;background:linear-gradient(90deg,rgba(124,92,255,.22),rgba(34,211,238,.06) 70%,transparent);box-shadow:inset 0 0 0 1px rgba(124,92,255,.26),0 10px 24px -16px rgba(124,92,255,.9);transform:none}
+.ac-it.on::before{left:3px;top:9px;bottom:9px;width:3px}
+.ac-it.nest{padding:7px 8px;border-radius:11px}
+.ac-pn{color:#7c5cff;opacity:.9}
+
+/* Back to Spectra Chat */
+.ac-side .ac-bkl{height:36px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--edge);background:var(--hov);transition:background .2s,color .2s,box-shadow .2s}
+.ac-side .ac-bkl:hover{background:linear-gradient(90deg,rgba(124,92,255,.14),rgba(34,211,238,.08));box-shadow:inset 0 0 0 1px rgba(124,92,255,.3);color:var(--ink)}
+.ac-side .ac-bkl i{transition:transform .2s}
+.ac-side .ac-bkl:hover i{transform:translateX(-3px)}
+
+/* footer: profile = aurora card with a glowing avatar and a credits pill */
+.ac-side .ac-foot{padding-top:10px;border-top:1px solid var(--edge);align-items:stretch}
+.ac-side .ac-me{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;background:linear-gradient(135deg,#17102e 0%,#2b1d73 52%,#0f6a85 100%);box-shadow:0 14px 28px -14px rgba(60,40,170,.85),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .2s,box-shadow .25s}
+.ac-side .ac-me::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(80% 130% at 100% 0%,rgba(34,211,238,.42),transparent 62%),radial-gradient(70% 110% at 0% 100%,rgba(255,107,214,.28),transparent 62%)}
+.ac-side .ac-me:hover{transform:translateY(-2px);box-shadow:0 20px 36px -14px rgba(90,60,220,.95),inset 0 1px 0 rgba(255,255,255,.25)}
+.ac-side .ac-ava .sp-avatar{box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 4px rgba(124,92,255,.55),0 0 16px rgba(34,211,238,.45)}
+.ac-side .ac-mn small{display:block;width:fit-content;max-width:100%;margin-top:3px;padding:1px 9px;border-radius:99px;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font:600 10.5px Inter,sans-serif;opacity:1}
+.ac-side .ac-th{width:38px;height:auto;min-height:38px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--edge);transition:background .15s,color .15s,transform .2s,box-shadow .2s}
+.ac-side .ac-th:hover{background:var(--card);color:var(--ink);transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(124,92,255,.4),0 8px 18px -10px rgba(124,92,255,.8)}
+.ac-side #st svg,.ac-side #theme svg{transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.ac-side #st:hover svg{transform:rotate(90deg)}
+.ac-side #theme:hover svg{transform:rotate(-25deg) scale(1.12)}
+
+@media (prefers-reduced-motion:reduce){.ac-logo,.ac-side::before{animation:none}.ac-side *{transition-duration:.01ms!important}}
+
+/* ===== v18: neat folder chevrons. Hard reset so no global icon/button style can make them big circles ===== */
+.ac-side .ac-pr>.ac-cv,.ac-side .ac-ah>.ac-cv{all:unset;box-sizing:border-box;display:grid;place-items:center;flex:none;width:18px;height:18px;min-width:0;min-height:0;margin:0 -1px 0 0;padding:0;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--ink2);opacity:.75;pointer-events:none;transition:transform .22s cubic-bezier(.3,1.4,.5,1),color .15s,opacity .15s,background .15s}
+.ac-side .ac-pr>.ac-cv svg,.ac-side .ac-ah>.ac-cv svg{display:block;width:11px;height:11px}
+.ac-side .ac-pr>.ac-cv svg path,.ac-side .ac-ah>.ac-cv svg path{stroke-width:2.6}
+.ac-side .ac-pr:hover>.ac-cv,.ac-side .ac-ah:hover>.ac-cv{opacity:1;color:var(--ink);background:var(--hov)}
+.ac-side .ac-pj.open>.ac-pr>.ac-cv,.ac-side .ac-ah.open>.ac-cv{transform:rotate(90deg);color:#7c5cff;opacity:1}
+.ac-side .ac-pr{gap:7px;padding:0 6px 0 5px}
+.ac-side .ac-ah{display:flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 5px;border-radius:12px;color:var(--ink2);font:600 12.5px Inter,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.ac-side .ac-ah:hover{background:var(--hov);color:var(--ink)}
+.ac-side .ac-ah>span{flex:1;min-width:0}
+.ac-side .ac-ah>em{padding:1px 8px;border-radius:99px;background:var(--hov);box-shadow:inset 0 0 0 1px var(--edge);font:600 11px Inter,sans-serif;font-style:normal}

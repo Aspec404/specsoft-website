@@ -1102,7 +1102,7 @@ $('#ap').onclick = e => { e.stopPropagation(); togglePop('ap'); };
 $('#tl').onclick = e => { e.stopPropagation(); togglePop('tl'); };
 
 /* model picker: same models and same saved choice ('sa.model') as Spectra Chat */
-const MODELS = [{ id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' }, { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' }, { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' }, { id: 'lumen4', n: 'Lumen 4', d: 'Newest', g: 'Lumen Series' }];
+const MODELS = [{ id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' }, { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' }, { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' }, { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Newest', g: 'Lumen Series' }];
 const model = () => MODELS.find(x => x.id === String(LS('sa.model', '3.5'))) || MODELS[2];
 function mdraw() { let g = ''; $('#mn').textContent = model().n; $('#mpop').innerHTML = MODELS.map(m => (m.g !== g ? (g = m.g, '<b>' + g + '</b>') : '') + '<button type="button" data-m="' + m.id + '" class="' + (m.id === model().id ? 'on' : '') + '"><span>' + m.n + '</span><small>' + m.d + '</small></button>').join(''); }
 $('#md').onclick = e => { e.stopPropagation(); togglePop('md'); };

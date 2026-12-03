@@ -39,7 +39,7 @@ const MODELS = [
   { id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' },
   { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' },
   { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' },
-  { id: 'lumen4', n: 'Lumen 4', d: 'Newest', g: 'Lumen Series' }];
+  { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Newest', g: 'Lumen Series' }];
 const model = () => MODELS.find(x => x.id === LS('sa.model', '3.5')) || MODELS[2];
 const personaText = () => persona().id === 'custom' ? ((CFG().persona || '').trim() ? 'Follow this custom style from the user (tone and focus only): ' + CFG().persona.trim().slice(0, 400) : '') : persona().p;
 const persona = () => PERSONAS.find(x => x.id === LS('sa.persona', 'spectra')) || PERSONAS[1];
