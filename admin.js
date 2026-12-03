@@ -75,7 +75,8 @@
         already_open: 'There is already an open case about that.',
         bad_category: 'Pick Main, Events or System.',
         title_required: 'A title is required.',
-        bad_link: 'The link must start with https://'
+        bad_link: 'The link must start with https://',
+        bad_image: 'That image link is not valid. Upload it through the News editor.'
     };
 
     /* ----------------------------------------------------------------------
@@ -108,6 +109,7 @@
     function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
 
     var ICONS = {
+        news:   '<path d="M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M19 8h1a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2"/><path d="M8 8h7M8 12h7M8 16h4"/>',
         grid:   '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
         user:   '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         tag:    '<path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.42 0l8.58-8.58a1 1 0 0 0 0-1.42Z"/><circle cx="7" cy="7" r="1.2"/>',
@@ -405,6 +407,7 @@
         { id: 'seasons',   label: 'Seasons',   ico: 'sparkle', min: 'admin' },
         { id: 'events',    label: 'Events',    ico: 'sparkle', min: 'admin' },
         { id: 'cases',     label: 'Cases',     ico: 'flag',   min: 'moderator' },
+        { id: 'news',      label: 'News',      ico: 'news',   min: 'admin' },
         { id: 'content',   label: 'Content',   ico: 'file',   min: 'moderator', soon: true }
     ];
 
@@ -470,7 +473,7 @@
 
         var token = nextToken();
         stopViewTimers();                                  // auto refresh belongs to the dashboard only
-        var title = { dashboard: 'Dashboard', users: 'Users', roles: 'Roles', audit: 'Audit log', staff: 'Staff', notifications: 'Notifications', seasons: 'Seasons', events: 'Events', appeals: 'Appeals', cases: 'Cases' }[view];
+        var title = { dashboard: 'Dashboard', users: 'Users', roles: 'Roles', audit: 'Audit log', staff: 'Staff', notifications: 'Notifications', seasons: 'Seasons', events: 'Events', appeals: 'Appeals', cases: 'Cases', news: 'News' }[view];
         $('adTitle').textContent = title;
         $('adTopSub').textContent = '';
         var root = clear($('adView'));
@@ -485,6 +488,7 @@
         else if (view === 'seasons') viewSeasons(root, token);
         else if (view === 'events') viewEvents(root, token);
         else if (view === 'appeals') viewAppeals(root, token);
+        else if (view === 'news') viewNews(root, token);
         else if (view === 'cases') { if (parts[1] && UUID_RE.test(parts[1])) viewCase(root, parts[1].toLowerCase(), token); else viewCases(root, token); }
     }
 
@@ -498,6 +502,7 @@
         panel_unlock: 'Console unlock', hub_hide: 'Hub visibility changed', sanction_details: 'Ban details updated',
         appeal_submit: 'Mistake report sent', appeal_resolve: 'Mistake report answered',
         nuke_settings_set: 'Nuke event settings changed', nuke_launch: 'Nuke event launched', nuke_abort: 'Nuke event aborted', glitch_settings_set: 'Glitchware settings changed', glitch_launch: 'Glitchware launched', glitch_abort: 'Glitchware aborted', blackout_settings_set: 'Blackout settings changed', blackout_launch: 'Blackout launched', blackout_abort: 'Blackout aborted', kawaii_settings_set: 'Kawaii settings changed', kawaii_launch: 'Kawaii event launched', kawaii_abort: 'Kawaii event aborted', thethe_settings_set: 'tHE THE settings changed', thethe_launch: 'tHE THE event launched', thethe_abort: 'tHE THE event aborted', rain_settings_set: 'Rain settings changed', rain_launch: 'Rain event launched', rain_abort: 'Rain event aborted', seasons_set: 'Seasonal theme changed', seasons_schedule_save: 'Seasonal event saved', seasons_schedule_delete: 'Seasonal event deleted', turkey_set: 'Turkey hunt settings changed', turkey_reset: 'Turkey hunt restarted',
+        news_save: 'News saved', news_delete: 'News deleted',
         case_assign: 'Case assigned', case_status: 'Case status changed', case_resolve: 'Case closed', case_note: 'Case note added'
     };
 
@@ -1231,6 +1236,113 @@
             if (p && !seen[p]) { seen[p] = 1; out.push(p); }
         });
         return out;
+    }
+
+    /* ----------------------------------------------------------------------
+       NEWS (Batch 1: type, title, plain message, pages, publish/draft)
+       ---------------------------------------------------------------------- */
+    async function viewNews(root, token) {
+        add(root, el('p', { class: 'ad-help', text: 'Loading...' }));
+        var d = await rpc('admin_news_list');
+        if (stale(token)) return;
+        clear(root);
+        if (!d || d.ok === false) { add(root, el('p', { class: 'ad-help', text: 'Could not load news. Is supabase-news.sql installed?' })); return; }
+
+        function again() { viewNews(clear($('adView')), token); }
+        // uploads one image into the public news-media bucket; the database only lets unlocked staff do it
+        async function uploadNewsImage(blob, ext) {
+            var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
+            var path = 'news/' + id + '.' + ext;
+            var up = await sb.storage.from('news-media').upload(path, blob, { contentType: blob.type || 'image/webp', cacheControl: '31536000', upsert: false });
+            if (up.error) {
+                toast('Upload failed: ' + (up.error.message || 'unknown error') + '. Is supabase-news-media.sql installed?', true);
+                return null;
+            }
+            return sb.storage.from('news-media').getPublicUrl(path).data.publicUrl;
+        }
+        async function ensureNewsEditor() {
+            if (!window.SpecNewsEditor) {
+                await new Promise(function (ok) {
+                    var sc = document.createElement('script');
+                    sc.src = 'news-editor.js?v=2'; sc.onload = ok; sc.onerror = ok;
+                    document.head.appendChild(sc);
+                });
+            }
+            if (window.SpecNewsEditor) await window.SpecNewsEditor.ready;
+        }
+        var TYPES = { popout: 'Popout', billboard: 'Billboard', both: 'Popout + Billboard' };
+        var PAGES = [['index', 'Home page'], ['community', 'Community page']];
+        var items = d.items || [];
+
+        async function editNews(n) {
+            var isNew = !n;
+            await ensureNewsEditor();
+            var typeSel = el('select', { class: 'ad-select', 'aria-label': 'News type' }, Object.keys(TYPES).map(function (k) { return el('option', { value: k, text: TYPES[k] }); }));
+            typeSel.value = n ? n.type : 'billboard';
+            var title = el('input', { class: 'ad-field', type: 'text', maxlength: '120', value: n ? n.title : '', placeholder: 'Headline' });
+            var msg = el('textarea', { class: 'ad-area', rows: '7', placeholder: 'Write the news here. Use the toolbar or markdown for bold, colors, dropdowns and more.' });
+            msg.value = n ? n.message || '' : '';
+            var msgNode = window.SpecNewsEditor ? window.SpecNewsEditor.mount(msg) : msg;
+            var ex = (n && n.extra && typeof n.extra === 'object') ? n.extra : {};
+            var media = window.SpecNewsEditor && window.SpecNewsEditor.media
+                ? window.SpecNewsEditor.media({ thumb: ex.thumb, banner: ex.banner, upload: uploadNewsImage, toast: toast }) : null;
+            var dlgEl = $('adDlg');
+            dlgEl.style.width = 'min(760px, calc(100vw - 24px))';          // the editor needs more room
+            dlgEl.addEventListener('close', function () { dlgEl.style.width = ''; }, { once: true });
+            var pageBoxes = PAGES.map(function (p) {
+                var c = el('input', { type: 'checkbox', value: p[0] });
+                c.checked = n ? (n.pages || []).indexOf(p[0]) >= 0 : true;
+                return { box: c, node: el('label', { class: 'ad-role-opt' }, c, el('span', { text: p[1] })) };
+            });
+            var pub = el('input', { type: 'checkbox' });
+            pub.checked = n ? n.status === 'published' : false;
+
+            dialog({ title: isNew ? 'New news post' : 'Edit news post',
+                body: el('div', {},
+                    field('Type', typeSel, 'Popout = a card that pops up once per visitor. Billboard = a section on the page. Both does both.'),
+                    field('Title', title),
+                    media ? field('Images', media.node) : null,
+                    field('Message', msgNode, 'Select text, then use the toolbar. Images and attachments are coming in the next batches.'),
+                    el('label', { class: 'ad-label', text: 'Show on' }),
+                    pageBoxes.map(function (p) { return p.node; }),
+                    el('label', { class: 'ad-role-opt' }, pub, el('span', {}, el('b', { text: 'Published' }), el('br'), el('span', { class: 'ad-row-sub', text: 'Off keeps it as a draft that only staff can see.' })))),
+                buttons: [{ text: 'Cancel' }, { text: 'Save', primary: true, onClick: async function () {
+                    var pages = pageBoxes.filter(function (p) { return p.box.checked; }).map(function (p) { return p.box.value; });
+                    if (!title.value.trim()) { toast(ERR.title_required, true); return false; }
+                    if (!pages.length) { toast('Pick at least one page to show it on.', true); return false; }
+                    if (media && media.busy()) { toast('Wait for the image upload to finish.', true); return false; }
+                    var r = await rpc('admin_news_save', { p_id: n ? n.id : null, p_type: typeSel.value, p_title: title.value.trim(), p_message: msg.value, p_pages: pages, p_publish: pub.checked, p_extra: media ? media.get() : {} });
+                    if (!(r && r.ok)) return false;
+                    toast(pub.checked ? 'Saved and live.' : 'Saved as a draft.'); again();
+                } }] });
+        }
+
+        var list = el('div', { class: 'ad-list' });
+        items.forEach(function (n) {
+            var live = n.status === 'published';
+            list.appendChild(el('div', { class: 'ad-row' },
+                el('div', { class: 'ad-row-main' },
+                    el('div', { class: 'ad-row-title', text: n.title }),
+                    el('div', { class: 'ad-row-sub', text: (TYPES[n.type] || n.type) + ' \u00B7 ' + (n.pages || []).join(', ') + ' \u00B7 ' + (n.author ? 'by ' + n.author + ' \u00B7 ' : '') + ago(n.updated_at) })),
+                el('div', { class: 'ad-row-end' }, live ? pill('LIVE', 'ok') : pill('DRAFT', 'warn')),
+                el('button', { type: 'button', class: 'ad-btn ad-btn--ghost ad-btn--sm', text: live ? 'Unpublish' : 'Publish', onclick: async function (e) {
+                    e.target.disabled = true;
+                    var r = await rpc('admin_news_set_status', { p_id: n.id, p_publish: !live });
+                    e.target.disabled = false;
+                    if (r && r.ok) { toast(live ? 'Unpublished.' : 'Published.'); again(); }
+                } }),
+                el('button', { type: 'button', class: 'ad-btn ad-btn--ghost ad-btn--sm', text: 'Edit', onclick: function () { editNews(n); } }),
+                el('button', { type: 'button', class: 'ad-btn ad-btn--danger ad-btn--sm', text: 'Delete', onclick: function () {
+                    dialog({ title: 'Delete this post?', body: el('p', { class: 'ad-help', text: '"' + n.title + '" will be removed for good.' }),
+                        buttons: [{ text: 'Cancel' }, { text: 'Delete', kind: 'danger', onClick: async function () {
+                            var r = await rpc('admin_news_delete', { p_id: n.id });
+                            if (!(r && r.ok)) return false;
+                            toast('Deleted.'); again();
+                        } }] });
+                } })));
+        });
+        if (!items.length) list.appendChild(el('p', { class: 'ad-help', text: 'No news yet. Hit New post to write the first one.' }));
+        add(root, panel('Posts', list, el('button', { type: 'button', class: 'ad-btn ad-btn--sm', text: 'New post', onclick: function () { editNews(null); } })));
     }
 
     async function viewSeasons(root, token) {
