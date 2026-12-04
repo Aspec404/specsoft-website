@@ -131,7 +131,14 @@ do $$ begin
     create policy store_settings_admin on public.store_settings for all to authenticated using (public.store_is_admin()) with check (public.store_is_admin());
 
     drop policy if exists store_items_read on public.store_items;
-    create policy store_items_read on public.store_items for select to anon, authenticated using (active or public.store_is_admin());
+    create policy store_items_read on public.store_items for select to anon, authenticated using (
+        active
+        or public.store_is_admin()
+        or exists (
+            select 1 from public.store_purchases p
+            where p.item_id = store_items.id and p.user_id = auth.uid()
+        )
+    );
     drop policy if exists store_items_admin on public.store_items;
     create policy store_items_admin on public.store_items for all to authenticated using (public.store_is_admin()) with check (public.store_is_admin());
 

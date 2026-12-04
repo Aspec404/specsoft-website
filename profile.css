@@ -2047,6 +2047,34 @@ a.pf-btn { display: inline-flex; align-items: center; text-decoration: none; }
 }
 .pf-title-opt:hover { border-color: var(--border-hover); }
 .pf-title-opt.is-on { border-color: var(--pf-accent); background: color-mix(in srgb, var(--pf-accent) 12%, transparent); }
+
+/* Owner's store collection */
+.pf-tab[hidden] { display: none !important; }
+.pf-inventory { padding-top: 24px; }
+.pf-inv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.pf-inv-head .pf-h2 { margin: 0; }
+.pf-inv-count { margin: 6px 0 0; color: var(--text-muted); font: 700 10px/1.4 var(--font-mono, monospace); letter-spacing: .12em; }
+.pf-inv-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pf-inv-filter { border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px; background: var(--surface); color: var(--text-secondary); font: 700 10px/1 var(--font-mono, monospace); letter-spacing: .06em; cursor: pointer; }
+.pf-inv-filter:hover, .pf-inv-filter.is-on { border-color: var(--pf-accent); color: var(--text-primary); background: color-mix(in srgb, var(--pf-accent) 12%, transparent); }
+.pf-inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.pf-inv-card { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.pf-inv-art { height: 118px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--pf-accent) 15%, transparent), transparent 72%); color: var(--pf-accent); font-size: 42px; }
+.pf-inv-art img { width: 100%; height: 100%; object-fit: cover; }
+.pf-inv-art > .sp-avatar { --sp-size: 72px; }
+.pf-inv-info { padding: 11px 12px 13px; }
+.pf-inv-category { display: block; color: var(--pf-accent); font: 700 9px/1.3 var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; }
+.pf-inv-info h3 { margin: 6px 0 0; color: var(--text-primary); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.pf-inv-info p { margin: 6px 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+.pf-inv-owned { display: inline-block; margin-top: 10px; color: var(--text-muted); font: 700 9px/1.3 var(--font-mono, monospace); letter-spacing: .1em; }
+.pf-inv-card.is-rare { border-color: color-mix(in srgb, #55aaff 48%, var(--border)); }
+.pf-inv-card.is-epic { border-color: color-mix(in srgb, #bd70ff 48%, var(--border)); }
+.pf-inv-card.is-legendary { border-color: color-mix(in srgb, #ffbd55 52%, var(--border)); }
+@media (max-width: 560px) {
+    .pf-inv-head { align-items: flex-start; flex-direction: column; }
+    .pf-inv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .pf-inv-art { height: 96px; }
+}
 .pf-title-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-secondary); }
 .pf-title-prev { display: inline-flex; align-items: center; justify-content: flex-end; flex: none; font-size: 17px; max-width: 60%; overflow: hidden; }
 .pf-title-prev .spt { margin-left: 0; }

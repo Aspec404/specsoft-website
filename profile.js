@@ -1065,6 +1065,8 @@
         renderRings();
         renderProjects();
         renderReposts();
+        $('pfTabInventory').hidden = !state.isOwner;
+        loadInventory();
         switchTab(state.tab);
     }
 
@@ -1793,7 +1795,103 @@ async function loadReposts() {
         if (pj) openDetails(pj, false);
     }
 
-    /* ---------- tabs: Projects | About Me | Reposts ---------- */
+    /* ---------- profile inventory ---------- */
+    let inventoryRows = [];
+    let inventoryFilter = 'all';
+
+    function inventoryCategory(item) {
+        if (!item) return 'misc';
+        if (item.category === 'gift' || item.bond_xp != null) return 'gift';
+        return item.category || 'misc';
+    }
+
+    function paintInventory(filter) {
+        const box = $('pfInventoryItems');
+        const filters = $('pfInventoryFilters');
+        if (!box || !filters) return;
+        if (filter) inventoryFilter = filter;
+        box.textContent = '';
+        filters.textContent = '';
+        const cats = ['all'];
+        inventoryRows.forEach(function (row) {
+            const cat = inventoryCategory(row.item);
+            if (cats.indexOf(cat) < 0) cats.push(cat);
+        });
+        cats.forEach(function (cat) {
+            const count = cat === 'all' ? inventoryRows.length : inventoryRows.filter(function (row) { return inventoryCategory(row.item) === cat; }).length;
+            filters.appendChild(el('button', {
+                type: 'button', class: 'pf-inv-filter' + (inventoryFilter === cat ? ' is-on' : ''),
+                'aria-pressed': String(inventoryFilter === cat),
+                onclick: function () { paintInventory(cat); }
+            }, (cat === 'all' ? 'ALL' : cat.toUpperCase()) + ' · ' + count));
+        });
+
+        const shown = inventoryFilter === 'all' ? inventoryRows : inventoryRows.filter(function (row) { return inventoryCategory(row.item) === inventoryFilter; });
+        $('pfInventoryCount').textContent = inventoryRows.reduce(function (sum, row) { return sum + row.count; }, 0) + ' ITEMS COLLECTED';
+        if (!shown.length) {
+            box.appendChild(el('p', { class: 'pf-empty', text: inventoryRows.length ? 'Nothing in this category yet.' : 'Your collection is empty for now. Items you purchase in the Store will appear here.' }));
+            return;
+        }
+        shown.forEach(function (row) {
+            const item = row.item || {};
+            const cat = inventoryCategory(item);
+            const rarity = ['common', 'rare', 'epic', 'legendary'].indexOf(item.rarity) >= 0 ? item.rarity : 'common';
+            const art = el('div', { class: 'pf-inv-art' });
+            if (cat === 'frame' && item.frame_data && window.SpecFrames) {
+                const avatar = avatarEl({ name: state.profile.display_name || state.profile.username, avatar: safeHttps(state.profile.avatar_url) || '' });
+                window.SpecFrames.apply(avatar, item.frame_data);
+                art.appendChild(avatar);
+            } else if (cat === 'title' && item.title_data && window.SpecTitles) {
+                window.SpecTitles.apply(art, item.title_data);
+                if (!art.textContent.trim() && !art.firstChild) art.textContent = item.name;
+            } else if (safeHttps(item.image_url)) {
+                art.appendChild(el('img', { src: safeHttps(item.image_url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+            } else {
+                art.textContent = item.emoji || (cat === 'frame' ? '▣' : cat === 'title' ? '✦' : cat === 'theme' ? '◐' : cat === 'gift' ? '♡' : '◆');
+            }
+            box.appendChild(el('article', { class: 'pf-inv-card is-' + rarity },
+                art,
+                el('div', { class: 'pf-inv-info' },
+                    el('span', { class: 'pf-inv-category', text: cat }),
+                    el('h3', { text: item.name || row.name || 'Store item' }),
+                    item.description ? el('p', { text: item.description }) : null,
+                    el('span', { class: 'pf-inv-owned', text: row.count > 1 ? 'OWNED ×' + row.count : 'OWNED' }))));
+        });
+    }
+
+    async function loadInventory() {
+        const box = $('pfInventoryItems');
+        if (!box || !state.isOwner || !state.me) return;
+        box.textContent = '';
+        box.appendChild(el('p', { class: 'pf-empty', text: 'Loading your collection…' }));
+        try {
+            const own = await sb.from('store_purchases').select('item_id,item_name,created_at').eq('user_id', state.me.id).order('created_at', { ascending: false });
+            if (own.error) throw own.error;
+            const records = own.data || [];
+            const ids = Array.from(new Set(records.map(function (r) { return r.item_id; }).filter(Boolean)));
+            let items = [];
+            if (ids.length) {
+                const result = await sb.from('store_items').select('*').in('id', ids);
+                if (!result.error) items = result.data || [];
+            }
+            const byId = new Map(items.map(function (item) { return [item.id, item]; }));
+            const grouped = new Map();
+            records.forEach(function (record) {
+                const item = byId.get(record.item_id) || { name: record.item_name, category: 'misc' };
+                const key = record.item_id || record.item_name;
+                if (!grouped.has(key)) grouped.set(key, { item: item, name: record.item_name, count: 0 });
+                grouped.get(key).count++;
+            });
+            inventoryRows = Array.from(grouped.values());
+            inventoryFilter = 'all';
+            paintInventory('all');
+        } catch (err) {
+            box.textContent = '';
+            box.appendChild(el('p', { class: 'pf-empty', text: friendly(err) }));
+        }
+    }
+
+    /* ---------- tabs: Projects | About Me | Reposts | My Inventory ---------- */
     function ensureTabs() {
         const tabs = document.querySelector('.pf-tabs');
         if (!tabs) return;
@@ -1817,6 +1915,24 @@ async function loadReposts() {
             if (after && after.parentNode) after.parentNode.insertBefore(panel, after.nextSibling);
         }
 
+        if (!$('pfTabInventory')) {
+            tabs.appendChild(el('button', {
+                type: 'button', class: 'pf-tab', role: 'tab', id: 'pfTabInventory', text: 'MY INVENTORY',
+                'aria-selected': 'false', 'aria-controls': 'pfPanelInventory', dataset: { tab: 'inventory' }, hidden: true
+            }));
+        }
+
+        if (!$('pfPanelInventory')) {
+            const panel = el('section', { class: 'pf-panel pf-inventory', id: 'pfPanelInventory', role: 'tabpanel', 'aria-labelledby': 'pfTabInventory', hidden: true },
+                el('div', { class: 'pf-inv-head' },
+                    el('div', null, el('h2', { class: 'pf-h2', text: 'MY INVENTORY' }), el('p', { class: 'pf-inv-count', id: 'pfInventoryCount', text: 'YOUR STORE COLLECTION' })),
+                    el('a', { class: 'pf-btn pf-btn--ghost', href: 'store.html#items' }, 'VISIT STORE')),
+                el('div', { class: 'pf-inv-filters', id: 'pfInventoryFilters', 'aria-label': 'Filter inventory by category' }),
+                el('div', { class: 'pf-inv-grid', id: 'pfInventoryItems', 'aria-live': 'polite' }));
+            const after = $('pfPanelReposts') || $('pfPanelAbout') || $('pfPanelProjects');
+            if (after && after.parentNode) after.parentNode.insertBefore(panel, after.nextSibling);
+        }
+
         tabs.addEventListener('click', function (e) {
             const t = e.target.closest('.pf-tab');
             if (t) switchTab(t.dataset.tab);
@@ -1824,12 +1940,12 @@ async function loadReposts() {
     }
 
     function switchTab(name) {
-        if (['projects', 'about', 'reposts'].indexOf(name) < 0) name = 'projects';
+        if (['projects', 'about', 'reposts', 'inventory'].indexOf(name) < 0 || (name === 'inventory' && !state.isOwner)) name = 'projects';
         state.tab = name;
         document.querySelectorAll('.pf-tab').forEach(function (t) {
             t.setAttribute('aria-selected', String(t.dataset.tab === name));
         });
-        [['projects', 'pfPanelProjects'], ['about', 'pfPanelAbout'], ['reposts', 'pfPanelReposts']].forEach(function (p) {
+        [['projects', 'pfPanelProjects'], ['about', 'pfPanelAbout'], ['reposts', 'pfPanelReposts'], ['inventory', 'pfPanelInventory']].forEach(function (p) {
             const node = $(p[1]);
             if (node) node.hidden = name !== p[0];
         });
