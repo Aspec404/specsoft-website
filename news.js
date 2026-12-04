@@ -51,6 +51,97 @@
         return i;
     }
 
+    // attachments: our own news-attachments bucket only
+    var ATT_RE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/news-attachments\/[A-Za-z0-9._\/-]+$/;
+    function sizeText(b) {
+        b = Number(b) || 0;
+        if (b < 1024) return b + ' B';
+        if (b < 1048576) return Math.round(b / 1024) + ' KB';
+        return (b / 1048576).toFixed(1) + ' MB';
+    }
+    function attachmentsNode(list) {
+        if (!Array.isArray(list) || !list.length) return null;
+        var good = list.filter(function (a) {
+            return a && typeof a.url === 'string' && ATT_RE.test(a.url) && typeof a.name === 'string' && ['image', 'video', 'file'].indexOf(a.kind) >= 0;
+        }).slice(0, 8);
+        if (!good.length) return null;
+
+        var wrap = el('div', 'nw-att');
+        var images = good.filter(function (a) { return a.kind === 'image'; });
+        if (images.length) {
+            var gal = el('div', 'nw-gallery' + (images.length === 1 ? ' is-single' : ''));
+            images.forEach(function (a) {
+                var link = el('a', 'nw-shot');
+                link.href = a.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+                link.setAttribute('aria-label', 'Open image: ' + a.name);
+                var im = document.createElement('img');
+                im.src = a.url; im.alt = a.name; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+                im.addEventListener('error', function () { link.remove(); });
+                link.appendChild(im); gal.appendChild(link);
+            });
+            wrap.appendChild(gal);
+        }
+        good.forEach(function (a) {
+            if (a.kind === 'video') {
+                var v = document.createElement('video');
+                v.className = 'nw-video'; v.src = a.url; v.controls = true; v.preload = 'metadata'; v.playsInline = true;
+                v.setAttribute('aria-label', a.name);
+                wrap.appendChild(v);
+            }
+        });
+        good.forEach(function (a) {
+            if (a.kind !== 'file') return;
+            var f = el('a', 'nw-file');
+            f.href = a.url + '?download=' + encodeURIComponent(a.name);
+            f.target = '_blank'; f.rel = 'noopener noreferrer';
+            var ext = (/\.([A-Za-z0-9]{1,5})$/.exec(a.name) || [])[1];
+            f.appendChild(el('span', 'nw-file-ext', (ext || 'file').toUpperCase()));
+            var info = el('span', 'nw-file-info');
+            info.appendChild(el('span', 'nw-file-name', a.name));
+            info.appendChild(el('span', 'nw-file-size', sizeText(a.size)));
+            f.appendChild(info);
+            wrap.appendChild(f);
+        });
+        return wrap.firstChild ? wrap : null;
+    }
+
+    // headline icon: a built-in name (i:bell) or an https image link
+    var ICON_URL = /^https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/[^\s"'<>\\]*)?$/;
+    function iconNode(v) {
+        if (typeof v !== 'string' || v.length > 300) return null;
+        var w = el('span', 'nw-ico');
+        if (v.indexOf('i:') === 0) {
+            var s = window.SpecNewsIcons ? window.SpecNewsIcons.svg(v.slice(2)) : null;
+            if (!s) return null;
+            w.appendChild(s); return w;
+        }
+        if (!ICON_URL.test(v)) return null;
+        var im = document.createElement('img');
+        im.src = v; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+        im.addEventListener('error', function () { w.remove(); });
+        w.classList.add('nw-ico--img'); w.appendChild(im); return w;
+    }
+    // load the emoji set only when a post actually contains an emoji
+    var EMOJI_ANY = /[\u2190-\u2BFF\u{1F000}-\u{1FAFF}]/u;
+    function ensureEmoji(rows) {
+        var need = rows.some(function (r) { return EMOJI_ANY.test(String(r.title || '') + String(r.message || '')); });
+        if (!need || window.SpecNewsEmoji) return Promise.resolve();
+        return new Promise(function (ok) {
+            var sc = document.createElement('script');
+            sc.src = 'news-emoji.js?v=4'; sc.onload = ok; sc.onerror = ok;
+            document.head.appendChild(sc);
+        });
+    }
+    function ensureIcons(rows) {
+        var need = rows.some(function (r) { return r.extra && typeof r.extra.icon === 'string' && r.extra.icon.indexOf('i:') === 0; });
+        if (!need || window.SpecNewsIcons) return Promise.resolve();
+        return new Promise(function (ok) {
+            var sc = document.createElement('script');
+            sc.src = 'news-icons.js?v=3'; sc.onload = ok; sc.onerror = ok;
+            document.head.appendChild(sc);
+        });
+    }
+
     // banner on top, optional thumbnail beside the text
     function fill(container, n, meta) {
         var ex = n.extra && typeof n.extra === 'object' ? n.extra : {};
@@ -60,12 +151,18 @@
         if (thumb) row.appendChild(thumb);
         var main = el('div', 'nw-main');
         main.appendChild(meta);
-        main.appendChild(el('h3', 'nw-title', n.title));
+        var head = el('h3', 'nw-title');
+        var ic = iconNode(ex.icon);
+        if (ic) head.appendChild(ic);
+        if (window.SpecNewsEmoji) window.SpecNewsEmoji.append(head, n.title); else head.appendChild(document.createTextNode(n.title));
+        main.appendChild(head);
         var body = el('div', 'nw-body');
         paragraphs(body, n.message);
         if (body.firstChild) main.appendChild(body);
         row.appendChild(main);
         container.appendChild(row);
+        var at = attachmentsNode(ex.attachments);
+        if (at) container.appendChild(at);
     }
 
     function ensureMd() {
@@ -190,6 +287,8 @@
             errorMessage = 'News is temporarily unavailable.';
         }
         await ensureMd();
+        await ensureIcons(rows);
+        await ensureEmoji(rows);
         renderBillboard(rows.filter(function (n) { return n.type === 'billboard' || n.type === 'both'; }), errorMessage);
         renderPopout(rows.filter(function (n) { return n.type === 'popout' || n.type === 'both'; }));
     }

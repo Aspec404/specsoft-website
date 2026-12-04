@@ -1677,7 +1677,7 @@
 
     function openImageViewer(url, name, gallery) {
         const dlg = ivBuild();
-        IV.items = gallery ? ivCollect() : [];
+        IV.items = Array.isArray(gallery) ? gallery.slice() : (gallery ? ivCollect() : []);
         let i = IV.items.findIndex(function (x) { return x.url === url; });
         if (i < 0) { IV.items = [{ url: url, name: name || imageNameFromUrl(url) }]; i = 0; }
         IV.i = i;
@@ -1694,6 +1694,9 @@
         };
     }
 
+    // an image can carry little tags in its stored name: mg-xxxxxx-1-4_ (collage group), SPOILER_ / SENSITIVE_ (veiled). They are never shown.
+    function attLabel(n) { return String(n || '').replace(/^mg-[a-z0-9]{6}-\d{1,2}-\d{1,2}_/, '').replace(/^(?:SPOILER|SENSITIVE)_/, ''); }
+
     function renderAttachment(m, bubble) {
         if (!m.attachment_path || m.deleted_at) return;
         const card = el('div', { class: 'ch-attachment ch-attachment--loading', text: 'Loading attachment…' });
@@ -1702,20 +1705,20 @@
             if (!card.isConnected) return;
             if (/^video\//i.test(String(m.attachment_type || ''))) { renderVideoCard(card, m, url); return; }
             if (/^audio\//i.test(String(m.attachment_type || ''))) { renderAudioCard(card, m, url); return; }
-            const link = el('a', { class: 'ch-attachment-link', href: url, target: '_blank', rel: 'noopener noreferrer', download: m.attachment_name || 'attachment' });
+            const link = el('a', { class: 'ch-attachment-link', href: url, target: '_blank', rel: 'noopener noreferrer', download: attLabel(m.attachment_name) || 'attachment' });
             if (String(m.attachment_type || '').indexOf('image/') === 0) {
                 link.classList.add('ch-attachment-link--image');
-                link.addEventListener('click', previewClick(url, m.attachment_name, true));
-                link.appendChild(el('img', { class: 'ch-attachment-image', src: url, alt: m.attachment_name || 'Shared image', loading: 'lazy' }));
+                link.addEventListener('click', previewClick(url, attLabel(m.attachment_name), true));
+                link.appendChild(el('img', { class: 'ch-attachment-image', src: url, alt: attLabel(m.attachment_name) || 'Shared image', loading: 'lazy' }));
             } else {
                 link.appendChild(el('span', { class: 'ch-attachment-file-icon', text: '↧' }));
-                link.appendChild(el('span', { class: 'ch-attachment-file-name', text: m.attachment_name || 'Download file' }));
+                link.appendChild(el('span', { class: 'ch-attachment-file-name', text: attLabel(m.attachment_name) || 'Download file' }));
                 link.appendChild(el('small', { text: formatBytes(m.attachment_size || 0) }));
             }
             card.classList.remove('ch-attachment--loading');
             card.textContent = '';
             card.appendChild(link);
-            if (String(m.attachment_type || '').indexOf('image/') === 0) guardImage(card, m.attachment_path, url, !!(S.me && m.sender_id === S.me.id), false);
+            if (String(m.attachment_type || '').indexOf('image/') === 0 && !(window.chImgHook && window.chImgHook.veil(card, m, false))) guardImage(card, m.attachment_path, url, !!(S.me && m.sender_id === S.me.id), false);
         }).catch(function () {
             if (card.isConnected) card.textContent = 'Attachment unavailable';
         });
@@ -1728,6 +1731,8 @@
     }
 
     function buildMsg(m, grouped) {
+        const grp = window.chImgHook ? window.chImgHook.group(m) : null;                       // pictures sent together share one collage
+        if (grp && grp.hidden) return el('article', { class: 'ch-msg ch-msg--merged', dataset: { id: m.id } });
         const mine = !!(S.me && m.sender_id === S.me.id);
         const sender = senderOf(m);
         const deleted = !!m.deleted_at;
@@ -1742,7 +1747,7 @@
         const gifUrl = (!deleted && !bug && !m.attachment_path) ? gifMediaUrl(m.body) : null;
         const bubble = el('div', { class: 'ch-bubble' + (gifUrl && !hidden ? ' ch-bubble--image-only ch-bubble--gif' : '') + (bug ? ' ch-bubble--card' + (bug.streak ? ' ch-bubble--streak' : '') : '') + (jumboEmoji && !hidden ? ' ch-bubble--emoji-only' : '') + (imageOnlyAttachment ? ' ch-bubble--image-only' : '') + (hidden ? ' ch-bubble--sensitive' : '') }, deleted ? el('em', { class: 'ch-deleted', text: 'Message deleted' }) : (hidden ? buildSensitiveCard(m, hideKind) : (bug ? (bug.streak ? buildStreakCard(m) : buildBugCard(m, bug)) : (imageOnlyAttachment ? null : (gifUrl ? makeGifView(gifUrl) : renderRich(m.body, mine, jumboEmoji))))));
         const imageAttachmentView = imageAttachment ? el('div', { class: 'ch-attachment ch-attachment--standalone' }) : null;
-        if (imageAttachmentView) renderAttachment(m, imageAttachmentView);
+        if (imageAttachmentView) { if (grp && grp.head) grp.render(imageAttachmentView); else renderAttachment(m, imageAttachmentView); }
         else if (!deleted && m.attachment_path && !hidden) renderAttachment(m, bubble);
 
         const reactions = el('div', { class: 'ch-reactions' });
@@ -2410,6 +2415,7 @@
     }
 
     function paintPendingFile() {
+        if (window.chImgHook && window.chImgHook.paint()) return;                              // pictures are shown in their own tray (chats-images.js)
         const file = S.pendingFile;
         $('chFilePreview').hidden = !file;
         $('chFileName').textContent = file ? file.name + ' · ' + formatBytes(file.size) : '';
@@ -2526,12 +2532,14 @@
     }
 
     async function sendMessage() {
+        const imgGate = window.chImgHook ? window.chImgHook.gate() : undefined;      // several pictures queued: chats-images.js sends them one by one through this same function
+        if (imgGate !== undefined) return imgGate;
         if (!S.current || !sb || S.sending) return;
         if (chatOpt('chatEmoticons')) emoticonAtEnd();
         const raw = $('chInput').value;
         const file = S.pendingFile;
         let body = applySlash(raw).trim();
-        if (!body && file) body = ('Attachment: ' + file.name).slice(0, 2000);
+        if (!body && file) body = ('Attachment: ' + attLabel(file.name)).slice(0, 2000);
         if (!body) return;
 
         if (/^\/help\b/i.test(raw.trim())) { toast('Commands: /shrug, /me, /bug. Formatting: **bold** *italic* ~~strike~~ ||spoiler|| `code` ```js code```'); $('chInput').value = ''; autosize(); return; }
@@ -2992,7 +3000,7 @@
                 return;
             }
             rows.forEach(function (x) {
-                const text = x.body ? safePreview(x.body, x.sender_id) : (x.attachment_name ? 'Attachment: ' + x.attachment_name : 'Message');
+                const text = x.body ? safePreview(x.body, x.sender_id) : (x.attachment_name ? 'Attachment: ' + attLabel(x.attachment_name) : 'Message');
                 box.appendChild(el('article', { class: 'ch-pin' },
                     el('div', { class: 'ch-pin-meta' }, el('strong', { text: memberName(x.sender_id) }), el('span', { text: fmtDay(x.created_at) + ' · ' + fmtTime(x.created_at) })),
                     el('p', { class: 'ch-pin-text', text: text }),
@@ -3044,19 +3052,19 @@
         items.forEach(function (x) {
             if (SET.kind === 'images') {
                 const tile = el('div', { class: 'ch-media-tile' });
-                const a = el('a', { target: '_blank', rel: 'noopener noreferrer', title: (x.attachment_name || 'Image') + ' · ' + memberName(x.sender_id) });
+                const a = el('a', { target: '_blank', rel: 'noopener noreferrer', title: (attLabel(x.attachment_name) || 'Image') + ' · ' + memberName(x.sender_id) });
                 tile.appendChild(a);
                 wrap.appendChild(tile);
                 signedFileUrl(x.attachment_path).then(function (url) {
                     a.href = url;
-                    a.addEventListener('click', previewClick(url, x.attachment_name, false));
-                    a.appendChild(el('img', { src: url, alt: x.attachment_name || 'Shared image', loading: 'lazy' }));
-                    guardImage(tile, x.attachment_path, url, !!(S.me && x.sender_id === S.me.id), true);
+                    a.addEventListener('click', previewClick(url, attLabel(x.attachment_name), false));
+                    a.appendChild(el('img', { src: url, alt: attLabel(x.attachment_name) || 'Shared image', loading: 'lazy' }));
+                    if (!(window.chImgHook && window.chImgHook.veil(tile, x, true))) guardImage(tile, x.attachment_path, url, !!(S.me && x.sender_id === S.me.id), true);
                 }).catch(function () { a.textContent = '?'; });
             } else {
-                const row = el('a', { class: 'ch-media-file', target: '_blank', rel: 'noopener noreferrer', download: x.attachment_name || 'file' },
+                const row = el('a', { class: 'ch-media-file', target: '_blank', rel: 'noopener noreferrer', download: attLabel(x.attachment_name) || 'file' },
                     el('span', { class: 'ch-attachment-file-icon', text: /^video\//i.test(x.attachment_type || '') ? '▶' : (/^audio\//i.test(x.attachment_type || '') ? '♪' : '↧') }),
-                    el('span', { class: 'ch-media-file-name' }, el('strong', { text: x.attachment_name || 'File' }), el('small', { text: memberName(x.sender_id) + ' · ' + fmtDay(x.created_at) + ' · ' + formatBytes(Number(x.attachment_size) || 0) })));
+                    el('span', { class: 'ch-media-file-name' }, el('strong', { text: attLabel(x.attachment_name) || 'File' }), el('small', { text: memberName(x.sender_id) + ' · ' + fmtDay(x.created_at) + ' · ' + formatBytes(Number(x.attachment_size) || 0) })));
                 wrap.appendChild(row);
                 signedFileUrl(x.attachment_path).then(function (url) { row.href = url; }).catch(function () { /* stays inert */ });
             }
@@ -4101,6 +4109,7 @@
         const open = !box.hidden && !forMsg;
         S.pickerFor = forMsg ? forMsg.id : null;
         box.hidden = open;
+        if (!box.hidden) S.pickerAt = Date.now();                       // phones: the tap that opened it must not close it again
         $('chEmojiBtn').setAttribute('aria-expanded', String(!box.hidden));
         if (!box.hidden) {
             paintRecent();
@@ -5882,6 +5891,16 @@
     function wireMessageSheet() {
         const feed = $('chFeed');
         if (!feed) return;
+        window.SpecChats = {                                         // used by chats-images.js
+            S: S, el: el, toast: toast, signedFileUrl: signedFileUrl, rebuildNode: rebuildNode, openImageViewer: openImageViewer,
+            guardImage: guardImage, sendMessage: sendMessage, autosize: autosize, fileMime: fileMime, maxBytes: MAX_FILE_BYTES
+        };
+        window.chReplyToMessage = function (id) {                  // used by chats-mobile.js (swipe a message to reply)
+            const m = S.messages.find(function (x) { return String(x.id) === String(id); });
+            if (!m || m.deleted_at || m.pending) return false;
+            startReply(m);
+            return true;
+        };
         const touchy = function () { return !!(window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches); };
         let holdTimer = null, pressTimer = null, start = null, node = null, firedAt = 0;
 
@@ -6355,6 +6374,8 @@
         if (room.kind === 'dm' && (room.blocked_by_me || room.blocked_me)) { toast(ERR.blocked); return true; }
         if (S.editing) { toast('Finish editing first, then add the file.'); return true; }
         if (typeof VM !== 'undefined' && VM.rec) return true;                 // busy recording a voice message
+        const pastedImgs = Array.prototype.filter.call(files, function (f) { return /^image\//i.test(fileMime(f)); });
+        if (pastedImgs.length && window.chImgHook) { window.chImgHook.add(pastedImgs.map(pastedFileName)); return true; }
         chooseFile(pastedFileName(file));
         if (S.pendingFile) {
             const isImg = /^image\//i.test(fileMime(S.pendingFile));
@@ -6656,7 +6677,12 @@
         $('reportForm').addEventListener('submit', submitReport);
         wireSettings();
         $('chAttachBtn').addEventListener('click', function () { $('chFileInput').click(); });
-        $('chFileInput').addEventListener('change', function (e) { chooseFile(e.target.files && e.target.files[0]); });
+        $('chFileInput').addEventListener('change', function (e) {
+            const all = Array.prototype.slice.call(e.target.files || []);
+            const imgs = all.filter(function (f) { return /^image\//i.test(fileMime(f)); });
+            if (imgs.length && window.chImgHook) { window.chImgHook.add(imgs); $('chFileInput').value = ''; return; }
+            chooseFile(all[0]);
+        });
         $('chFileClear').addEventListener('click', function () { S.pendingFile = null; paintPendingFile(); });
         $('chReplyCancel').addEventListener('click', function () { cancelCompose(); });
         $('chEmojiBtn').addEventListener('click', function () { toggleEmoji(null); });
@@ -6691,7 +6717,7 @@
         document.addEventListener('click', function (e) {
             if (quickEl && !quickEl.hidden && !quickEl.contains(e.target)) closeQuick();
             const box = $('chEmoji');
-            if (!box.hidden && !(box.parentNode && box.parentNode.id === 'stEmojiHost') && !box.contains(e.target) && !$('chEmojiBtn').contains(e.target) && !(quickEl && quickEl.contains(e.target))) { box.hidden = true; $('chEmojiBtn').setAttribute('aria-expanded', 'false'); }
+            if (!box.hidden && Date.now() - (S.pickerAt || 0) > 450 && !(box.parentNode && box.parentNode.id === 'stEmojiHost') && !box.contains(e.target) && !$('chEmojiBtn').contains(e.target) && !(quickEl && quickEl.contains(e.target))) { box.hidden = true; $('chEmojiBtn').setAttribute('aria-expanded', 'false'); }
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') { if (S.msgSheet) { closeMsgSheet(); return; } if (S.menu) { closeMenu(); return; } closeQuick(); if (!$('chMembers').hidden) closeMembers(); closeDrawer(); }

@@ -24,7 +24,9 @@
         var f = document.createDocumentFragment();
         String(str).split('\n').forEach(function (part, i) {
             if (i) f.appendChild(document.createElement('br'));
-            if (part) f.appendChild(document.createTextNode(part));
+            if (!part) return;
+            if (window.SpecNewsEmoji) window.SpecNewsEmoji.append(f, part);   // Fluent emoji images (news-emoji.js)
+            else f.appendChild(document.createTextNode(part));
         });
         return f;
     }

@@ -1,0 +1,136 @@
+/* ==========================================================================
+   SPECSOFT® chats-mobile.css  (mobile overhaul)
+   Load AFTER chats-notes.css (it is the last chats stylesheet).
+   Phones and tablets only: everything below is inside a media query, so the
+   PC layout does not change at all.
+   ========================================================================== */
+
+/* ---------- swipe to reply (chats-mobile.js moves the message, this draws the arrow) ---------- */
+.ch-feed .ch-msg { touch-action: pan-y; }                     /* up/down still scrolls, sideways is ours */
+.ch-msg.is-swiping { transition: none !important; will-change: transform; }
+.ch-swipe-ico {
+    position: absolute;
+    left: -46px;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-top: -17px;
+    border: 1px solid var(--border-hover);
+    border-radius: 50%;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    opacity: 0;
+    transform: scale(0.6);
+    pointer-events: none;
+}
+.ch-swipe-ico svg { width: 17px; height: 17px; }
+.ch-swipe-ico.is-armed { color: var(--bg-base); background: var(--text-primary); border-color: var(--text-primary); }
+
+/* ---------- the emoji "+" picker becomes a real bottom sheet on phones ---------- */
+.ch-emoji-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.5);
+    -webkit-backdrop-filter: blur(2px);
+            backdrop-filter: blur(2px);
+    animation: chFade 0.18s ease;
+}
+
+@media (max-width: 1100px) {
+    .ch-emoji {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        width: 100%;
+        max-width: none;
+        height: 62dvh;
+        max-height: 62dvh;
+        padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+        border-bottom: 0;
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.5);
+        overscroll-behavior: contain;
+        animation: chSheetUp 0.24s ease;
+    }
+    .ch-emoji-grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+    .ch-emoji-btn { min-height: 44px; }
+    .ch-emoji-tab { width: 40px; height: 38px; }
+    .ch-emoji-search .ch-field { min-height: 44px; font-size: 16px; }
+}
+
+/* ---------- roomier chat list ---------- */
+@media (max-width: 1100px) {
+    .ch-list-head { gap: 4px; padding: calc(14px + env(safe-area-inset-top, 0px)) 10px 6px 16px; }
+    .ch-list-title { font-size: 24px; }
+    .ch-list-actions { gap: 2px; }
+    .ch-list-actions .ch-iconbtn { width: 44px; height: 44px; }
+    .ch-search { margin: 6px 14px 12px; }
+    .ch-search input { height: 48px; border-radius: 14px; }
+    .ch-list-body { padding: 4px 8px calc(20px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; }
+    .ch-item { gap: 14px; min-height: 70px; padding: 12px; margin-bottom: 4px; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+    .ch-item:active { background: var(--accent-dim); }
+    .ch-item-main { gap: 5px; }
+    .ch-item-title { font-size: 16px; }
+    .ch-item-sub { font-size: 13.5px; }
+    .ch-item-meta { gap: 8px; }
+}
+
+/* ---------- roomier conversation ---------- */
+@media (max-width: 1100px) {
+    .ch-convo-head { gap: 8px; }
+    .ch-head-actions { gap: 0; }
+    .ch-feed { padding: 12px 10px 12px; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .ch-msg { gap: 8px; padding: 5px 4px; }
+    .ch-msg.is-grouped { padding-top: 1px; padding-bottom: 1px; }
+    .ch-msg-body { gap: 5px; }
+    .ch-bubble { padding: 10px 14px; line-height: 1.5; }
+    .ch-day, .ch-new { margin: 20px 0 12px; }
+    .ch-reactions { gap: 6px; margin-top: 4px; }
+    .ch-react { min-height: 34px; padding: 0 11px; }
+    .ch-attachment-image { max-width: min(76vw, 340px); max-height: 360px; }
+    .ch-attachment-link { max-width: 100%; }
+    .ch-typing { min-height: 18px; }
+    .ch-jump { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- composer: the input gets its own full-width line, the buttons sit under it ---------- */
+@media (max-width: 560px) {
+    .ch-composer { padding: 4px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .ch-compose-row { flex-wrap: wrap; gap: 2px; padding: 6px 6px 6px 6px; border-radius: 22px; }
+    .ch-compose-row .ch-input { order: -1; flex: 1 1 100%; min-height: 44px; max-height: 34dvh; padding: 10px 10px 6px; font-size: 16px; line-height: 1.4; }
+    .ch-compose-row .ch-iconbtn { min-width: 44px; min-height: 44px; }
+    .ch-compose-row .ch-iconbtn svg { width: 22px; height: 22px; }
+    .ch-compose-row .ch-gifbtn { min-width: 50px; }
+    .ch-compose-row #chMicBtn { margin-left: auto; }
+    .ch-compose-row .ch-send { width: 46px; height: 46px; margin-left: 4px; }
+    .ch-replybar { margin-bottom: 6px; }
+}
+
+/* ---------- image viewer: pinch / double-tap zoom, drag to pan (chats-mobile.js does the gestures) ---------- */
+@media (pointer: coarse) {
+    .ch-viewer-stage { overflow: hidden; touch-action: none; padding: 4px 0 max(16px, env(safe-area-inset-bottom)); }
+    .ch-viewer-img {
+        max-width: 100%;
+        max-height: calc(100dvh - 150px);
+        border-radius: 0;
+        cursor: default;
+        touch-action: none;
+        transform-origin: 50% 50%;
+        will-change: transform;
+        -webkit-touch-callout: none;
+    }
+    .ch-viewer.is-zoomed .ch-viewer-img { max-width: 100%; max-height: calc(100dvh - 150px); }
+    .ch-viewer-nav { bottom: max(22px, env(safe-area-inset-bottom)); width: 44px; height: 44px; }
+    .ch-viewer-btn { min-height: 40px; }
+    .ch-viewer-btn--icon { width: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ch-emoji, .ch-emoji-scrim { animation: none !important; }
+}

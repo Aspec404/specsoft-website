@@ -76,7 +76,9 @@
         bad_category: 'Pick Main, Events or System.',
         title_required: 'A title is required.',
         bad_link: 'The link must start with https://',
-        bad_image: 'That image link is not valid. Upload it through the News editor.'
+        bad_image: 'That image link is not valid. Upload it through the News editor.',
+        bad_attachment: 'One of the attachments is not valid (type, size, or more than 8).',
+        bad_icon: 'That icon is not valid. Pick one from the library or paste an https:// image link.'
     };
 
     /* ----------------------------------------------------------------------
@@ -1260,6 +1262,17 @@
             }
             return sb.storage.from('news-media').getPublicUrl(path).data.publicUrl;
         }
+        // attachments go to their own public bucket (images, video, pdf, zip...). Same rule: unlocked staff only.
+        async function uploadNewsFile(blob, ext, contentType) {
+            var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
+            var path = 'news/' + id + '.' + ext;
+            var up = await sb.storage.from('news-attachments').upload(path, blob, { contentType: contentType || blob.type, cacheControl: '31536000', upsert: false });
+            if (up.error) {
+                toast('Upload failed: ' + (up.error.message || 'unknown error') + '. Is supabase-news-attachments.sql installed?', true);
+                return null;
+            }
+            return sb.storage.from('news-attachments').getPublicUrl(path).data.publicUrl;
+        }
         async function ensureNewsEditor() {
             if (!window.SpecNewsEditor) {
                 await new Promise(function (ok) {
@@ -1284,6 +1297,10 @@
             msg.value = n ? n.message || '' : '';
             var msgNode = window.SpecNewsEditor ? window.SpecNewsEditor.mount(msg) : msg;
             var ex = (n && n.extra && typeof n.extra === 'object') ? n.extra : {};
+            var ico = window.SpecNewsEditor && window.SpecNewsEditor.icon
+                ? window.SpecNewsEditor.icon({ value: ex.icon, upload: uploadNewsImage, toast: toast }) : null;
+            var att = window.SpecNewsEditor && window.SpecNewsEditor.attachments
+                ? window.SpecNewsEditor.attachments({ items: ex.attachments, upload: uploadNewsFile, toast: toast }) : null;
             var media = window.SpecNewsEditor && window.SpecNewsEditor.media
                 ? window.SpecNewsEditor.media({ thumb: ex.thumb, banner: ex.banner, upload: uploadNewsImage, toast: toast }) : null;
             var dlgEl = $('adDlg');
@@ -1301,8 +1318,10 @@
                 body: el('div', {},
                     field('Type', typeSel, 'Popout = a card that pops up once per visitor. Billboard = a section on the page. Both does both.'),
                     field('Title', title),
+                    ico ? field('Icon', ico.node, 'Shows next to the headline. Pick one, paste an image link, or upload your own.') : null,
                     media ? field('Images', media.node) : null,
                     field('Message', msgNode, 'Select text, then use the toolbar. Images and attachments are coming in the next batches.'),
+                    att ? field('Attachments', att.node) : null,
                     el('label', { class: 'ad-label', text: 'Show on' }),
                     pageBoxes.map(function (p) { return p.node; }),
                     el('label', { class: 'ad-role-opt' }, pub, el('span', {}, el('b', { text: 'Published' }), el('br'), el('span', { class: 'ad-row-sub', text: 'Off keeps it as a draft that only staff can see.' })))),
@@ -1310,8 +1329,8 @@
                     var pages = pageBoxes.filter(function (p) { return p.box.checked; }).map(function (p) { return p.box.value; });
                     if (!title.value.trim()) { toast(ERR.title_required, true); return false; }
                     if (!pages.length) { toast('Pick at least one page to show it on.', true); return false; }
-                    if (media && media.busy()) { toast('Wait for the image upload to finish.', true); return false; }
-                    var r = await rpc('admin_news_save', { p_id: n ? n.id : null, p_type: typeSel.value, p_title: title.value.trim(), p_message: msg.value, p_pages: pages, p_publish: pub.checked, p_extra: media ? media.get() : {} });
+                    if ((media && media.busy()) || (att && att.busy()) || (ico && ico.busy())) { toast('Wait for the uploads to finish.', true); return false; }
+                    var r = await rpc('admin_news_save', { p_id: n ? n.id : null, p_type: typeSel.value, p_title: title.value.trim(), p_message: msg.value, p_pages: pages, p_publish: pub.checked, p_extra: (function () { var o = media ? media.get() : {}; if (att) o.attachments = att.get(); if (ico) o.icon = ico.get(); return o; })() });
                     if (!(r && r.ok)) return false;
                     toast(pub.checked ? 'Saved and live.' : 'Saved as a draft.'); again();
                 } }] });

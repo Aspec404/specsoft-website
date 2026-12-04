@@ -1,0 +1,161 @@
+/* ==========================================================================
+   SPECSOFT® chats-images.css
+   Multi-image tray, Veil / Sensitive options, collage view, sender veils.
+   Load AFTER chats.css (put it before chats-mobile.css).
+   ========================================================================== */
+
+/* a message that is part of a collage but is not the first one: its picture lives in the first message's collage */
+.ch-msg--merged { display: none !important; }
+
+/* ---------- the tray above the message box ---------- */
+.ch-imgtray { margin: 0 0 8px; padding: 8px 10px 6px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; }
+.ch-imgtray[hidden] { display: none !important; }
+.ch-imgtray-row { display: flex; gap: 8px; padding: 2px 2px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ch-imgtray-row::-webkit-scrollbar { display: none; }
+
+.ch-imgthumb {
+    position: relative;
+    flex: 0 0 auto;
+    width: 68px;
+    height: 68px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-hover);
+    border-radius: 12px;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+.ch-imgthumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ch-imgthumb img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-select: none; }
+.ch-imgthumb.is-veiled img { filter: blur(9px) saturate(0.7); transform: scale(1.2); }
+.ch-imgthumb-badge {
+    position: absolute; left: 4px; bottom: 4px; display: grid; place-items: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(0, 0, 0, 0.7); color: #fff;
+}
+.ch-imgthumb-badge svg { width: 13px; height: 13px; }
+.ch-imgthumb.is-sensitive { border-color: var(--ch-warn, #d99a1e); }
+.ch-imgthumb-x {
+    position: absolute; top: 3px; right: 3px; display: grid; place-items: center;
+    width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(0, 0, 0, 0.7); color: #fff; cursor: pointer;
+}
+.ch-imgthumb-x svg { width: 12px; height: 12px; }
+.ch-imgthumb--add { display: grid; place-items: center; border-style: dashed; background: none; color: var(--text-secondary); }
+.ch-imgthumb--add svg { width: 24px; height: 24px; }
+.ch-imgthumb--add:hover { color: var(--text-primary); background: var(--accent-dim); }
+
+.ch-imgtray-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; color: var(--text-secondary); font-size: 12px; }
+.ch-imgtray-clear { padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.ch-imgtray-clear:hover { color: var(--text-primary); background: var(--accent-dim); }
+
+/* ---------- the Veil / Sensitive sheet ---------- */
+.ch-imgopt {
+    position: fixed;
+    inset: 0;
+    margin: auto;                                   /* the page's reset removes the default centering of a dialog */
+    width: min(420px, calc(100vw - 24px));
+    max-height: calc(100dvh - 32px);
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    border: 1px solid var(--border-hover);
+    border-radius: 20px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+.ch-imgopt::backdrop { background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ch-imgopt[open] { animation: chPop 0.18s ease; }
+.ch-imgopt-stage { position: relative; display: grid; place-items: center; height: min(300px, 42dvh); overflow: hidden; border-radius: 14px; background: var(--bg-base); }
+.ch-imgopt-img { max-width: 100%; max-height: 100%; object-fit: contain; transition: filter 0.2s ease, transform 0.2s ease; user-select: none; -webkit-user-select: none; }
+.ch-imgopt-stage.is-veiled .ch-imgopt-img { filter: blur(22px) saturate(0.7); transform: scale(1.15); }
+.ch-imgopt-veilmark {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+    border-radius: 999px; background: rgba(0, 0, 0, 0.72); color: #fff;
+    font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+}
+.ch-imgopt-veilmark[hidden] { display: none; }
+.ch-imgopt-veilmark svg { width: 15px; height: 15px; }
+.ch-imgopt-name { margin: 10px 4px 8px; overflow: hidden; color: var(--text-secondary); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+.ch-imgopt-row {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin-top: 6px; padding: 8px 12px;
+    border: 1px solid var(--border-subtle); border-radius: 14px; background: none; color: var(--text-primary);
+    font: inherit; text-align: left; cursor: pointer;
+}
+.ch-imgopt-row[hidden] { display: none; }
+.ch-imgopt-row:hover { background: var(--accent-dim); }
+.ch-imgopt-row.is-on { border-color: var(--text-primary); }
+.ch-imgopt-ico { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-dim); }
+.ch-imgopt-ico svg { width: 18px; height: 18px; }
+.ch-imgopt-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ch-imgopt-txt strong { font-size: 14.5px; font-weight: 600; }
+.ch-imgopt-txt small { color: var(--text-secondary); font-size: 12px; line-height: 1.3; }
+.ch-switch { position: relative; flex: 0 0 auto; width: 42px; height: 24px; border-radius: 999px; background: var(--border-hover); transition: background 0.15s ease; }
+.ch-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-card); transition: transform 0.15s ease; }
+.ch-imgopt-row.is-on .ch-switch { background: var(--text-primary); }
+.ch-imgopt-row.is-on .ch-switch::after { transform: translateX(18px); }
+.ch-imgopt-foot { display: flex; gap: 10px; margin-top: 14px; }
+.ch-imgopt-foot .ch-btn { flex: 1; min-height: 46px; }
+
+/* ---------- the collage ---------- */
+.ch-attachment--standalone:has(.ch-collage) { width: min(340px, 100%); }
+.ch-collage {
+    display: grid;
+    gap: 3px;
+    width: min(340px, 78vw);
+    overflow: hidden;
+    border-radius: 14px;
+}
+.ch-collage--1 { grid-template-columns: 1fr; aspect-ratio: 4 / 3; }
+.ch-collage--2 { grid-template-columns: 1fr 1fr; aspect-ratio: 2 / 1; }
+.ch-collage--3 { grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 4 / 3; }
+.ch-collage--3 .ch-collage-tile:first-child { grid-row: 1 / span 2; }
+.ch-collage--4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 1 / 1; }
+
+.ch-collage-tile {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg-card);
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+}
+.ch-collage-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ch-collage-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ch-collage-tile.ch-imgguard.is-blurred, .ch-collage-tile.ch-imgguard.is-scanning { min-height: 0; }
+.ch-collage-more {
+    position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+    background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 26px; font-weight: 600; letter-spacing: 0.5px; pointer-events: none;
+}
+
+/* ---------- a veil the sender chose (Spoiler / Sensitive) ---------- */
+.ch-imgveil--sender { cursor: pointer; background: color-mix(in srgb, var(--bg-base) 38%, transparent); -webkit-tap-highlight-color: transparent; }
+.ch-imgveil--sender:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ch-imgveil-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px;
+    border-radius: 999px; background: rgba(0, 0, 0, 0.72); color: #fff;
+}
+.ch-imgveil-pill svg { width: 15px; height: 15px; }
+.ch-imgveil-pill b { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.ch-imgveil--sender.ch-imgveil--compact .ch-imgveil-pill { padding: 5px 10px; }
+.ch-imgveil--sender.ch-imgveil--compact .ch-imgveil-pill b { font-size: 10.5px; letter-spacing: 0.6px; }
+.ch-imgveil--sender .ch-imgveil-text { max-width: 220px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+.ch-collage-tile .ch-imgveil--sender .ch-imgveil-pill svg { width: 13px; height: 13px; }
+/* a veiled single picture is always at least a little box, even before it loads */
+.ch-attachment.ch-imgguard.is-blurred { min-width: 150px; }
+
+@media (max-width: 700px) {
+    .ch-imgtray { margin-bottom: 6px; border-radius: 14px; }
+    .ch-imgthumb { width: 72px; height: 72px; }
+    .ch-imgopt { inset: auto 0 0 0; width: 100%; max-width: none; margin: 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
+    .ch-collage { width: min(340px, 74vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ch-imgopt[open] { animation: none; }
+    .ch-imgopt-img, .ch-switch, .ch-switch::after { transition: none; }
+}
