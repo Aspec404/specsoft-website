@@ -14,6 +14,15 @@ create table if not exists public.membership_settings (
 insert into public.membership_settings (id) values (1) on conflict (id) do nothing;
 alter table public.membership_settings enable row level security;
 
+-- ---------- store items granted with Superior ------------------------------
+-- Used by the Store Manager's Superior panel to choose items to grant/revoke.
+create table if not exists public.membership_items (
+    item_id    uuid primary key references public.store_items(id) on delete cascade,
+    slot       text not null check (slot in ('frame', 'title', 'badge', 'cosmetic', 'theme', 'emote', 'other')),
+    created_at timestamptz not null default now()
+);
+alter table public.membership_items enable row level security;
+
 -- ---------- when each member last claimed -----------------------------------
 create table if not exists public.superior_claims (
     user_id      uuid primary key references auth.users(id) on delete cascade,
@@ -27,6 +36,10 @@ do $$ begin
     create policy membership_settings_read on public.membership_settings for select to anon, authenticated using (true);
     drop policy if exists membership_settings_admin on public.membership_settings;
     create policy membership_settings_admin on public.membership_settings for all to authenticated
+        using (public.store_is_admin()) with check (public.store_is_admin());
+
+    drop policy if exists membership_items_admin on public.membership_items;
+    create policy membership_items_admin on public.membership_items for all to authenticated
         using (public.store_is_admin()) with check (public.store_is_admin());
 end $$;
 
@@ -101,3 +114,6 @@ $$;
 grant execute on function public.superior_rewards() to authenticated;
 grant execute on function public.superior_claim(text) to authenticated;
 grant execute on function public.superior_frame() to anon, authenticated;
+grant select, insert, delete on public.membership_items to authenticated;
+
+notify pgrst, 'reload schema';
