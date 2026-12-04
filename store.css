@@ -729,3 +729,16 @@ body.light-mode .st-pip.is-done .apex-ico { filter: none; }
 .ms-chip button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); font-size: 15px; line-height: 1; cursor: pointer; }
 .ms-chip button:hover { color: var(--text-primary); background: var(--bg-card-hover); }
 .ms-chip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------------- themes (spec-themes.js) ---------------- */
+.st-theme-art { display: block; width: 100%; height: 100%; min-height: 84px; }
+.st-card--theme .st-card-media { overflow: hidden; padding: 12px; }
+.st-card--theme .st-card-media .st-theme-art { min-height: 96px; }
+.st-own--theme .st-own-ico { width: 100%; height: 64px; border-radius: 12px; padding: 4px; }
+.st-own--theme .st-theme-art { min-height: 0; }
+.st-bundle-cell .st-theme-art { min-height: 0; }
+.st-bundle-cell .spth-sw { min-height: 0; border-radius: 10px; }
+.st-dlg-media .st-theme-art { width: 70%; }
+.st-card-acts { display: inline-flex; align-items: center; gap: 8px; }
+.st-btn--ghost { background: transparent; border: 1px solid var(--border-hover); color: var(--text-primary); }
+.st-btn--ghost:hover { border-color: var(--accent); }

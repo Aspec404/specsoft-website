@@ -91,6 +91,13 @@
         .sm-titlerow { display: flex; align-items: center; justify-content: center; gap: 2px; color: #f2f2f2; }
         .fd-stage.is-light .sm-titlerow { color: #111; }
         .sm-titleslot { display: inline-flex; }
+        .sm-themepv { display: inline-block; width: 150px; height: 78px; vertical-align: middle; }
+        .sm-themepv .spth-sw { min-height: 0; }
+        .sm-thumb--theme { padding: 0; overflow: hidden; }
+        .sm-thumb--theme .spth-sw { min-height: 0; border: 0; border-radius: inherit; }
+        .fd-stage--theme { display: block; padding: 10px; background: var(--bg-base); }
+        .sm-themebox { width: 100%; }
+        .fd-cap { margin: 6px 0 -4px; padding-top: 6px; border-top: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
         .sm-giftprev { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 12px; font-size: 18px; background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: 10px; }
         .sm-giftprev .spt { margin-left: 0; }
         .sm-iconprev { display: grid; place-items: center; width: 44px; height: 44px; border: 1px dashed var(--border-hover); border-radius: 10px; font-size: 11px; color: var(--text-tertiary); background: repeating-conic-gradient(#8883 0 25%, transparent 0 50%) 0 0 / 12px 12px; }
@@ -147,6 +154,7 @@
     <dialog class="sm-dlg" id="dlg"><form id="dlgForm" novalidate></form></dialog>
     <dialog class="sm-dlg sm-dlg--wide" id="dlgFrame" aria-label="Frame designer"><div id="frameBody"></div></dialog>
     <dialog class="sm-dlg sm-dlg--wide" id="dlgTitle" aria-label="Title editor"><div id="titleBody"></div></dialog>
+    <dialog class="sm-dlg sm-dlg--wide" id="dlgTheme" aria-label="Theme editor"><div id="themeBody"></div></dialog>
     <dialog class="sm-dlg sm-dlg--wide" id="dlgSuper" aria-label="Super Emotes Lab"><div id="superBody"></div></dialog>
     <div class="sm-toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -154,6 +162,7 @@
     <script src="supabase-config.js"></script>
     <script src="avatar-frames.js"></script>
     <script src="name-titles.js"></script>
+    <script src="spec-themes.js?v=1" data-auto="off"></script>
     <script src="super-emotes.js"></script>
     <script src="spectra-gift-icons.js"></script>
     <script>
@@ -213,6 +222,15 @@
                     input.appendChild(tpv);
                     input.appendChild(el('button', { type: 'button', class: 'sm-btn', text: 'Open title editor', onclick: function () { openTitleEditor(input._title, function (t) { input._title = t; paintT(); }); } }));
                     paintT();
+                }
+                else if (f.type === 'theme') {
+                    input = el('div', { class: 'sm-framefield' });
+                    input._theme = v || null;
+                    var thpv = el('span', { class: 'sm-themepv' });
+                    var paintTh = function () { thpv.textContent = ''; if (window.SpecThemes && input._theme) thpv.appendChild(window.SpecThemes.swatch(input._theme)); else thpv.textContent = 'No theme yet'; };
+                    input.appendChild(thpv);
+                    input.appendChild(el('button', { type: 'button', class: 'sm-btn', text: 'Open theme editor', onclick: function () { openThemeEditor(input._theme, function (t) { input._theme = t; paintTh(); }); } }));
+                    paintTh();
                 }
                 else if (f.type === 'super') {
                     input = el('div', { class: 'sm-framefield' });
@@ -275,6 +293,7 @@
                     var f = opt.fields[i], inp = inputs[f.key], val;
                     if (f.type === 'frame') val = inp._frame;
                     else if (f.type === 'title') val = inp._title;
+                    else if (f.type === 'theme') val = inp._theme;
                     else if (f.type === 'super') val = inp._super;
                     else if (f.type === 'multi') val = Array.from(inp.querySelectorAll('input:checked')).map(function (x) { return x.value; });
                     else if (f.type === 'checkbox') val = inp.checked;
@@ -316,11 +335,12 @@
             { key: 'name', label: 'Name', required: true },
             { key: 'emoji', label: 'Emoji (used when there is no image)', nullable: true, placeholder: '🎁' },
             { key: 'description', label: 'Description', type: 'textarea', wide: true, max: 240, nullable: true },
-            { key: 'category', label: 'Category', type: 'select', options: [['frame', 'Profile frame (CSS and/or image)'], ['bundle', 'Bundle (several items at once)'], ['emote', 'Emote (goes to MY EMOTES in chats)'], ['title', 'Title (styled text next to the name)'], ['gift', 'Gift (members send it to Spectra for bond XP)'], ['theme', 'Theme'], ['boost', 'Boost'], ['cosmetic', 'Cosmetic'], ['misc', 'Misc']] },
+            { key: 'category', label: 'Category', type: 'select', options: [['frame', 'Profile frame (CSS and/or image)'], ['bundle', 'Bundle (several items at once)'], ['emote', 'Emote (goes to MY EMOTES in chats)'], ['title', 'Title (styled text next to the name)'], ['gift', 'Gift (members send it to Spectra for bond XP)'], ['theme', 'Theme (restyles the whole site, has its own editor)'], ['boost', 'Boost'], ['cosmetic', 'Cosmetic'], ['misc', 'Misc']] },
             { key: 'emote_name', label: 'Emote code (Emote category only)', nullable: true, placeholder: 'pepe_happy', hint: 'Letters, numbers and _ + -. Members use it as :pepe_happy:. Needs an Image URL. Do not reuse a built-in emoji name.' },
             { key: 'super_design', label: 'Super emote (Emote category only)', type: 'super', wide: true, hint: 'Optional. Turns this emote into a SUPER emote: a bigger sticker with effects and a sound that play for the whole chat when it is sent (one per message, 10 second cooldown). Needs supabase-store-super-emotes.sql.' },
             { key: 'frame_design', label: 'Frame design (Frame category only)', type: 'frame', wide: true, hint: 'Opens the designer: upload a GIF / PNG / WebP image, add up to 4 CSS layers, pick shapes, colors and motion, with a live preview.' },
             { key: 'title_design', label: 'Title design (Title category only)', type: 'title', wide: true, hint: 'Opens the editor: text, font, gradient colors, glow, animation and decorations, with a live preview. It shows next to the member name in chats and on their profile.' },
+            { key: 'theme_design', label: 'Theme design (Theme category only)', type: 'theme', wide: true, hint: 'Opens the editor: colors, moving gradients, glow, card style, background effects and fonts, with a live preview. When a member equips it the WHOLE site wears it, and visitors see it on their profile.' },
             { key: 'boost_kind', label: 'Booster type (Boost category only)', type: 'select', options: [['', 'Not a booster (plain item)'], ['credits', 'Credit booster'], ['xp', 'XP booster']], hint: 'A booster pays strength x 1 credit (or XP) for every minute the member is online while it runs. Buying the same strength again adds time, a higher strength replaces it, a lower one is refused.' },
             { key: 'boost_tier', label: 'Booster strength', type: 'select', options: [['2', '2x'], ['3', '3x'], ['5', '5x']] },
             { key: 'boost_amount', label: 'Booster duration', type: 'number' },
@@ -360,6 +380,12 @@
                 if (!title) throw new Error('Design the title first: press Open title editor.');
                 o.per_user_limit = 1;
             }
+            var themeData = null;
+            if (o.category === 'theme') {
+                themeData = window.SpecThemes ? window.SpecThemes.clean(o.theme_design) : null;
+                if (!themeData) throw new Error('Design the theme first: press Open theme editor.');
+                o.per_user_limit = 1;
+            }
             if (isBundle) {
                 if ((o.bundle_items || []).length < 2) throw new Error('Pick at least 2 items for a bundle.');
                 o.per_user_limit = 1;
@@ -378,6 +404,7 @@
                 payload.bond_stock_max = o.stock == null ? null : Math.max(0, Math.floor(o.stock));   // the daily restock level follows the stock you set here
                 payload.per_user_limit = null;                                                          // gifts can be bought again and again
             }
+            if (themeData) payload.theme_data = themeData;      // only sent when set, so stores without supabase-store-themes.sql keep working
             if (superData) payload.super_data = superData;      // only sent when set, so stores without the super emotes SQL keep working
             return payload;
         }
@@ -389,6 +416,8 @@
             if (/boost_data/.test(msg) && /column|schema/i.test(msg)) return new Error('Run supabase-store-boosters.sql in Supabase first (it adds the booster column).');
             if (/title_rules/.test(msg)) return new Error('The database rejected this title. Run supabase-store-titles.sql, supabase-store-title-icons.sql and supabase-store-titles-v2.sql (in that order) in Supabase, then try again.');
             if (/title_data/.test(msg) && /column|schema/i.test(msg)) return new Error('Run supabase-store-titles.sql in Supabase first (it adds the title_data column).');
+            if (/theme_rules|store_theme_ok/.test(msg)) return new Error('The database rejected this theme. Run supabase-store-themes.sql in Supabase (it installs the theme rules), then try again.');
+            if (/theme_data/.test(msg) && /column|schema/i.test(msg)) return new Error('Run supabase-store-themes.sql in Supabase first (it adds the theme_data column).');
             if (/bundle_rules/.test(msg)) return new Error('Bundles can only hold normal items (no bundles inside bundles).');
             if (/super_rules|store_super_ok|super_data/.test(msg)) return new Error('Run supabase-store-super-emotes.sql in Supabase first (it adds the super emote column, the store-super bucket and the cooldown rules), then try again.');
             if (/bond_xp|bond_favorite|bond_stock_max/.test(msg) && /column|schema/i.test(msg)) return new Error('Run spectra-bond-shop.sql in Supabase first (it adds the gift columns), then try again.');
@@ -408,13 +437,14 @@
             var bd = it && it.boost_data, bmin = bd ? Number(bd.minutes) : 60;
             var base = { boost_kind: bd ? bd.kind : '', boost_tier: bd ? String(bd.tier) : '2',
                          boost_amount: bmin % 1440 === 0 ? bmin / 1440 : (bmin % 60 === 0 ? bmin / 60 : bmin), boost_unit: bmin % 1440 === 0 ? 'days' : (bmin % 60 === 0 ? 'hours' : 'minutes'),
-                         super_design: it ? it.super_data : null, title_design: it ? it.title_data : (window.SpecTitles ? window.SpecTitles.TEMPLATES[0].title : null), frame_design: it ? it.frame_data : (window.SpecFrames ? window.SpecFrames.TEMPLATES[0].frame : null), bundle_items: it ? ((S.bundleItems || {})[it.id] || []) : [] };
+                         super_design: it ? it.super_data : null, theme_design: it ? it.theme_data : (window.SpecThemes ? window.SpecThemes.TEMPLATES[0].theme : null), title_design: it ? it.title_data : (window.SpecTitles ? window.SpecTitles.TEMPLATES[0].title : null), frame_design: it ? it.frame_data : (window.SpecFrames ? window.SpecFrames.TEMPLATES[0].frame : null), bundle_items: it ? ((S.bundleItems || {})[it.id] || []) : [] };
             openForm({ title: isNew ? 'New item' : 'Edit ' + it.name, fields: fields,
                 values: Object.assign({}, it || { category: 'title', rarity: 'common', price: 100, sort: 0, per_user_limit: 1, active: true, in_rotation: false, emoji: '🎁', bond_xp: 10, bond_favorite: false }, base),
                 onSave: async function (o) {
                     var row = itemPayload(o);
                     if (!isNew && it && it.bond_xp != null && o.category !== 'gift') { row.bond_xp = null; row.bond_favorite = false; row.bond_stock_max = null; }   // the item stopped being a gift
-                    if (!isNew && it && it.super_data && !row.super_data) row.super_data = null;   // the item stopped being a super emote
+                    if (!isNew && it && it.super_data && !row.super_data) row.super_data = null;
+                    if (!isNew && it && it.theme_data && !row.theme_data) row.theme_data = null;   // the item stopped being a theme   // the item stopped being a super emote
                     var r = await (isNew ? sb.from('store_items').insert(row).select('id').single() : sb.from('store_items').update(row).eq('id', it.id).select('id').single());
                     if (r.error) throw itemErr(r.error);
                     if (o.category === 'bundle') await syncBundle(r.data.id, o.bundle_items);
@@ -464,6 +494,8 @@
                     thumb.textContent = it.boost_data.tier + 'x'; thumb.style.fontWeight = '800'; thumb.style.color = it.boost_data.kind === 'xp' ? '#38bdf8' : '#facc15';
                 } else if (it.category === 'title' && it.title_data && window.SpecTitles) {
                     thumb.className = 'sm-thumb sm-thumb--title'; window.SpecTitles.apply(thumb, it.title_data);
+                } else if (it.category === 'theme' && it.theme_data && window.SpecThemes) {
+                    thumb.className = 'sm-thumb sm-thumb--theme'; thumb.appendChild(window.SpecThemes.swatch(it.theme_data));
                 } else if (/^https:\/\//i.test(it.image_url || '')) thumb.appendChild(el('img', { src: it.image_url, alt: '', referrerpolicy: 'no-referrer' })); else if (it.bond_xp != null && window.SpectraGiftIcons) { thumb.innerHTML = window.SpectraGiftIcons.html(it.name); var gsv = thumb.firstChild; if (gsv) { gsv.style.width = '70%'; gsv.style.height = '70%'; gsv.style.display = 'block'; gsv.style.margin = 'auto'; } } else thumb.textContent = it.emoji || '🎁';
                 box.appendChild(el('div', { class: 'sm-row' + (it.active ? '' : ' is-off') },
                     thumb,
@@ -615,6 +647,8 @@
                 if (it && it.category === 'title' && it.title_data && window.SpecTitles) {
                     var slot = el('span', { class: 'sm-titleslot' }); window.SpecTitles.apply(slot, it.title_data);
                     prev.appendChild(el('strong', { text: (user.value.trim() || 'Username') + ' ' })); prev.appendChild(slot);
+                } else if (it && it.category === 'theme' && it.theme_data && window.SpecThemes) {
+                    var gtp = el('span', { class: 'sm-themepv' }); gtp.appendChild(window.SpecThemes.swatch(it.theme_data)); prev.appendChild(gtp);
                 } else if (it) prev.appendChild(el('span', { class: 'sm-note', text: it.description || it.name }));
             }
             cat.onchange = fill; pick.onchange = look; user.addEventListener('input', look);
@@ -1362,6 +1396,135 @@
             if (!dlg.open) dlg.showModal();
         }
         /* TITLE EDITOR END */
+
+        /* ---------- THEME EDITOR (whole-site themes, spec-themes.js) ---------- */
+        function openThemeEditor(initial, done) {
+            var SH = window.SpecThemes, dlg = $('dlgTheme'), body = $('themeBody');
+            if (!SH) { toast('spec-themes.js is missing from this page.', true); return; }
+            var D = { f: JSON.parse(JSON.stringify(SH.clean(initial) || SH.TEMPLATES[0].theme)) };
+            var pv = null, pvT = null;
+            function paint() { clearTimeout(pvT); pvT = setTimeout(function () { SH.miniPreview(pv, D.f); }, 70); }
+
+            function slider(label, key, step) {
+                var lim = SH.LIMITS[key], out = el('output', { text: String(D.f[key]) });
+                var rng = el('input', { type: 'range', min: String(lim[0]), max: String(lim[1]), step: String(step), value: String(D.f[key]), 'aria-label': label });
+                rng.oninput = function () { D.f[key] = Number(rng.value); out.textContent = rng.value; paint(); };
+                return el('div', { class: 'fd-s' }, el('label', null, label, out), rng);
+            }
+            function pick(label, key, opts, num) {
+                var s = el('select', { 'aria-label': label }, opts.map(function (o) { return el('option', { value: String(o[0]), text: o[1] }); }));
+                s.value = String(D.f[key] == null ? '' : D.f[key]);
+                s.onchange = function () { D.f[key] = num ? Number(s.value) : s.value; paint(); };
+                return el('div', { class: 'fd-s' }, el('label', null, label), s);
+            }
+            function color(label, key, dflt, optional) {
+                var ci = el('input', { type: 'color', value: D.f[key] || dflt, 'aria-label': label });
+                var row = el('div', { class: 'fd-colors' }, ci);
+                if (optional) {
+                    var auto = el('input', { type: 'checkbox' }); auto.checked = !D.f[key];
+                    auto.onchange = function () { D.f[key] = auto.checked ? null : ci.value; paint(); };
+                    ci.oninput = function () { if (!auto.checked) { D.f[key] = ci.value; paint(); } };
+                    row.appendChild(el('label', { class: 'sm-check' }, auto, 'Auto'));
+                } else ci.oninput = function () { D.f[key] = ci.value; paint(); };
+                return el('div', { class: 'fd-s' }, el('label', null, label), row);
+            }
+            function colorList(label, key, min, max) {
+                var cols = el('div', { class: 'fd-colors' });
+                D.f[key].forEach(function (c, i) {
+                    var ci = el('input', { type: 'color', value: c, 'aria-label': label + ' ' + (i + 1) });
+                    ci.oninput = function () { D.f[key][i] = ci.value; paint(); };
+                    cols.appendChild(ci);
+                    if (D.f[key].length > min) cols.appendChild(el('button', { type: 'button', class: 'fd-x', text: '\u00d7', 'aria-label': 'Remove color ' + (i + 1), onclick: function () { D.f[key].splice(i, 1); render(); } }));
+                });
+                if (D.f[key].length < max) cols.appendChild(el('button', { type: 'button', class: 'sm-btn sm-btn--sm', text: '+ Color', onclick: function () { D.f[key].push(D.f[key][D.f[key].length - 1]); render(); } }));
+                return el('div', { class: 'fd-s fd-wide' }, el('label', null, label + ' (' + min + ' to ' + max + ')'), cols);
+            }
+            function fxPick(i) {
+                var s = el('select', { 'aria-label': 'Background effect ' + (i + 1) }, el('option', { value: 'none', text: 'None' }),
+                    Object.keys(SH.BGFX).map(function (k) { return el('option', { value: k, text: SH.BGFX[k] }); }));
+                s.value = D.f.bgfx[i] || 'none';
+                s.onchange = function () {
+                    var cur = D.f.bgfx.slice(); while (cur.length < 3) cur.push('none');
+                    cur[i] = s.value;
+                    D.f.bgfx = cur.filter(function (k, n) { return k !== 'none' && cur.indexOf(k) === n; });
+                    paint();
+                };
+                return el('div', { class: 'fd-s' }, el('label', null, 'Background effect ' + (i + 1)), s);
+            }
+            function cap(t) { return el('p', { class: 'fd-cap fd-wide', text: t }); }
+
+            function render() {
+                body.textContent = '';
+                var wrap = el('div', { class: 'fd' });
+                wrap.appendChild(el('h3', { text: 'Theme editor' }));
+                pv = el('div', { class: 'sm-themebox' });
+                wrap.appendChild(el('div', { class: 'fd-stage fd-stage--theme' }, pv));
+
+                var tpl = el('select', { 'aria-label': 'Template' }, el('option', { value: '', text: 'Start from a template' }), SH.TEMPLATES.map(function (t, i) { return el('option', { value: String(i), text: t.name }); }));
+                tpl.onchange = function () { if (tpl.value === '') return; D.f = JSON.parse(JSON.stringify(SH.TEMPLATES[Number(tpl.value)].theme)); render(); };
+                wrap.appendChild(el('div', { class: 'fd-bar' }, tpl, el('span', { class: 'fd-sep' }),
+                    el('button', { type: 'button', class: 'sm-btn sm-btn--sm', text: 'Copy JSON', onclick: function () { if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify(SH.clean(D.f))); toast('Theme JSON copied'); } }),
+                    el('button', { type: 'button', class: 'sm-btn sm-btn--sm', text: 'Paste JSON', onclick: function () {
+                        var t = window.prompt('Paste a theme JSON'); if (!t) return;
+                        try { var f = SH.clean(JSON.parse(t)); if (!f) throw new Error('bad'); D.f = f; render(); } catch (e) { toast('That is not a valid theme.', true); }
+                    } })));
+
+                var ctl = el('div', { class: 'fd-ctl' });
+
+                ctl.appendChild(cap('Name and base'));
+                var nm = el('input', { type: 'text', maxlength: String(SH.NAME_MAX), placeholder: 'Theme name', 'aria-label': 'Theme name', autocomplete: 'off' });
+                nm.value = D.f.name; nm.oninput = function () { D.f.name = nm.value; paint(); };
+                ctl.appendChild(el('div', { class: 'fd-s fd-wide' }, el('label', null, 'Name (max ' + SH.NAME_MAX + ' characters)'), nm));
+                ctl.appendChild(pick('Base look', 'mode', [['dark', 'Dark (light icons)'], ['light', 'Light (dark icons)']]));
+
+                ctl.appendChild(cap('Colors'));
+                ctl.appendChild(color('Page background', 'bg', '#000000'));
+                ctl.appendChild(color('Cards and panels', 'card', '#111111'));
+                ctl.appendChild(color('Text', 'text', '#ffffff'));
+                ctl.appendChild(color('Soft text', 'muted', '#999999', true));
+                ctl.appendChild(color('Borders', 'border', '#333333', true));
+                ctl.appendChild(color('Accent (buttons, links, glow)', 'accent', '#7c3aed'));
+                ctl.appendChild(color('Second accent', 'accent2', '#22d3ee', true));
+
+                ctl.appendChild(cap('Background'));
+                ctl.appendChild(pick('Fill', 'bgFill', [['solid', 'Solid (page background color)'], ['gradient', 'Gradient (2+ colors below)']]));
+                ctl.appendChild(colorList('Gradient colors', 'bgColors', 2, 4));
+                ctl.appendChild(slider('Gradient angle (deg)', 'bgAngle', 5));
+                ctl.appendChild(slider('Gradient movement (seconds per loop, 0 = still)', 'bgFlow', 1));
+                ctl.appendChild(fxPick(0)); ctl.appendChild(fxPick(1)); ctl.appendChild(fxPick(2));
+                ctl.appendChild(slider('Effect strength', 'fxStrength', 5));
+                ctl.appendChild(slider('Effect speed (seconds, bigger = slower)', 'fxSpeed', 0.5));
+
+                ctl.appendChild(cap('Glow and cards'));
+                ctl.appendChild(slider('Glow strength', 'glow', 5));
+                ctl.appendChild(pick('Card style', 'cardStyle', Object.keys(SH.CARD_STYLES).map(function (k) { return [k, SH.CARD_STYLES[k]]; })));
+                ctl.appendChild(slider('Corner roundness (px)', 'radius', 1));
+
+                ctl.appendChild(cap('Fonts'));
+                var fontOpts = Object.keys(SH.FONTS).map(function (k) { return [k, SH.FONTS[k][0]]; });
+                ctl.appendChild(pick('Heading font', 'headFont', fontOpts));
+                ctl.appendChild(pick('Body font', 'bodyFont', fontOpts));
+                ctl.appendChild(pick('Heading weight', 'headWeight', [[400, 'Regular'], [500, 'Medium'], [600, 'Semi-bold'], [700, 'Bold'], [800, 'Extra bold'], [900, 'Black']], true));
+                ctl.appendChild(pick('Heading fill', 'headFill', [['solid', 'Solid (accent color)'], ['gradient', 'Gradient (colors below)']]));
+                ctl.appendChild(colorList('Heading gradient colors', 'headColors', 2, 4));
+                ctl.appendChild(slider('Heading gradient flow (seconds, 0 = still)', 'headFlow', 0.5));
+                ctl.appendChild(pick('Heading effect', 'headEffect', Object.keys(SH.HEAD_FX).map(function (k) { return [k, SH.HEAD_FX[k]]; })));
+                ctl.appendChild(el('p', { class: 'sm-note fd-wide', text: 'A running season (Halloween, Christmas...) always wins over a member\u2019s theme while it is on. Fonts load from Google Fonts only when a theme uses them.' }));
+                wrap.appendChild(ctl);
+
+                wrap.appendChild(el('div', { class: 'sm-dlg-foot' },
+                    el('button', { type: 'button', class: 'sm-btn', text: 'Cancel', onclick: function () { dlg.close(); } }),
+                    el('button', { type: 'button', class: 'sm-btn sm-btn--primary', text: 'Use this theme', onclick: function () {
+                        var t = SH.clean(D.f); if (!t) { toast('Give the theme a name and fill the four main colors first.', true); return; }
+                        dlg.close(); done(t);
+                    } })));
+                body.appendChild(wrap);
+                paint();
+            }
+            render();
+            if (!dlg.open) dlg.showModal();
+        }
+        /* THEME EDITOR END */
 
         /* ---------- QUESTS (task manager) ---------- */
         var QKINDS = [['normal', 'Normal'], ['daily', 'Daily'], ['weekly', 'Weekly']];

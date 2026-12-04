@@ -959,6 +959,8 @@
 
         const name = p.display_name || p.username;
         document.title = name + ' (@' + p.username + ') | SPECSOFT®';
+        // store theme (spec-themes.js): visitors wear the owner's equipped theme while they look at this profile (they can hide it)
+        if (window.SpecThemes && !state.isOwner && state.themeFor !== p.id) { state.themeFor = p.id; window.SpecThemes.showFor(p.id, name); }
 
         // banner
         const banner = $('pfBanner');

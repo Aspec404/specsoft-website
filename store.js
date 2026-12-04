@@ -14,7 +14,7 @@
     var S = {
         user: null, wallet: null, items: [], featured: [], settings: null, packs: [], owned: [],
         cat: 'all', q: '', limit: 24, buying: null, busy: false,
-        bundles: {}, equipped: null, equippedTitle: null, me: null,
+        bundles: {}, equipped: null, equippedTitle: null, equippedTheme: null, me: null,
         tx: [], txMore: false, txBefore: null, txFilter: 'all', txBusy: false, txReady: false, pendingSend: null, receipt: null,
         hidden: [], quests: null, questTab: 'normal', questBusy: false, questErr: '', questReloadAt: 0, skew: 0, xp: null
     };
@@ -135,13 +135,14 @@
         var r = await Promise.all([
             sb.rpc('apex_wallet'),
             sb.from('store_purchases').select('id,item_id,item_name,price_paid,created_at').eq('user_id', S.user.id).order('created_at', { ascending: false }),
-            sb.from('user_equipped').select('frame_item,title_item').eq('user_id', S.user.id).maybeSingle(),
+            sb.from('user_equipped').select('*').eq('user_id', S.user.id).maybeSingle(),
             sb.from('profiles').select('username,display_name,avatar_url').eq('id', S.user.id).maybeSingle()
         ]);
         if (!r[0].error) S.wallet = r[0].data;
         if (!r[1].error) S.owned = r[1].data || [];
         S.equipped = (!r[2].error && r[2].data && r[2].data.frame_item) || null;
         S.equippedTitle = (!r[2].error && r[2].data && r[2].data.title_item) || null;
+        S.equippedTheme = (!r[2].error && r[2].data && r[2].data.theme_item) || null;
         S.me = (!r[3].error && r[3].data) || null;
         try { var ho = await sb.rpc('superior_owned_items'); S.hidden = (!ho.error && Array.isArray(ho.data)) ? ho.data : []; } catch (e2) { S.hidden = []; }   // Superior items that are switched off in the store
         try { var a = await sb.rpc('store_is_admin'); $('stManage').hidden = !(a && a.data === true); } catch (e) { /* not an admin */ }
@@ -287,6 +288,7 @@
     function miniArt(c) {
         if (c.category === 'frame' && c.frame_data) return frameAvatar(c.frame_data, 28);
         if (c.category === 'title' && c.title_data) return titleArt(c.title_data, 11);
+        if (c.category === 'theme' && c.theme_data && window.SpecThemes) return themeArt(c.theme_data);
         return mediaOf(c);
     }
     function bundleArt(item) {
@@ -325,6 +327,25 @@
         finally { S.busy = false; }
     }
 
+    async function equipTheme(id, quiet) {
+        if (S.busy || !S.user) return;
+        S.busy = true;
+        try {
+            var r = await sb.rpc('store_equip_theme', { p_item: id });
+            if (r.error) throw r.error;
+            S.equippedTheme = r.data.item || null;
+            if (window.SpecThemes) window.SpecThemes.setMine(r.data.theme);   // the whole site (this page too) changes right now
+            paintAll();
+            if (!quiet) toast(id ? 'Theme equipped. Every SPECSOFT page now wears it, and visitors see it on your profile.' : 'Theme removed. Back to the normal look');
+        } catch (err) { toast(friendly(err), true); }
+        finally { S.busy = false; }
+    }
+    function themeArt(data) {
+        var node = el('span', { class: 'st-theme-art' });
+        if (window.SpecThemes) node.appendChild(window.SpecThemes.swatch(data));
+        return node;
+    }
+
     function giftArt(item, big) {
         var px = typeof big === 'number' ? Math.round(big * 0.62) : (big ? 68 : 54);
         var s = el('span', { class: 'st-emoji' });
@@ -337,6 +358,7 @@
         if (item.category === 'frame' && item.frame_data) return frameAvatar(item.frame_data, typeof big === 'number' ? big : (big ? 92 : 72));
         if (item.category === 'boost' && item.boost_data) return boostArt(item.boost_data);
         if (item.category === 'title' && item.title_data) return titleArt(item.title_data, typeof big === 'number' ? Math.round(big * 0.45) : (big ? 26 : 20));
+        if (item.category === 'theme' && item.theme_data && window.SpecThemes) return themeArt(item.theme_data);
         if (item.category === 'bundle') return bundleArt(item);
         if (isGift(item) && !safeUrl(item.image_url) && window.SpectraGiftIcons) return giftArt(item, big);   // no emoji: a line icon picked by the gift name
         var url = safeUrl(item.image_url);
@@ -361,6 +383,12 @@
             var tw = S.equippedTitle === item.id;
             btn.textContent = tw ? 'Unequip' : 'Equip'; btn.className = 'st-btn' + (tw ? '' : ' st-btn--primary');
             btn.addEventListener('click', function () { equipTitle(tw ? null : item.id); });
+            return btn;
+        }
+        if (item.category === 'theme' && S.user && isOwnedMax(item)) {
+            var thw = S.equippedTheme === item.id;
+            btn.textContent = thw ? 'Unequip' : 'Equip'; btn.className = 'st-btn' + (thw ? '' : ' st-btn--primary');
+            btn.addEventListener('click', function () { equipTheme(thw ? null : item.id); });
             return btn;
         }
         if (item.category === 'bundle' && ownsAllOfBundle(item)) { btn.textContent = 'Owned'; btn.disabled = true; btn.className = 'st-btn'; return btn; }
@@ -394,7 +422,12 @@
             item.category === 'bundle' ? el('div', { class: 'st-emote-code', text: bundleLine(item) }) : null,
             isGift(item) && item.bond_xp != null ? el('div', { class: 'st-emote-code', text: '+' + item.bond_xp + ' bond XP' + (item.bond_favorite ? ' \u2605 her favorite (2x)' : '') }) : null,
             item.description ? el('p', { text: item.description }) : null,
-            el('div', { class: 'st-card-foot' }, priceView(item), buyButton(item, price))));
+            el('div', { class: 'st-card-foot' }, priceView(item),
+                item.category === 'theme' && item.theme_data && window.SpecThemes
+                    ? el('span', { class: 'st-card-acts' },
+                        el('button', { type: 'button', class: 'st-btn st-btn--ghost', text: 'Preview', title: 'Try this theme on the whole page before you buy it', onclick: function () { window.SpecThemes.preview(item.theme_data, item.name); } }),
+                        buyButton(item, price))
+                    : buyButton(item, price))));
         return card;
     }
 
@@ -515,13 +548,13 @@
             var it = S.items.find(function (i) { return i.id === p.item_id; }) || S.hidden.find(function (i) { return i.id === p.item_id; }) || { name: p.item_name, rarity: 'common', emoji: '🎁' };
             if (it.category === 'bundle') return;          // the items inside are listed on their own
             if (isGift(it)) return;                        // gifts live in the Gift Inventory in Spectra chat
-            var isFrame = it.category === 'frame' && it.id, isTitle = it.category === 'title' && it.id, wearable = isFrame || isTitle;
-            var worn = isFrame ? S.equipped === it.id : (isTitle && S.equippedTitle === it.id);
+            var isFrame = it.category === 'frame' && it.id, isTitle = it.category === 'title' && it.id, isTheme = it.category === 'theme' && it.id && it.theme_data, wearable = isFrame || isTitle || isTheme;
+            var worn = isFrame ? S.equipped === it.id : (isTitle ? S.equippedTitle === it.id : (isTheme && S.equippedTheme === it.id));
             box.appendChild(el('div', { class: 'st-own is-' + it.rarity + (worn ? ' is-equipped' : '') + (isTitle ? ' st-own--title' : '') },
                 el('div', { class: 'st-own-ico' }, mediaOf(it, 46)),
                 el('strong', { text: it.name }),
-                el('small', { text: it.category === 'emote' ? 'In MY EMOTES' : (wearable ? (worn ? 'Equipped' : (isTitle ? 'Title' : 'Frame')) : (counts[key] > 1 ? 'x' + counts[key] : 'Owned')) }),
-                wearable ? el('button', { type: 'button', class: 'st-btn st-own-btn', text: worn ? 'Unequip' : 'Equip', onclick: function () { if (isTitle) equipTitle(worn ? null : it.id); else equipFrame(worn ? null : it.id); } }) : null));
+                el('small', { text: it.category === 'emote' ? 'In MY EMOTES' : (wearable ? (worn ? 'Equipped' : (isTitle ? 'Title' : (isTheme ? 'Theme' : 'Frame'))) : (counts[key] > 1 ? 'x' + counts[key] : 'Owned')) }),
+                wearable ? el('button', { type: 'button', class: 'st-btn st-own-btn', text: worn ? 'Unequip' : 'Equip', onclick: function () { if (isTitle) equipTitle(worn ? null : it.id); else if (isTheme) equipTheme(worn ? null : it.id); else equipFrame(worn ? null : it.id); } }) : null));
         });
         $('stOwnSub').textContent = S.owned.length ? '' : 'Nothing yet. Items you buy show up here.';
         if (!S.owned.length) box.appendChild(el('div', { class: 'st-empty', text: 'Your items will appear here after your first purchase.' }));
@@ -545,7 +578,7 @@
             });
             if (have) { warn.hidden = false; warn.textContent = 'You already own ' + have + ' of these. You still get the rest, at the same price.'; }
         }
-        $('stBuyDesc').textContent = (item.description || '') + (item.category === 'emote' ? ((item.description ? ' ' : '') + 'Goes straight to MY EMOTES in chats. Type it as :' + item.emote_name + ':') : '')
+        $('stBuyDesc').textContent = (item.description || '') + (item.category === 'theme' ? ((item.description ? ' ' : '') + 'Equip it and every SPECSOFT page wears it. Visitors see it on your profile.') : '') + (item.category === 'emote' ? ((item.description ? ' ' : '') + 'Goes straight to MY EMOTES in chats. Type it as :' + item.emote_name + ':') : '')
             + (isGift(item) && item.bond_xp != null ? ((item.description ? ' ' : '') + 'Send it to Spectra from the sparkle menu in her chat for +' + item.bond_xp + ' bond XP' + (item.bond_favorite ? ' (double, it is her favorite).' : '.')) : '');
         [['stBuyPrice', price], ['stBuyBal', bal], ['stBuyAfter', bal - price]].forEach(function (x) {
             var n = $(x[0]); n.textContent = ''; n.appendChild(apexIcon()); n.appendChild(document.createTextNode(fmt(x[1])));
@@ -563,7 +596,7 @@
             var r = await sb.rpc('store_buy', { p_item: item.id });
             if (r.error) throw r.error;
             $('stBuy').close();
-            var wasEquipped = S.equipped, wasTitle = S.equippedTitle, newFrame = null, newTitle = null;
+            var wasEquipped = S.equipped, wasTitle = S.equippedTitle, wasTheme = S.equippedTheme, newFrame = null, newTitle = null, newTheme = null;
             if (item.category === 'bundle') {
                 await loadUser();                                   // the bundle added several items: reload what you own
                 newFrame = bundleContents(item).find(function (c) { return c.category === 'frame' && (r.data.granted || []).indexOf(c.name) >= 0; }) || null;
@@ -572,20 +605,23 @@
                 S.owned.unshift({ id: 'new', item_id: item.id, item_name: item.name, price_paid: r.data.price, created_at: new Date().toISOString() });
                 if (item.category === 'frame') newFrame = item;
                 if (item.category === 'title') newTitle = item;
+                if (item.category === 'theme') newTheme = item;
             }
             if (item.stock != null) item.stock = Math.max(0, item.stock - 1);
             setBalance(Number(r.data.balance));
             if (window.SpecXP && r.data.boosters) window.SpecXP.setBoosters(r.data.boosters);
-            var autoWear = !wasEquipped && newFrame, autoTitle = !wasTitle && newTitle;
+            var autoWear = !wasEquipped && newFrame, autoTitle = !wasTitle && newTitle, autoTheme = !wasTheme && newTheme;
             toast(item.category === 'emote' ? item.name + ' added to MY EMOTES in chats'
                 : item.category === 'bundle' ? item.name + ': ' + (r.data.granted || []).length + ' items added' + (autoWear ? ' and your new frame is on' : '')
                 : item.category === 'frame' ? item.name + (autoWear ? ' bought and equipped' : ' bought. Press Equip to wear it')
                 : item.category === 'title' ? item.name + (autoTitle ? ' bought and equipped' : ' bought. Press Equip to wear it')
+                : item.category === 'theme' ? item.name + (autoTheme ? ' bought and equipped. The whole site wears it now' : ' bought. Press Equip to wear it')
                 : isGift(item) ? item.name + ' is in your Gift Inventory. Send it from the sparkle menu in Spectra chat'
                 : item.category === 'boost' && item.boost_data ? item.name + ' is running: ' + item.boost_data.tier + 'x ' + (item.boost_data.kind === 'xp' ? 'XP' : 'credits') + ' for ' + durLabel(item.boost_data.minutes) + ' of online time'
                 : 'Bought ' + item.name + ' for ' + fmt(r.data.price) + ' credits');
             if (autoWear) setTimeout(function () { equipFrame(newFrame.id, true); }, 60);
             if (autoTitle) setTimeout(function () { equipTitle(newTitle.id, true); }, autoWear ? 700 : 60);
+            if (autoTheme) setTimeout(function () { equipTheme(newTheme.id, true); }, 60);
         } catch (err) {
             $('stBuy').close();
             toast(friendly(err), true);
@@ -931,6 +967,7 @@
         }
         if (S.user && window.SpecFrames) { var mine = S.items.find(function (i) { return i.id === S.equipped; }); window.SpecFrames.setMine(S.user.id, mine ? mine.frame_data : null); }
         if (S.user && window.SpecTitles) { var myT = S.items.find(function (i) { return i.id === S.equippedTitle; }); window.SpecTitles.setMine(S.user.id, myT ? myT.title_data : null); }
+        if (S.user && window.SpecThemes) { var myTh = S.items.find(function (i) { return i.id === S.equippedTheme; }); window.SpecThemes.setMine(myTh ? myTh.theme_data : null); }
         if (location.hash === '#gifts' && S.items.some(isGift)) S.cat = 'gift';
         paintWallet(); paintChips(); paintGrid(); paintFeatured(); paintPacks(); paintEarn(); paintOwned();
         paintQuests(); loadQuests();
