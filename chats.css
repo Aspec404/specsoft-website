@@ -1063,6 +1063,19 @@ a.ch-msg-name:hover { text-decoration: underline; text-underline-offset: 3px; }
     animation: chPop 0.16s ease;
 }
 
+/* Message reaction picker is promoted to the document layer on phones so it
+   cannot sit underneath a chat sheet scrim or a transformed chat container. */
+.ch-emoji.is-reaction-picker {
+    position: fixed;
+    z-index: 10070;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: min(62dvh, 520px);
+}
+
 .ch-emoji-cat { margin: 8px 0 6px 4px; color: var(--text-secondary); font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; }
 .ch-emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; }
 

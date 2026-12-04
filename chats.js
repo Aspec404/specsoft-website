@@ -1971,7 +1971,7 @@
         if (!opts.keepRoomCh) S.online = new Set();
         cancelCompose(true);
         closeMembers();
-        $('chEmoji').hidden = true;
+        closeReactionPicker();
         closeGif();
 
         $('chApp').dataset.view = 'chat';
@@ -3617,7 +3617,7 @@
             } else if (e.key === 'Escape') {
                 e.preventDefault(); e.stopPropagation();
                 if (pickSearch.value) { pickSearch.value = ''; runPickerSearch(); }
-                else { $('chEmoji').hidden = true; $('chEmojiBtn').setAttribute('aria-expanded', 'false'); $('chInput').focus(); }
+                else { closeReactionPicker(); $('chInput').focus(); }
             }
         });
         return pickSearch;
@@ -4087,6 +4087,27 @@
         if (hadFocus) search.focus();
     }
 
+    let reactionPickerHome = null;
+    function restoreReactionPicker() {
+        const box = $('chEmoji');
+        if (!box) return;
+        box.classList.remove('is-reaction-picker');
+        if (reactionPickerHome) {
+            const home = reactionPickerHome;
+            reactionPickerHome = null;
+            if (home.next && home.next.parentNode === home.parent) home.parent.insertBefore(box, home.next);
+            else home.parent.appendChild(box);
+        }
+    }
+    function closeReactionPicker() {
+        const box = $('chEmoji');
+        if (!box) return;
+        box.hidden = true;
+        S.pickerFor = null;
+        restoreReactionPicker();
+        $('chEmojiBtn').setAttribute('aria-expanded', 'false');
+    }
+
     function pickEmoji(e) {
         if (emojiSink) { recentAdd(e); const sink = emojiSink; sink(e); return; }       // the New status screen is using the picker
         const sm = /^:([a-z0-9_+-]{1,32}):$/i.exec(e);
@@ -4094,8 +4115,7 @@
         recentAdd(e);
         if (S.pickerFor) {
             const m = S.byId.get(S.pickerFor);
-            S.pickerFor = null;
-            $('chEmoji').hidden = true;
+            closeReactionPicker();
             if (m) toggleReaction(m, e);
             return;
         }
@@ -4108,6 +4128,12 @@
         const box = $('chEmoji');
         const open = !box.hidden && !forMsg;
         S.pickerFor = forMsg ? forMsg.id : null;
+        const floatReactionPicker = !!(forMsg && window.matchMedia && matchMedia('(pointer: coarse), (max-width: 700px)').matches);
+        if (floatReactionPicker) {
+            if (!reactionPickerHome && box.parentNode !== document.body) reactionPickerHome = { parent: box.parentNode, next: box.nextSibling };
+            if (box.parentNode !== document.body) document.body.appendChild(box);
+            box.classList.add('is-reaction-picker');
+        } else restoreReactionPicker();
         box.hidden = open;
         if (!box.hidden) S.pickerAt = Date.now();                       // phones: the tap that opened it must not close it again
         $('chEmojiBtn').setAttribute('aria-expanded', String(!box.hidden));
@@ -6717,7 +6743,7 @@
         document.addEventListener('click', function (e) {
             if (quickEl && !quickEl.hidden && !quickEl.contains(e.target)) closeQuick();
             const box = $('chEmoji');
-            if (!box.hidden && Date.now() - (S.pickerAt || 0) > 450 && !(box.parentNode && box.parentNode.id === 'stEmojiHost') && !box.contains(e.target) && !$('chEmojiBtn').contains(e.target) && !(quickEl && quickEl.contains(e.target))) { box.hidden = true; $('chEmojiBtn').setAttribute('aria-expanded', 'false'); }
+            if (!box.hidden && Date.now() - (S.pickerAt || 0) > 450 && !(box.parentNode && box.parentNode.id === 'stEmojiHost') && !box.contains(e.target) && !$('chEmojiBtn').contains(e.target) && !(quickEl && quickEl.contains(e.target))) { closeReactionPicker(); }
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') { if (S.msgSheet) { closeMsgSheet(); return; } if (S.menu) { closeMenu(); return; } closeQuick(); if (!$('chMembers').hidden) closeMembers(); closeDrawer(); }
