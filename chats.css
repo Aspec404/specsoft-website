@@ -1886,8 +1886,6 @@ select.ch-field { appearance: auto; padding-right: 10px; cursor: pointer; }
     inset: 0;
     z-index: 10055;
     background: rgba(0, 0, 0, 0.55);
-    -webkit-backdrop-filter: blur(2px);
-            backdrop-filter: blur(2px);
     animation: chFade 0.18s ease;
 }
 
