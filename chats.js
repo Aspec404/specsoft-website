@@ -2621,6 +2621,7 @@
             live.last_body = real.body; live.last_at = real.created_at; live.last_sender = S.me.id;
             bumpRoom(live);
             if (superUsed.length) superSent(real.id, superUsed[0]);        // effects + sound + start the cooldown
+            if (window.chSpectra && !file) window.chSpectra.afterSend(real, body);     // "@spectra ..." in the message: Spectra answers in the chat
             return true;
         } catch (err) {
             if (temp) {
@@ -7924,6 +7925,9 @@
         senderOf: senderOf, nameOf: nameOf, toast: toast, autosize: autosize,
         parseBug: parseBug, isStreakInvite: isStreakInvite,
         composer: function () { return $('chInput'); },
+        send: function () { return sendMessage(); },
+        // communities: chats-channels.js can offer SPCH.spectraTarget() -> { channel_id, thread_id } so Spectra knows which channel to answer in
+        target: function () { try { return window.SPCH && SPCH.spectraTarget ? SPCH.spectraTarget() : null; } catch (e) { return null; } },
         // posts a message as the signed-in person without touching what they were typing
         post: async function (text) {
             if (!S.current || S.sending || S.editing) { toast('Finish what you are doing first, then share.'); return false; }

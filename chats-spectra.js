@@ -9,8 +9,10 @@
    - Once "@spectra " is in the message box, a small menu appears:
      Ask Spectra / Summarize our conversation / Catch me up / Pull out to-dos / Explain the last message / Suggest a reply.
    - "@spectra what's up with this chat?" + Enter also works (it counts as Ask Spectra).
-   - Spectra only reads this chat's recent messages WHEN the person asks, and her answer is private
-     to that person until they press "Share in chat".
+   - DMs and groups (and communities once SPCH.spectraTarget() exists): the person's message is sent normally and
+     Spectra answers IN the chat as herself, as a reply under it (needs supabase-spectra-bot.sql + the spectra-chat function).
+   - Anywhere she can't post yet, or if posting fails: her answer shows in a private panel with "Share in chat".
+   - Spectra only reads this chat's recent messages WHEN someone tags her.
    ====================================================================== */
 (function () {
     'use strict';
@@ -18,8 +20,8 @@
     if (!H) return;
     const S = H.S;
 
-    const TOKEN = /(^|\s)@spectra(?![A-Za-z0-9_])/i;
-    const TOKEN_ALL = /(^|\s)@spectra(?![A-Za-z0-9_])/ig;
+    const TOKEN = /(^|\s)@spectra(?:_ai)?(?![A-Za-z0-9_])/i;      // @spectra or @spectra_ai (her real username)
+    const TOKEN_ALL = /(^|\s)@spectra(?:_ai)?(?![A-Za-z0-9_])/ig;
 
     const ICON = {
         ask: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
@@ -71,7 +73,18 @@
         return n;
     }
 
-    const ST = { bar: null, panel: null, token: 0, room: null, dismissed: false, last: null };
+    const ST = { bar: null, panel: null, token: 0, room: null, dismissed: false, last: null, pending: null, posting: false };
+    const MENU_TEXT = { summarize: 'summarize our conversation', catchup: 'catch me up', todos: 'pull out the plans and to-dos', explain: 'explain the last message' };
+
+    // can Spectra answer IN this chat as herself? DMs and groups: yes. Communities: only when chats-channels.js tells us the open channel.
+    function postTarget() {
+        const r = S.current;
+        if (!r) return null;
+        if (r.kind !== 'community') return { room_id: r.room_id };
+        const t = H.target && H.target();
+        return t && t.channel_id ? { room_id: r.room_id, channel_id: t.channel_id, thread_id: t.thread_id || null } : null;
+    }
+    function canPost() { return !!postTarget(); }
 
     /* ---------------------------------------------------------------- composer helpers */
     function composerText() { try { return H.composer().value || ''; } catch (e) { return ''; } }
@@ -112,28 +125,53 @@
             b.addEventListener('click', function () { choose(a.id); });
             bar.appendChild(b);
         });
-        bar.appendChild(node('div', 'chsp-note', 'Spectra only reads this chat\u2019s recent messages when you ask. Her answer stays private until you share it.'));
+        const note = node('div', 'chsp-note', '');
+        note.id = 'chSpectraNote';
+        bar.appendChild(note);
         host.appendChild(bar);
         ST.bar = bar;
         return bar;
     }
-    function showBar() { const b = ensureBar(); if (b && b.hidden) b.hidden = false; }
+    function showBar() {
+        const b = ensureBar();
+        if (!b) return;
+        const n = document.getElementById('chSpectraNote');
+        if (n) n.textContent = canPost()
+            ? 'Spectra reads this chat\u2019s recent messages when you tag her, and she answers right here in the chat.'
+            : 'Spectra only reads this chat\u2019s recent messages when you ask. Her answer stays private until you share it.';
+        if (b.hidden) b.hidden = false;
+    }
     function hideBar() { if (ST.bar && !ST.bar.hidden) ST.bar.hidden = true; }
 
     function refresh() {
         const t = composerText();
         if (!S.current || !hasToken(t)) { ST.dismissed = false; hideBar(); return; }
         // only after the token is finished (a space follows it), so it never fights the @mention list
-        if (!/(^|\s)@spectra\s/i.test(t)) { hideBar(); return; }
+        if (!/(^|\s)@spectra(?:_ai)?\s/i.test(t)) { hideBar(); return; }
         if (ST.dismissed) return;
         showBar();
     }
 
     function choose(id) {
         const typed = stripToken(composerText());
+        // she answers in the chat: send the person's message normally, then she replies under it (see afterSend)
+        if (canPost() && id !== 'reply') {
+            if (id === 'ask' && !typed) {
+                setComposer('@spectra_ai ');
+                H.composer().focus();
+                H.toast('Type your question after @spectra, then press send.');
+                return;
+            }
+            ST.pending = { id: id, at: Date.now() };
+            if (id !== 'ask') setComposer('@spectra_ai ' + MENU_TEXT[id]);
+            hideBar();
+            ST.dismissed = false;
+            H.send();
+            return;
+        }
         if (id === 'ask') {
             if (!typed) {
-                setComposer('@spectra ');
+                setComposer('@spectra_ai ');
                 H.composer().focus();
                 H.toast('Type your question after @spectra, then press send.');
                 return;
@@ -278,6 +316,7 @@
         let body = String(m.body || '').trim();
         if (!body) return null;
         if (H.parseBug(body) || H.isStreakInvite(body) || body.slice(0, 2) === '[[') return null;     // cards, not conversation
+        if (hasToken(body)) return null;                                                                 // the "@spectra ..." messages that call her are not part of the conversation
         if (isGif(body)) body = '[sent a GIF]';
         else if (m.attachment_name && /^Attachment:/i.test(body)) body = '[sent a file: ' + m.attachment_name + ']';
         const p = H.senderOf(m);
@@ -326,10 +365,11 @@
         if (r.status === 429) return { error: 'rate' };
         if (r.status === 401) return { error: 'login' };
         if (!r.ok) return { error: 'server' };
-        try { const j = await r.json(); return { text: (j && j.text) || '' }; } catch (e) { return { error: 'server' }; }
+        try { const j = await r.json(); return { text: (j && j.text) || '', posted: !!(j && j.posted) }; } catch (e) { return { error: 'server' }; }
     }
 
-    async function run(id, question) {
+    async function run(id, question, opts) {
+        opts = opts || {};
         const a = BY_ID[id] || BY_ID.ask;
         if (!S.current) return;
         const my = ++ST.token;
@@ -349,13 +389,16 @@
             question: question || '',
             me: nameOfMe(),
             room: roomLabel(),
-            messages: lines.map(function (l) { return { n: l.mine ? l.n + ' (the person asking)' : l.n, t: l.t }; })
+            messages: lines.map(function (l) { return { n: l.mine ? l.n + ' (the person asking)' : l.n, t: l.t }; }),
+            post: opts.post && a.id !== 'reply' ? Object.assign({}, postTarget(), { reply_to: opts.replyTo || null }) : undefined
         });
         if (my !== ST.token || !S.current || S.current.room_id !== ST.room) return;      // they closed it or switched chats
         if (res.error === 'rate') { showError(a, 'Easy bro, I need a few seconds between asks. Try again in a bit.'); return; }
         if (res.error === 'login') { showError(a, 'You got logged out. Refresh the page and log in again.'); return; }
         if (res.error || !res.text) { showError(a, 'I got distracted for a sec and lost it. Try again?'); return; }
+        if (res.posted) { closePanel(); return; }          // she answered in the chat, her message shows up in the feed
         showAnswer(a, res.text, question || '');
+        if (opts.post) { const f = ST.panel && ST.panel.querySelector('.chsp-foot-note'); if (f) f.textContent = 'I could not post this in the chat, so it is only visible to you. Share it if you want.'; }
     }
 
     function nameOfMe() {
@@ -369,9 +412,10 @@
         if (ST.posting || S.editing || S.pendingFile) return false;
         if (!hasToken(raw)) return false;
         const q = stripToken(raw);
+        if (canPost() && q) return false;              // goes out as a normal message, then Spectra answers in the chat (afterSend)
         if (!q) {                                      // just "@spectra": show the menu
             ST.dismissed = false;
-            if (!/(^|\s)@spectra\s/i.test(raw)) setComposer(String(raw).replace(/\s+$/, '') + ' ');
+            if (!/(^|\s)@spectra(?:_ai)?\s/i.test(raw)) setComposer(String(raw).replace(/\s+$/, '') + ' ');
             showBar();
             return true;
         }
@@ -383,13 +427,28 @@
         return true;
     }
 
+    // called by chats.js right after a message was really sent
+    function afterSend(real, sentBody) {
+        if (ST.posting || !real || !canPost()) return;
+        const text = String(sentBody || '');
+        if (!hasToken(text)) return;
+        let id = 'ask', q = stripToken(text);
+        const pend = ST.pending;
+        ST.pending = null;
+        if (pend && Date.now() - pend.at < 15000) { id = pend.id; if (id !== 'ask') q = ''; }
+        else if (/^(please |pls )?(summari[sz]e|recap|tl;?dr)\b/i.test(q)) { id = 'summarize'; q = ''; }
+        else if (/^(please |pls )?(catch me up|what did i miss|what'?s going on)\b/i.test(q)) { id = 'catchup'; q = ''; }
+        run(id, q, { post: true, replyTo: real.id });
+    }
+
     window.chSpectra = {
         refresh: refresh,
+        afterSend: afterSend,
         intercept: intercept,
         mentionItem: function (q) {
             q = String(q || '').toLowerCase();
-            if (q && 'spectra'.indexOf(q) !== 0) return null;
-            return { spectra: true, user_id: 'spectra', role: '', profile: { username: 'spectra', display_name: 'Spectra' }, rank: -1 };
+            if (q && 'spectra_ai'.indexOf(q) !== 0) return null;
+            return { spectra: true, user_id: 'spectra', role: '', profile: { username: 'spectra_ai', display_name: 'Spectra AI' }, rank: -1 };
         },
         avatar: function () { return sparkNode('chsp-avatar'); },
         setPosting: function (v) { ST.posting = !!v; }

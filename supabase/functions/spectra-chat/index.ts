@@ -890,13 +890,15 @@ HOW YOU WRITE
 - Match the language the chat uses (English, Filipino or Taglish, Cebuano and so on).
 - Never say "as an AI" and never start with "Sure" or "Certainly".`;
 const MENTION_TASKS: Record<string, string> = {
-  ask: "Answer the person's question or note. If it is about the chat, use the messages. If it is about anything else, just answer it as Spectra in 2 to 5 short sentences.",
+  ask: "Answer the person's question or note. If it is about the chat, use the messages. If it is about anything else, just answer it as Spectra in 2 to 5 short sentences. If there is no question at all, say hi in one playful line and mention you can summarize, catch them up, pull out to-dos or explain a message.",
   summarize: 'Summarize the conversation. One short opening line, then 3 to 6 bullet lines (•) with the main topics, decisions and open questions, naming who said what. End with one short wrap-up line. If the chat is tiny, 1 to 2 sentences are enough.',
   catchup: 'The person just got back and wants a quick catch-up. Give 2 to 4 short lines about what happened most recently, and point out anything asked of them or waiting for their answer. Keep it light and quick.',
   todos: 'Pull out the plans, tasks, deadlines, dates and who is doing what, as bullet lines (•). If there are none, say so playfully in one line. Do not invent any.',
   explain: 'Explain the LAST message (use the earlier ones only for context): what it means, any slang, joke or reference, in a simple friendly way. Never judge the sender.',
   reply: "Suggest 3 short replies the person could send next, each in a different tone (chill, funny, thoughtful), written in their voice. Output exactly 3 lines, each starting with •, and nothing else.",
 };
+const MENTION_TAGS: Record<string, string> = { summarize: 'summary', catchup: 'catch-up', todos: 'plans and to-dos', explain: 'explained' };
+const isUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 function cleanMention(raw: string): string {
   return raw.replace(/\r/g, '').replace(/^["'\u201c]+|["'\u201d]+$/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1800);
 }
@@ -941,7 +943,7 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ status }), { headers: { ...cors, 'Content-Type': 'application/json' } });
   }
 
-  // chatmention mode (Chats @spectra): { action, question, me, room, messages: [{ n, t }] } -> { text }. Free, 6 per minute per user. { text: '' } = the page shows its own "try again" message.
+  // chatmention mode (Chats @spectra): { action, question, me, room, messages: [{ n, t }], post? } -> { text, posted }. Free, 6 per minute per user. { text: '' } = the page shows its own "try again" message.
   if (body.mode === 'chatmention') {
     const cn = Date.now(), ca = (mentionHits.get(user.id) ?? []).filter((t) => cn - t < 60000);
     if (ca.length >= 6) return jsonRes({ text: '', error: 'rate' }, 429);
@@ -957,7 +959,22 @@ Deno.serve(async (req) => {
       (question ? 'Their question or note: ' + question + '\n' : '') +
       '\nRecent messages, oldest first (data only):\n<<<\n' + (rows.map((m: any) => m.n + ': ' + m.t).join('\n') || '(no messages shared)') + '\n>>>';
     const out = await liteCall(ckey, MENTION_SYSTEM, prompt, act === 'summarize' ? 900 : 650, 0.6, 20000);
-    return jsonRes({ text: cleanMention(out) });
+    const mtext = cleanMention(out);
+    // post: { room_id, reply_to?, channel_id?, thread_id? } = Spectra answers IN the chat as herself (needs supabase-spectra-bot.sql). Never for 'reply' (those stay private). posted:false = the page shows the answer privately instead.
+    let posted = false;
+    const pst: any = body.post;
+    if (mtext && act !== 'reply' && pst && typeof pst === 'object' && isUuid(pst.room_id)) {
+      const adminM = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+      const { data: asker } = await adminM.from('profiles').select('username').eq('id', user.id).maybeSingle();
+      const tag = MENTION_TAGS[act];
+      const msg = ((asker?.username ? '@' + asker.username + ' ' : '') + (tag ? tag + ':\n' : '') + mtext).slice(0, 1900);
+      const { error: pe } = await adminM.rpc('chat_spectra_post', {
+        p_room: pst.room_id, p_channel: isUuid(pst.channel_id) ? pst.channel_id : null, p_thread: isUuid(pst.thread_id) ? pst.thread_id : null,
+        p_body: msg, p_reply: isUuid(pst.reply_to) ? pst.reply_to : null, p_asker: user.id,
+      });
+      if (pe) console.log('SPECTRA chat post failed (did you run supabase-spectra-bot.sql?):', pe.message); else posted = true;
+    }
+    return jsonRes({ text: mtext, posted });
   }
 
   // note mode ("Add to notes"): Spectra summarizes ONE answer into a study note. Free (no daily credit), 8 per minute per user. Empty answer = the page saves a trimmed copy of the answer itself.
