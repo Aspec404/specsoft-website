@@ -997,8 +997,7 @@
         actions.textContent = '';
         if (state.isOwner) {
             actions.appendChild(el('button', { type: 'button', class: 'pf-btn', onclick: openEdit }, icon('pencil'), 'Edit profile'));
-            actions.appendChild(el('button', { type: 'button', class: 'pf-btn pf-btn--ghost', onclick: openFrames }, 'Frame'));
-            actions.appendChild(el('button', { type: 'button', class: 'pf-btn pf-btn--ghost', onclick: openTitles }, 'Title'));
+            actions.appendChild(el('button', { type: 'button', class: 'pf-btn pf-btn--ghost', onclick: openInventory }, 'My Inventory'));
         } else if (state.me) {
             actions.appendChild(el('button', {
                 type: 'button',
@@ -1795,14 +1794,106 @@ async function loadReposts() {
         if (pj) openDetails(pj, false);
     }
 
-    /* ---------- profile inventory ---------- */
+    /* ---------- profile inventory (only you see it): everything you own, sorted into categories. Frames, titles and themes can be worn from here ---------- */
     let inventoryRows = [];
     let inventoryFilter = 'all';
+    let inventoryEquipped = { frame: null, title: null, theme: null };
+    let inventoryBusy = false;
+
+    const INV_ORDER = ['frame', 'title', 'theme', 'emote', 'boost', 'badge', 'cosmetic', 'gift', 'misc'];
+    const INV_LABEL = { frame: 'Frames', title: 'Titles', theme: 'Themes', emote: 'Emotes', boost: 'Boosts', badge: 'Badges', cosmetic: 'Cosmetics', gift: 'Gifts', misc: 'Items' };
+    const INV_ONE = { frame: 'Frame', title: 'Title', theme: 'Theme', emote: 'Emote', boost: 'Boost', badge: 'Badge', cosmetic: 'Cosmetic', gift: 'Gift', misc: 'Item' };
+    const INV_WEAR = ['frame', 'title', 'theme'];      // the only things the store lets you wear (store_equip, store_equip_title, store_equip_theme)
 
     function inventoryCategory(item) {
         if (!item) return 'misc';
         if (item.category === 'gift' || item.bond_xp != null) return 'gift';
-        return item.category || 'misc';
+        return INV_ORDER.indexOf(item.category) >= 0 ? item.category : 'misc';      // anything else is an "Item"
+    }
+    function inventoryWearable(item) {
+        const cat = inventoryCategory(item);
+        if (!item || !item.id) return false;
+        if (cat === 'frame') return !!item.frame_data;
+        if (cat === 'title') return !!item.title_data;
+        if (cat === 'theme') return !!item.theme_data;
+        return false;
+    }
+
+    // the "My Inventory" button in the profile header
+    function openInventory() {
+        if (!state.isOwner) return;
+        switchTab('inventory');
+        const panel = $('pfPanelInventory');
+        if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function equipFromInventory(cat, id) {
+        if (inventoryBusy || !state.me) return;
+        inventoryBusy = true;
+        try {
+            if (cat === 'frame') {
+                const r = await sb.rpc('store_equip', { p_item: id });
+                if (r.error) throw r.error;
+                if (window.SpecFrames) window.SpecFrames.setMine(state.me.id, r.data && r.data.frame ? r.data.frame : null);
+                inventoryEquipped.frame = id || null;
+            } else if (cat === 'title') {
+                const r = await sb.rpc('store_equip_title', { p_item: id });
+                if (r.error) throw r.error;
+                if (window.SpecTitles) window.SpecTitles.setMine(state.me.id, r.data && r.data.title ? r.data.title : null);
+                inventoryEquipped.title = id || null;
+            } else if (cat === 'theme') {
+                const r = await sb.rpc('store_equip_theme', { p_item: id });
+                if (r.error) throw r.error;
+                if (window.SpecThemes) window.SpecThemes.setMine(r.data && r.data.theme ? r.data.theme : null);       // the whole site changes right now
+                inventoryEquipped.theme = id || null;
+            } else return;
+            paintInventory();
+            toast(id ? INV_ONE[cat] + ' equipped' : INV_ONE[cat] + ' removed');
+        } catch (err) {
+            toast(friendly(err));
+        } finally {
+            inventoryBusy = false;
+        }
+    }
+
+    // "Wearing now": one slot per wearable category, each with a quick remove
+    function paintWearing() {
+        const box = $('pfInventoryWearing');
+        if (!box) return;
+        box.textContent = '';
+        INV_WEAR.forEach(function (cat) {
+            const id = inventoryEquipped[cat];
+            const row = id ? inventoryRows.find(function (r) { return r.item && r.item.id === id; }) : null;
+            const slot = el('div', { class: 'pf-inv-slot' + (row ? ' is-on' : '') },
+                el('span', { class: 'pf-inv-slot-k', text: INV_ONE[cat] }),
+                el('strong', { class: 'pf-inv-slot-v', text: row ? (row.item.name || row.name) : 'None' }));
+            if (row) {
+                slot.appendChild(el('button', {
+                    type: 'button', class: 'pf-inv-slot-x', 'aria-label': 'Remove ' + INV_ONE[cat].toLowerCase(), title: 'Remove',
+                    onclick: function () { equipFromInventory(cat, null); }
+                }, '×'));
+            }
+            box.appendChild(slot);
+        });
+    }
+
+    function inventoryArt(item, cat) {
+        const art = el('div', { class: 'pf-inv-art pf-inv-art--' + cat });
+        if (cat === 'frame' && item.frame_data && window.SpecFrames) {
+            const avatar = avatarEl({ name: state.profile.display_name || state.profile.username, avatar: safeHttps(state.profile.avatar_url) || '' });
+            window.SpecFrames.apply(avatar, item.frame_data);
+            art.appendChild(avatar);
+        } else if (cat === 'title' && item.title_data && window.SpecTitles) {
+            window.SpecTitles.apply(art, item.title_data);
+            if (!art.textContent.trim() && !art.firstChild) art.textContent = item.name;
+        } else if (cat === 'theme' && item.theme_data && window.SpecThemes) {
+            art.appendChild(window.SpecThemes.swatch(item.theme_data));
+        } else if (safeHttps(item.image_url)) {
+            art.appendChild(el('img', { src: safeHttps(item.image_url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+        } else {
+            art.textContent = item.emoji || (cat === 'frame' ? '▣' : cat === 'title' ? '✦' : cat === 'theme' ? '◐' : cat === 'gift' ? '♡' : '◆');
+        }
+        return art;
     }
 
     function paintInventory(filter) {
@@ -1812,50 +1903,71 @@ async function loadReposts() {
         if (filter) inventoryFilter = filter;
         box.textContent = '';
         filters.textContent = '';
-        const cats = ['all'];
-        inventoryRows.forEach(function (row) {
-            const cat = inventoryCategory(row.item);
-            if (cats.indexOf(cat) < 0) cats.push(cat);
-        });
+        paintWearing();
+
+        const cats = ['all'].concat(INV_ORDER.filter(function (c) {
+            return inventoryRows.some(function (row) { return inventoryCategory(row.item) === c; });
+        }));
+        if (cats.indexOf(inventoryFilter) < 0) inventoryFilter = 'all';
         cats.forEach(function (cat) {
             const count = cat === 'all' ? inventoryRows.length : inventoryRows.filter(function (row) { return inventoryCategory(row.item) === cat; }).length;
             filters.appendChild(el('button', {
                 type: 'button', class: 'pf-inv-filter' + (inventoryFilter === cat ? ' is-on' : ''),
                 'aria-pressed': String(inventoryFilter === cat),
                 onclick: function () { paintInventory(cat); }
-            }, (cat === 'all' ? 'ALL' : cat.toUpperCase()) + ' · ' + count));
+            }, el('span', { text: cat === 'all' ? 'All' : INV_LABEL[cat] }), el('b', { text: String(count) })));
         });
 
-        const shown = inventoryFilter === 'all' ? inventoryRows : inventoryRows.filter(function (row) { return inventoryCategory(row.item) === inventoryFilter; });
+        const shown = (inventoryFilter === 'all' ? inventoryRows : inventoryRows.filter(function (row) { return inventoryCategory(row.item) === inventoryFilter; }))
+            .map(function (row, i) { return { row: row, i: i }; })
+            .sort(function (a, b) { return (INV_ORDER.indexOf(inventoryCategory(a.row.item)) - INV_ORDER.indexOf(inventoryCategory(b.row.item))) || (a.i - b.i); })
+            .map(function (x) { return x.row; });
         $('pfInventoryCount').textContent = inventoryRows.reduce(function (sum, row) { return sum + row.count; }, 0) + ' ITEMS COLLECTED';
         if (!shown.length) {
             box.appendChild(el('p', { class: 'pf-empty', text: inventoryRows.length ? 'Nothing in this category yet.' : 'Your collection is empty for now. Items you purchase in the Store will appear here.' }));
             return;
         }
+
+        // with "All" selected the cards sit under a heading per category
+        let lastCat = null;
         shown.forEach(function (row) {
             const item = row.item || {};
             const cat = inventoryCategory(item);
-            const rarity = ['common', 'rare', 'epic', 'legendary'].indexOf(item.rarity) >= 0 ? item.rarity : 'common';
-            const art = el('div', { class: 'pf-inv-art' });
-            if (cat === 'frame' && item.frame_data && window.SpecFrames) {
-                const avatar = avatarEl({ name: state.profile.display_name || state.profile.username, avatar: safeHttps(state.profile.avatar_url) || '' });
-                window.SpecFrames.apply(avatar, item.frame_data);
-                art.appendChild(avatar);
-            } else if (cat === 'title' && item.title_data && window.SpecTitles) {
-                window.SpecTitles.apply(art, item.title_data);
-                if (!art.textContent.trim() && !art.firstChild) art.textContent = item.name;
-            } else if (safeHttps(item.image_url)) {
-                art.appendChild(el('img', { src: safeHttps(item.image_url), alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }));
-            } else {
-                art.textContent = item.emoji || (cat === 'frame' ? '▣' : cat === 'title' ? '✦' : cat === 'theme' ? '◐' : cat === 'gift' ? '♡' : '◆');
+            if (inventoryFilter === 'all' && cat !== lastCat) {
+                lastCat = cat;
+                box.appendChild(el('h3', { class: 'pf-inv-group', text: INV_LABEL[cat] }));
             }
-            box.appendChild(el('article', { class: 'pf-inv-card is-' + rarity },
-                art,
-                el('div', { class: 'pf-inv-info' },
-                    el('span', { class: 'pf-inv-category', text: cat }),
-                    el('h3', { text: item.name || row.name || 'Store item' }),
-                    item.description ? el('p', { text: item.description }) : null,
-                    el('span', { class: 'pf-inv-owned', text: row.count > 1 ? 'OWNED ×' + row.count : 'OWNED' }))));
+            const rarity = ['common', 'rare', 'epic', 'legendary'].indexOf(item.rarity) >= 0 ? item.rarity : 'common';
+            const wearable = inventoryWearable(item);
+            const on = wearable && inventoryEquipped[cat] === item.id;
+
+            const art = inventoryArt(item, cat);
+            if (on) art.appendChild(el('span', { class: 'pf-inv-tag', text: 'EQUIPPED' }));
+
+            const info = el('div', { class: 'pf-inv-info' },
+                el('div', { class: 'pf-inv-meta' },
+                    el('span', { class: 'pf-inv-category', text: INV_ONE[cat] }),
+                    el('span', { class: 'pf-inv-rarity', text: rarity })),
+                el('h3', { text: item.name || row.name || 'Store item' }),
+                item.description ? el('p', { text: item.description }) : null,
+                cat === 'emote' && item.emote_name ? el('p', { class: 'pf-inv-note', text: 'Use it in chats: :' + item.emote_name + ':' }) : null,
+                el('span', { class: 'pf-inv-owned', text: row.count > 1 ? 'OWNED ×' + row.count : 'OWNED' }));
+
+            const actions = el('div', { class: 'pf-inv-actions' });
+            if (wearable) {
+                if (cat === 'theme' && window.SpecThemes && !on) {
+                    actions.appendChild(el('button', {
+                        type: 'button', class: 'pf-btn pf-btn--ghost pf-inv-btn',
+                        onclick: function () { window.SpecThemes.preview(item.theme_data, item.name); }
+                    }, 'PREVIEW'));
+                }
+                actions.appendChild(el('button', {
+                    type: 'button', class: 'pf-btn pf-inv-btn' + (on ? ' is-on' : ''), 'aria-pressed': String(on),
+                    onclick: function () { equipFromInventory(cat, on ? null : item.id); }
+                }, on ? 'UNEQUIP' : 'EQUIP'));
+            }
+            box.appendChild(el('article', { class: 'pf-inv-card is-' + rarity + (on ? ' is-equipped' : '') + (wearable ? ' is-wearable' : '') },
+                art, info, wearable ? actions : null));
         });
     }
 
@@ -1865,8 +1977,13 @@ async function loadReposts() {
         box.textContent = '';
         box.appendChild(el('p', { class: 'pf-empty', text: 'Loading your collection…' }));
         try {
-            const own = await sb.from('store_purchases').select('item_id,item_name,created_at').eq('user_id', state.me.id).order('created_at', { ascending: false });
+            const [own, eq] = await Promise.all([
+                sb.from('store_purchases').select('item_id,item_name,created_at').eq('user_id', state.me.id).order('created_at', { ascending: false }),
+                sb.from('user_equipped').select('*').eq('user_id', state.me.id).maybeSingle()
+            ]);
             if (own.error) throw own.error;
+            const ed = eq && !eq.error && eq.data ? eq.data : {};
+            inventoryEquipped = { frame: ed.frame_item || null, title: ed.title_item || null, theme: ed.theme_item || null };
             const records = own.data || [];
             const ids = Array.from(new Set(records.map(function (r) { return r.item_id; }).filter(Boolean)));
             let items = [];
@@ -1878,6 +1995,7 @@ async function loadReposts() {
             const grouped = new Map();
             records.forEach(function (record) {
                 const item = byId.get(record.item_id) || { name: record.item_name, category: 'misc' };
+                if (item.category === 'bundle') return;                  // the items inside a bundle are listed on their own
                 const key = record.item_id || record.item_name;
                 if (!grouped.has(key)) grouped.set(key, { item: item, name: record.item_name, count: 0 });
                 grouped.get(key).count++;
@@ -1927,6 +2045,7 @@ async function loadReposts() {
                 el('div', { class: 'pf-inv-head' },
                     el('div', null, el('h2', { class: 'pf-h2', text: 'MY INVENTORY' }), el('p', { class: 'pf-inv-count', id: 'pfInventoryCount', text: 'YOUR STORE COLLECTION' })),
                     el('a', { class: 'pf-btn pf-btn--ghost', href: 'store.html#items' }, 'VISIT STORE')),
+                el('div', { class: 'pf-inv-wearing', id: 'pfInventoryWearing', 'aria-label': 'What you are wearing now' }),
                 el('div', { class: 'pf-inv-filters', id: 'pfInventoryFilters', 'aria-label': 'Filter inventory by category' }),
                 el('div', { class: 'pf-inv-grid', id: 'pfInventoryItems', 'aria-live': 'polite' }));
             const after = $('pfPanelReposts') || $('pfPanelAbout') || $('pfPanelProjects');

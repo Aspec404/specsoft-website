@@ -2185,3 +2185,74 @@ a.pf-btn { display: inline-flex; align-items: center; text-decoration: none; }
     #edDlg .pf-name-style-row { flex-wrap: wrap; gap: 12px; }
     #edDlg .pf-glow-field { flex: 1 1 120px; }
 }
+
+/* ==========================================================================
+   MY INVENTORY (owner only): wearing strip, category chips, tidy cards
+   ========================================================================== */
+.pf-inventory { padding-top: 22px; }
+.pf-inv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+
+/* wearing now */
+.pf-inv-wearing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.pf-inv-slot { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 11px 36px 11px 14px; border: 1px dashed var(--border); border-radius: 14px; background: var(--surface); }
+.pf-inv-slot.is-on { border-style: solid; border-color: color-mix(in srgb, var(--pf-accent) 55%, var(--border)); background: color-mix(in srgb, var(--pf-accent) 7%, var(--surface)); }
+.pf-inv-slot-k { color: var(--text-muted); font: 700 9px/1.2 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; }
+.pf-inv-slot-v { overflow: hidden; color: var(--text-primary); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pf-inv-slot:not(.is-on) .pf-inv-slot-v { color: var(--text-muted); font-weight: 400; }
+.pf-inv-slot-x { position: absolute; top: 50%; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.pf-inv-slot-x:hover { color: var(--text-primary); background: var(--accent-dim, rgba(255,255,255,.08)); }
+
+/* category chips */
+.pf-inv-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pf-inv-filter { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); font: 600 12px/1 inherit; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.pf-inv-filter b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-dim, rgba(255,255,255,.08)); color: var(--text-muted); font: 700 10px/1 var(--font-mono, monospace); }
+.pf-inv-filter:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.pf-inv-filter.is-on { border-color: var(--pf-accent); color: var(--text-primary); background: color-mix(in srgb, var(--pf-accent) 14%, transparent); }
+.pf-inv-filter.is-on b { background: var(--pf-accent); color: var(--bg, #000); }
+
+/* grid + cards */
+.pf-inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; align-items: stretch; }
+.pf-inv-group { grid-column: 1 / -1; margin: 8px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font: 700 11px/1.3 var(--font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; }
+.pf-inv-group:first-child { margin-top: 0; }
+.pf-inv-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); transition: border-color .15s ease, transform .15s ease; }
+.pf-inv-card:hover { border-color: var(--text-muted); }
+.pf-inv-card.is-rare { border-color: color-mix(in srgb, #55aaff 45%, var(--border)); }
+.pf-inv-card.is-epic { border-color: color-mix(in srgb, #bd70ff 45%, var(--border)); }
+.pf-inv-card.is-legendary { border-color: color-mix(in srgb, #ffbd55 50%, var(--border)); }
+.pf-inv-card.is-equipped { border-color: var(--pf-accent); box-shadow: 0 0 0 1px var(--pf-accent), 0 8px 26px color-mix(in srgb, var(--pf-accent) 18%, transparent); }
+
+.pf-inv-art { position: relative; flex: 0 0 auto; display: grid; place-items: center; height: 128px; padding: 12px; overflow: hidden; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--pf-accent) 15%, transparent), transparent 72%); color: var(--pf-accent); font-size: 44px; }
+.pf-inv-art img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.pf-inv-art > .sp-avatar { --sp-size: 76px; }
+.pf-inv-art--theme { padding: 0; background: none; }
+.pf-inv-art--theme .spth-sw { height: 100%; min-height: 0; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; }
+.pf-inv-art--title { font-size: 20px; text-align: center; overflow-wrap: anywhere; }
+.pf-inv-tag { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 4px 8px; border-radius: 999px; background: var(--pf-accent); color: var(--bg, #000); font: 700 9px/1 var(--font-mono, monospace); letter-spacing: .1em; }
+
+.pf-inv-info { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px 14px; }
+.pf-inv-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pf-inv-category { color: var(--pf-accent); font: 700 9px/1.3 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; }
+.pf-inv-rarity { color: var(--text-muted); font: 700 9px/1.3 var(--font-mono, monospace); letter-spacing: .1em; text-transform: uppercase; }
+.pf-inv-info h3 { margin: 0; color: var(--text-primary); font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.pf-inv-info p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin: 0; overflow: hidden; color: var(--text-muted); font-size: 11.5px; line-height: 1.5; }
+.pf-inv-info p.pf-inv-note { color: var(--text-secondary); font-family: var(--font-mono, monospace); -webkit-line-clamp: 1; }
+.pf-inv-owned { margin-top: auto; padding-top: 4px; color: var(--text-muted); font: 700 9px/1.3 var(--font-mono, monospace); letter-spacing: .1em; }
+
+.pf-inv-actions { display: flex; gap: 8px; padding: 0 14px 14px; }
+.pf-inv-btn { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 10px; font: 700 10.5px/1 var(--font-mono, monospace); letter-spacing: .08em; }
+.pf-inv-btn.is-on { background: transparent; border-color: var(--border); color: var(--text-secondary); }
+
+@media (max-width: 700px) {
+    .pf-inv-head { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .pf-inv-wearing { grid-template-columns: 1fr; gap: 8px; }
+    .pf-inv-slot { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 40px 10px 14px; }
+    .pf-inv-slot-v { text-align: right; }
+    .pf-inv-filters { flex-wrap: nowrap; margin: 0 -16px 16px; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .pf-inv-filters::-webkit-scrollbar { display: none; }
+    .pf-inv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .pf-inv-art { height: 104px; }
+    .pf-inv-art > .sp-avatar { --sp-size: 64px; }
+    .pf-inv-info { padding: 10px 12px 12px; }
+    .pf-inv-actions { flex-direction: column; padding: 0 12px 12px; }
+    .pf-inv-btn { flex: 0 0 auto; width: 100%; }
+}

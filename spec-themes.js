@@ -1,6 +1,6 @@
 /* ==========================================================================
    SPECSOFT\u00ae spec-themes.js  -  store themes for the WHOLE site
-   Add  <script src="spec-themes.js?v=1"></script>  inside <head> of every page (after seasons.js is fine).
+   Add  <script src="spec-themes.js?v=2"></script>  inside <head> of every page (after seasons.js is fine).
    Needs supabase-js + supabase-config.js on the page to know which theme you wear (cached, so the next page paints instantly).
    Needs supabase-store-themes.sql.
 
@@ -63,14 +63,22 @@
         lobster:   ['Lobster (bold script)', "'Lobster','Brush Script MT','Segoe Script',cursive"],
         caveat:    ['Caveat (handwriting)',  "'Caveat','Segoe Script','Comic Sans MS',cursive"],
         marker:    ['Marker (graffiti)',     "'Permanent Marker','Comic Sans MS','Chalkboard SE',cursive"],
-        fredoka:   ['Fredoka (bubbly)',      "'Fredoka','Trebuchet MS','Arial Rounded MT Bold',system-ui,sans-serif"]
+        fredoka:   ['Fredoka (bubbly)',      "'Fredoka','Trebuchet MS','Arial Rounded MT Bold',system-ui,sans-serif"],
+        /* modern UI fonts */
+        inter:     ['Inter (modern UI)',     "'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"],
+        outfit:    ['Outfit (geometric)',    "'Outfit','Inter',system-ui,sans-serif"],
+        manrope:   ['Manrope (clean)',       "'Manrope','Inter',system-ui,sans-serif"],
+        jakarta:   ['Plus Jakarta (smooth)', "'Plus Jakarta Sans','Inter',system-ui,sans-serif"],
+        sora:      ['Sora (techy)',          "'Sora','Inter',system-ui,sans-serif"]
     };
     var GFONTS = {
         orbitron: 'Orbitron:wght@400..900', audiowide: 'Audiowide', righteous: 'Righteous', bungee: 'Bungee',
         bebas: 'Bebas+Neue', pixel: 'Press+Start+2P', vt323: 'VT323', cinzel: 'Cinzel:wght@400..900',
         playfair: 'Playfair+Display:wght@400..900', gothic: 'UnifrakturCook:wght@700', creepster: 'Creepster',
         pacifico: 'Pacifico', lobster: 'Lobster', caveat: 'Caveat:wght@400..700', marker: 'Permanent+Marker',
-        fredoka: 'Fredoka:wght@300..700'
+        fredoka: 'Fredoka:wght@300..700',
+        inter: 'Inter:wght@300..900', outfit: 'Outfit:wght@300..900', manrope: 'Manrope:wght@300..800',
+        jakarta: 'Plus+Jakarta+Sans:wght@300..800', sora: 'Sora:wght@300..800'
     };
     var fontLoaded = {};
     function ensureFont(key) {
@@ -84,9 +92,9 @@
     }
     var BGFX = {
         stars: 'Twinkling stars', grid: 'Drifting grid', dots: 'Dot grid', scanlines: 'Scan lines', vignette: 'Dark vignette',
-        aurora: 'Aurora blobs', noise: 'Film grain', pulse: 'Breathing glow', sweep: 'Light sweep', bokeh: 'Floating bokeh'
+        aurora: 'Aurora blobs', noise: 'Film grain', pulse: 'Breathing glow', sweep: 'Light sweep', bokeh: 'Floating bokeh', orbs: 'Liquid orbs (big soft colors)'
     };
-    var CARD_STYLES = { solid: 'Solid', glass: 'Glass (blurred)', outline: 'Outline only', neon: 'Neon edge' };
+    var CARD_STYLES = { solid: 'Solid', glass: 'Glass (blurred)', liquid: 'Liquid glass (smooth, glossy)', outline: 'Outline only', neon: 'Neon edge' };
     var HEAD_FX = { none: 'None', glow: 'Glow', neon: 'Neon', shimmer: 'Shimmer', rainbow: 'Rainbow cycle', pulse: 'Pulse' };
     var LIMITS = {
         bgAngle: [0, 360, 135], bgFlow: [0, 60, 0], fxStrength: [0, 100, 50], fxSpeed: [0.5, 30, 8],
@@ -205,9 +213,18 @@
         var g = f.glow;
         if (f.radius !== 12) out.push(C + '{border-radius:var(--spth-radius)}');
         if (f.cardStyle === 'glass') out.push(C + '{background:' + alpha(f.card, 55) + '!important;-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);border-color:' + alpha(f.accent, 28) + '}');
+        if (f.cardStyle === 'liquid') {
+            var dk = f.mode !== 'light';
+            out.push(C + '{background:linear-gradient(135deg,rgba(255,255,255,' + (dk ? '.17' : '.62') + '),rgba(255,255,255,' + (dk ? '.04' : '.24') + ')),' + alpha(f.card, dk ? 38 : 30) + '!important;' +
+                '-webkit-backdrop-filter:blur(26px) saturate(185%) brightness(' + (dk ? '1.06' : '1.02') + ');backdrop-filter:blur(26px) saturate(185%) brightness(' + (dk ? '1.06' : '1.02') + ');' +
+                'border:1px solid rgba(255,255,255,' + (dk ? '.26' : '.75') + ')!important;' +
+                'box-shadow:inset 0 1px 0 rgba(255,255,255,' + (dk ? '.55' : '.95') + '),inset 0 -1px 0 rgba(255,255,255,' + (dk ? '.08' : '.4') + '),inset 0 0 26px rgba(255,255,255,' + (dk ? '.05' : '.28') + '),0 14px 44px ' + (dk ? 'rgba(0,0,0,.38)' : 'rgba(50,70,130,.2)') + (g > 0 ? ',0 0 ' + round2(g * .3) + 'px ' + alpha(f.accent, 16) : '') + ';' +
+                'transition:box-shadow .4s ease,transform .4s ease,background .4s ease}');
+            out.push(C + ':hover{box-shadow:inset 0 1px 0 rgba(255,255,255,' + (dk ? '.7' : '1') + '),inset 0 0 30px rgba(255,255,255,' + (dk ? '.09' : '.35') + '),0 18px 52px ' + (dk ? 'rgba(0,0,0,.42)' : 'rgba(50,70,130,.26)') + ',0 0 ' + round2(12 + g * .3) + 'px ' + alpha(f.accent, 24) + '}');
+        }
         if (f.cardStyle === 'outline') out.push(C + '{background:transparent!important;border-color:' + alpha(f.accent, 45) + '}');
         if (f.cardStyle === 'neon') out.push(C + '{border-color:var(--accent)!important;box-shadow:0 0 ' + round2(2 + g * .14) + 'px ' + alpha(f.accent, 70) + ',inset 0 0 ' + round2(2 + g * .1) + 'px ' + alpha(f.accent, 30) + '}');
-        if (g > 0 && f.cardStyle !== 'neon') out.push(C + '{box-shadow:0 0 ' + round2(g * .28) + 'px ' + alpha(f.accent, round2(10 + g * .3)) + '}');
+        if (g > 0 && f.cardStyle !== 'neon' && f.cardStyle !== 'liquid') out.push(C + '{box-shadow:0 0 ' + round2(g * .28) + 'px ' + alpha(f.accent, round2(10 + g * .3)) + '}');
         if (g > 0) out.push(P + ' :is([class*="btn--primary"],[class*="btn-primary"],.apex-pill){box-shadow:0 0 ' + round2(4 + g * .22) + 'px ' + alpha(f.accent, round2(25 + g * .45)) + '}');
         if (g > 0) out.push(P + ' a:hover{text-shadow:0 0 ' + round2(g * .12) + 'px var(--accent)}');
         return out;
@@ -227,7 +244,8 @@
             '@keyframes spthBreath{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}',
             '@keyframes spthSweep{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}',
             '@keyframes spthRise{to{background-position:0 -400px}}',
-            '@keyframes spthRoll{to{background-position:0 6px}}'
+            '@keyframes spthRoll{to{background-position:0 6px}}',
+            '@keyframes spthOrbs{0%{background-position:10% 20%,90% 10%,40% 90%,80% 80%}50%{background-position:60% 70%,20% 60%,90% 30%,10% 20%}100%{background-position:90% 30%,50% 100%,10% 20%,50% 50%}}'
         ].join('\n');
     }
 
@@ -248,6 +266,7 @@
             '.spth-l-scanlines{background:repeating-linear-gradient(0deg,transparent 0,transparent 2px,rgba(0,0,0,.35) 2px,rgba(0,0,0,.35) 3px);animation:spthRoll calc(var(--spth-sp) * .25) linear infinite}',
             '.spth-l-vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}',
             '.spth-l-aurora{inset:-20%;background:radial-gradient(40% 35% at 25% 30%,var(--accent),transparent 70%),radial-gradient(38% 40% at 75% 25%,var(--spth-accent2),transparent 70%),radial-gradient(45% 40% at 55% 80%,var(--accent),transparent 70%);filter:blur(48px);opacity:calc(var(--spth-fs) * .5);animation:spthAurora calc(var(--spth-sp) * 2.2) ease-in-out infinite}',
+            '.spth-l-orbs{inset:-10%;background-image:radial-gradient(closest-side,var(--accent),transparent),radial-gradient(closest-side,var(--spth-accent2),transparent),radial-gradient(closest-side,color-mix(in srgb,var(--accent) 50%,var(--spth-accent2)),transparent),radial-gradient(closest-side,color-mix(in srgb,var(--spth-accent2) 60%,#fff),transparent);background-size:55% 55%,48% 48%,60% 60%,42% 42%;background-repeat:no-repeat;filter:blur(34px) saturate(1.35);opacity:calc(var(--spth-fs) * .8);animation:spthOrbs calc(var(--spth-sp) * 3) ease-in-out infinite alternate}',
             '.spth-l-noise{background-image:' + NOISE + ';mix-blend-mode:overlay;opacity:calc(var(--spth-fs) * .55)}',
             '.spth-l-pulse{background:radial-gradient(60% 50% at 50% 100%,var(--accent),transparent 70%);animation:spthBreath var(--spth-sp) ease-in-out infinite;opacity:calc(var(--spth-fs) * .55)}',
             '.spth-l-sweep{background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--spth-accent2) 35%,transparent) 50%,transparent 65%);animation:spthSweep calc(var(--spth-sp) * 1.4) ease-in-out infinite;opacity:calc(var(--spth-fs) * .7)}',
@@ -472,14 +491,16 @@
             var s = document.createElement('style'); s.id = 'spth-sw-style';
             s.textContent = '.spth-sw{position:relative;display:block;width:100%;height:100%;min-height:74px;overflow:hidden;border-radius:12px;border:1px solid var(--sw-edge);background:var(--sw-bg);color:var(--sw-text);font-family:var(--sw-font)}' +
                 '.spth-sw-bar{position:absolute;left:10%;right:10%;top:14%;height:12%;border-radius:99px;background:var(--sw-acc);opacity:.9;box-shadow:0 0 12px var(--sw-acc)}' +
-                '.spth-sw-card{position:absolute;left:10%;bottom:12%;width:46%;height:38%;border-radius:8px;background:var(--sw-card);border:1px solid var(--sw-edge)}' +
+                '.spth-sw-card{position:absolute;left:10%;bottom:12%;width:46%;height:38%;border-radius:8px;background:var(--sw-card);border:1px solid var(--sw-edge);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
                 '.spth-sw-aa{position:absolute;right:10%;bottom:12%;font-size:30px;line-height:1;font-weight:700;background:var(--sw-head);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}';
             (document.head || root).appendChild(s);
         }
         ensureFont(f.headFont);
         var st = n.style;
-        st.setProperty('--sw-bg', f.bgFill === 'gradient' ? 'linear-gradient(' + f.bgAngle + 'deg,' + f.bgColors.join(',') + ')' : f.bg);
-        st.setProperty('--sw-text', f.text); st.setProperty('--sw-acc', f.accent); st.setProperty('--sw-card', f.card);
+        var swBase = f.bgFill === 'gradient' ? 'linear-gradient(' + f.bgAngle + 'deg,' + f.bgColors.join(',') + ')' : f.bg;
+        if (f.bgfx.indexOf('orbs') >= 0) swBase = 'radial-gradient(circle at 18% 28%,' + alpha(f.accent, 80) + ',transparent 46%),radial-gradient(circle at 84% 72%,' + alpha(f.accent2 || f.accent, 80) + ',transparent 48%),' + swBase;
+        st.setProperty('--sw-bg', swBase);
+        st.setProperty('--sw-text', f.text); st.setProperty('--sw-acc', f.accent); st.setProperty('--sw-card', f.cardStyle === 'liquid' ? 'rgba(255,255,255,' + (f.mode === 'light' ? '.55' : '.2') + ')' : f.card);
         st.setProperty('--sw-edge', alpha(f.accent, 45)); st.setProperty('--sw-font', stack(f.headFont));
         st.setProperty('--sw-head', f.headFill === 'gradient' ? 'linear-gradient(90deg,' + f.headColors.join(',') + ')' : 'linear-gradient(' + f.accent + ',' + f.accent + ')');
         var bar = document.createElement('i'); bar.className = 'spth-sw-bar';
@@ -510,6 +531,12 @@
         T('sakura', 'Sakura Paper', { mode: 'light', bg: '#fff5f8', card: '#ffffff', text: '#3a1f2b', muted: '#9b6b7d', border: '#f4cfdc', accent: '#e8588c', accent2: '#f59e0b',
             bgFill: 'gradient', bgColors: ['#fff5f8', '#ffe3ee', '#fff0d9'], bgAngle: 140, bgFlow: 26, bgfx: ['bokeh', 'dots'], fxStrength: 45, fxSpeed: 9,
             glow: 22, cardStyle: 'solid', radius: 20, headFont: 'fredoka', bodyFont: 'rounded', headWeight: 700, headFill: 'gradient', headColors: ['#e8588c', '#f59e0b'], headFlow: 5, headEffect: 'none' }),
+        T('liquid', 'Liquid Glass', { mode: 'dark', bg: '#070b1a', card: '#1a2142', text: '#f5f7ff', muted: '#b4bddb', border: '#3a4575', accent: '#8ab4ff', accent2: '#c4a1ff',
+            bgFill: 'gradient', bgColors: ['#0a1030', '#1a1450', '#0b2a4a'], bgAngle: 150, bgFlow: 28, bgfx: ['orbs', 'noise'], fxStrength: 80, fxSpeed: 9,
+            glow: 25, cardStyle: 'liquid', radius: 22, headFont: 'outfit', bodyFont: 'inter', headWeight: 600, headFill: 'gradient', headColors: ['#ffffff', '#a9c4ff', '#e0c3ff'], headFlow: 6, headEffect: 'none' }),
+        T('frost', 'Frosted Glass', { mode: 'light', bg: '#eaf0ff', card: '#ffffff', text: '#10182e', muted: '#5b6786', border: '#cfd9f5', accent: '#4f7cff', accent2: '#c05cff',
+            bgFill: 'gradient', bgColors: ['#dfe9ff', '#f3e6ff', '#e0f7ff'], bgAngle: 140, bgFlow: 30, bgfx: ['orbs'], fxStrength: 70, fxSpeed: 10,
+            glow: 15, cardStyle: 'liquid', radius: 22, headFont: 'outfit', bodyFont: 'inter', headWeight: 600, headFill: 'gradient', headColors: ['#1c2b6b', '#4f7cff', '#c05cff'], headFlow: 6, headEffect: 'none' }),
         T('paper', 'Paper', { mode: 'light', bg: '#f6f4ef', card: '#fffdf8', text: '#1c1b18', muted: '#6b675d', border: '#e3ded2', accent: '#2f6fed', accent2: '#2f6fed',
             bgFill: 'solid', bgColors: ['#f6f4ef', '#fffdf8'], bgAngle: 135, bgFlow: 0, bgfx: ['noise'], fxStrength: 30, fxSpeed: 8,
             glow: 0, cardStyle: 'solid', radius: 10, headFont: 'playfair', bodyFont: 'sans', headWeight: 700, headFill: 'solid', headColors: ['#2f6fed', '#2f6fed'], headFlow: 0, headEffect: 'none' })
