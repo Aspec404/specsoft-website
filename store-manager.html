@@ -162,7 +162,7 @@
     <script src="supabase-config.js"></script>
     <script src="avatar-frames.js"></script>
     <script src="name-titles.js"></script>
-    <script src="spec-themes.js?v=2" data-auto="off"></script>
+    <script src="spec-themes.js?v=3" data-auto="off"></script>
     <script src="super-emotes.js"></script>
     <script src="spectra-gift-icons.js"></script>
     <script>
@@ -1451,6 +1451,12 @@
                 };
                 return el('div', { class: 'fd-s' }, el('label', null, 'Background effect ' + (i + 1)), s);
             }
+            function check(label, key) {
+                var c = el('input', { type: 'checkbox' }); c.checked = !!D.f[key];
+                c.onchange = function () { D.f[key] = c.checked; paint(); };
+                return el('div', { class: 'fd-s' }, el('label', { class: 'sm-check' }, c, label));
+            }
+            function opts(dict) { return Object.keys(dict).map(function (k) { return [k, dict[k]]; }); }
             function cap(t) { return el('p', { class: 'fd-cap fd-wide', text: t }); }
 
             function render() {
@@ -1488,10 +1494,12 @@
 
                 ctl.appendChild(cap('Background'));
                 ctl.appendChild(pick('Fill', 'bgFill', [['solid', 'Solid (page background color)'], ['gradient', 'Gradient (2+ colors below)']]));
-                ctl.appendChild(colorList('Gradient colors', 'bgColors', 2, 4));
+                ctl.appendChild(pick('Gradient type', 'bgType', opts(SH.BG_TYPES)));
+                ctl.appendChild(pick('Gradient movement style', 'bgMove', opts(SH.BG_MOVES)));
+                ctl.appendChild(colorList('Gradient colors', 'bgColors', 2, 6));
                 ctl.appendChild(slider('Gradient angle (deg)', 'bgAngle', 5));
                 ctl.appendChild(slider('Gradient movement (seconds per loop, 0 = still)', 'bgFlow', 1));
-                ctl.appendChild(fxPick(0)); ctl.appendChild(fxPick(1)); ctl.appendChild(fxPick(2));
+                ctl.appendChild(fxPick(0)); ctl.appendChild(fxPick(1)); ctl.appendChild(fxPick(2)); ctl.appendChild(fxPick(3));
                 ctl.appendChild(slider('Effect strength', 'fxStrength', 5));
                 ctl.appendChild(slider('Effect speed (seconds, bigger = slower)', 'fxSpeed', 0.5));
 
@@ -1499,6 +1507,8 @@
                 ctl.appendChild(slider('Glow strength', 'glow', 5));
                 ctl.appendChild(pick('Card style', 'cardStyle', Object.keys(SH.CARD_STYLES).map(function (k) { return [k, SH.CARD_STYLES[k]]; })));
                 ctl.appendChild(slider('Corner roundness (px)', 'radius', 1));
+                ctl.appendChild(pick('Card border', 'borderFx', opts(SH.BORDER_FX)));
+                ctl.appendChild(pick('Primary buttons', 'btnStyle', opts(SH.BTN_STYLES)));
 
                 ctl.appendChild(cap('Fonts'));
                 var fontOpts = Object.keys(SH.FONTS).map(function (k) { return [k, SH.FONTS[k][0]]; });
@@ -1506,9 +1516,16 @@
                 ctl.appendChild(pick('Body font', 'bodyFont', fontOpts));
                 ctl.appendChild(pick('Heading weight', 'headWeight', [[400, 'Regular'], [500, 'Medium'], [600, 'Semi-bold'], [700, 'Bold'], [800, 'Extra bold'], [900, 'Black']], true));
                 ctl.appendChild(pick('Heading fill', 'headFill', [['solid', 'Solid (accent color)'], ['gradient', 'Gradient (colors below)']]));
-                ctl.appendChild(colorList('Heading gradient colors', 'headColors', 2, 4));
+                ctl.appendChild(colorList('Heading gradient colors', 'headColors', 2, 6));
                 ctl.appendChild(slider('Heading gradient flow (seconds, 0 = still)', 'headFlow', 0.5));
                 ctl.appendChild(pick('Heading effect', 'headEffect', Object.keys(SH.HEAD_FX).map(function (k) { return [k, SH.HEAD_FX[k]]; })));
+                ctl.appendChild(cap('Cool features'));
+                ctl.appendChild(check('Cursor glow (a soft light follows the mouse or finger)', 'cursorGlow'));
+                ctl.appendChild(check('Card tilt on hover (mouse only)', 'tilt'));
+                ctl.appendChild(check('Button shine (a light streak sweeps across buttons)', 'shine'));
+                ctl.appendChild(check('Time-of-day tint (dawn, dusk and night colors)', 'timeTint'));
+                ctl.appendChild(pick('Page intro', 'intro', opts(SH.INTROS)));
+                ctl.appendChild(el('p', { class: 'sm-note fd-wide', text: 'The preview above shows colors, gradients, effects, borders and buttons. Cursor glow, tilt, intro and the time tint only show on the real pages. Members on weak phones can switch on Lite mode (no effects or blur) on the Themes tab. Rotate works with linear and conic gradients; Slide works with linear, radial and mesh.' }));
                 ctl.appendChild(el('p', { class: 'sm-note fd-wide', text: 'A running season (Halloween, Christmas...) always wins over a member\u2019s theme while it is on. Fonts load from Google Fonts only when a theme uses them.' }));
                 wrap.appendChild(ctl);
 

@@ -477,10 +477,20 @@
         $('stMoreN').textContent = 'Showing ' + Math.min(S.limit, total) + ' of ' + total;
     }
 
+    // Themes tab: per-device switches (store themes on/off, lite mode for slow phones)
+    function themeBar() {
+        var TH = window.SpecThemes, on = TH.isEnabled(), lite = TH.isLite();
+        return el('div', { class: 'st-theme-bar' },
+            el('span', { class: 'st-theme-bar-t', text: 'Theme options for this device' }),
+            el('button', { type: 'button', class: 'st-btn', text: 'Store themes: ' + (on ? 'ON' : 'OFF'), title: 'Turn every equipped theme off or on, on this device only', onclick: function () { TH.setEnabled(!TH.isEnabled()); paintGrid(); } }),
+            el('button', { type: 'button', class: 'st-btn', text: 'Lite mode: ' + (lite ? 'ON' : 'OFF'), title: 'Lite mode turns off effects, blur and motion. Good for slow phones.', onclick: function () { TH.setLite(!TH.isLite()); paintGrid(); } }));
+    }
+
     function paintGrid() {
         var grid = $('stGrid');
         grid.textContent = '';
         var list = gridList();
+        if (S.cat === 'theme' && window.SpecThemes) grid.appendChild(themeBar());
         $('stItemsSub').textContent = S.items.length ? S.items.length + ' item' + (S.items.length === 1 ? '' : 's') + ' in the store' : '';
         if (!list.length) {
             grid.appendChild(el('div', { class: 'st-empty', text: S.items.length ? 'Nothing matches that search. Try another word or category.' : 'The store is empty right now. New items are added often, so check back soon.' }));

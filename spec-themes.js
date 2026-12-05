@@ -1,6 +1,6 @@
 /* ==========================================================================
    SPECSOFT\u00ae spec-themes.js  -  store themes for the WHOLE site
-   Add  <script src="spec-themes.js?v=2"></script>  inside <head> of every page (after seasons.js is fine).
+   Add  <script src="spec-themes.js?v=1"></script>  inside <head> of every page (after seasons.js is fine).
    Needs supabase-js + supabase-config.js on the page to know which theme you wear (cached, so the next page paints instantly).
    Needs supabase-store-themes.sql.
 
@@ -27,6 +27,10 @@
      miniPreview(node, theme) paint a small live mock page inside any element (used by the editor)
      swatch(theme)           a tiny still picture of a theme (store cards)
      setEnabled(bool), isEnabled()   "use store themes" on / off for this device
+     setLite(bool), isLite()         lite mode for this device: still background, no effects / blur / motion (auto on for weak devices)
+
+   v3 theme fields (all optional): bgType linear|radial|conic|mesh, bgMove slide|rotate|breathe|hue, up to 6 gradient colors, up to 4 bgfx,
+     borderFx none|gradient|animated, btnStyle solid|gradient, shine, cursorGlow, tilt, timeTint, intro none|fade|blur
    ========================================================================== */
 (function () {
     'use strict';
@@ -92,9 +96,16 @@
     }
     var BGFX = {
         stars: 'Twinkling stars', grid: 'Drifting grid', dots: 'Dot grid', scanlines: 'Scan lines', vignette: 'Dark vignette',
-        aurora: 'Aurora blobs', noise: 'Film grain', pulse: 'Breathing glow', sweep: 'Light sweep', bokeh: 'Floating bokeh', orbs: 'Liquid orbs (big soft colors)'
+        aurora: 'Aurora blobs', noise: 'Film grain', pulse: 'Breathing glow', sweep: 'Light sweep', bokeh: 'Floating bokeh', orbs: 'Liquid orbs (big soft colors)',
+        rain: 'Rain', snow: 'Snowfall', fireflies: 'Fireflies', petals: 'Falling petals', matrix: 'Matrix code rain', meteors: 'Shooting stars',
+        lightning: 'Lightning flashes', ripple: 'Water ripples', confetti: 'Confetti', shapes: 'Floating shapes'
     };
-    var CARD_STYLES = { solid: 'Solid', glass: 'Glass (blurred)', liquid: 'Liquid glass (smooth, glossy)', outline: 'Outline only', neon: 'Neon edge' };
+    var BG_TYPES = { linear: 'Linear', radial: 'Radial', conic: 'Conic (color wheel)', mesh: 'Mesh (soft blended color spots)' };
+    var BG_MOVES = { slide: 'Slide (drifts around)', rotate: 'Rotate (linear and conic)', breathe: 'Breathe (slow zoom)', hue: 'Hue cycle (colors shift)' };
+    var BORDER_FX = { none: 'Normal border', gradient: 'Gradient border', animated: 'Animated gradient border' };
+    var BTN_STYLES = { solid: 'Solid accent', gradient: 'Gradient (accent to second accent)' };
+    var INTROS = { none: 'None', fade: 'Fade in', blur: 'Blur in' };
+    var CARD_STYLES = { solid: 'Solid', glass: 'Glass (blurred)', liquid: 'Liquid glass (smooth, glossy)', tint: 'Gradient tint', outline: 'Outline only', neon: 'Neon edge' };
     var HEAD_FX = { none: 'None', glow: 'Glow', neon: 'Neon', shimmer: 'Shimmer', rainbow: 'Rainbow cycle', pulse: 'Pulse' };
     var LIMITS = {
         bgAngle: [0, 360, 135], bgFlow: [0, 60, 0], fxStrength: [0, 100, 50], fxSpeed: [0.5, 30, 8],
@@ -125,10 +136,10 @@
         if (!name) return null;
         var bg = col(f.bg, null), card = col(f.card, null), text = col(f.text, null), accent = col(f.accent, null);
         if (!bg || !card || !text || !accent) return null;
-        var bgColors = cols(f.bgColors, 2, 4);
-        var headColors = cols(f.headColors, 2, 4);
+        var bgColors = cols(f.bgColors, 2, 6);
+        var headColors = cols(f.headColors, 2, 6);
         var fx = [];
-        (Array.isArray(f.bgfx) ? f.bgfx : []).forEach(function (k) { if (BGFX[k] && fx.indexOf(k) < 0 && fx.length < 3) fx.push(k); });
+        (Array.isArray(f.bgfx) ? f.bgfx : []).forEach(function (k) { if (BGFX[k] && fx.indexOf(k) < 0 && fx.length < 4) fx.push(k); });
         return {
             v: 1, name: name,
             mode: f.mode === 'light' ? 'light' : 'dark',
@@ -136,6 +147,7 @@
             muted: col(f.muted, null), border: col(f.border, null),
             accent: accent, accent2: col(f.accent2, null),
             bgFill: f.bgFill === 'gradient' && bgColors ? 'gradient' : 'solid',
+            bgType: BG_TYPES[f.bgType] ? f.bgType : 'linear', bgMove: BG_MOVES[f.bgMove] ? f.bgMove : 'slide',
             bgColors: bgColors || [bg, card],
             bgAngle: num(f.bgAngle, 'bgAngle'), bgFlow: num(f.bgFlow, 'bgFlow'),
             bgfx: fx, fxStrength: num(f.fxStrength, 'fxStrength'), fxSpeed: num(f.fxSpeed, 'fxSpeed'),
@@ -148,7 +160,11 @@
             headFill: f.headFill === 'gradient' && headColors ? 'gradient' : 'solid',
             headColors: headColors || [accent, f.accent2 && COLOR_RE.test(f.accent2) ? f.accent2.toLowerCase() : accent],
             headFlow: num(f.headFlow, 'headFlow'),
-            headEffect: HEAD_FX[f.headEffect] ? f.headEffect : 'none'
+            headEffect: HEAD_FX[f.headEffect] ? f.headEffect : 'none',
+            borderFx: BORDER_FX[f.borderFx] ? f.borderFx : 'none',
+            btnStyle: BTN_STYLES[f.btnStyle] ? f.btnStyle : 'solid',
+            cursorGlow: f.cursorGlow === true, tilt: f.tilt === true, shine: f.shine === true, timeTint: f.timeTint === true,
+            intro: INTROS[f.intro] ? f.intro : 'none'
         };
     }
 
@@ -179,10 +195,19 @@
         Object.keys(v).forEach(function (k) { s += k + ':' + v[k] + ';'; });
         return s;
     }
-    function bgGradient(f) {
-        var stops = f.bgColors.slice();
-        if (f.bgFlow > 0) stops.push(f.bgColors[0]);
-        return 'linear-gradient(' + f.bgAngle + 'deg,' + stops.join(',') + ')';
+    var MESH = ['10% 15%', '88% 10%', '72% 88%', '12% 82%', '50% 48%', '96% 56%'];
+    function bgGradient(f, still) {
+        var c = f.bgColors, move = (f.bgFlow > 0 && !still) ? f.bgMove : 'none', stops = c.slice();
+        if (move === 'slide' || move === 'rotate' || f.bgType === 'conic') stops.push(c[0]);       // wrap around: no seam
+        if (f.bgType === 'radial') return 'radial-gradient(circle at 30% 25%,' + stops.join(',') + ')';
+        if (f.bgType === 'conic') return 'conic-gradient(from ' + (move === 'rotate' ? 'var(--spth-ang)' : f.bgAngle + 'deg') + ' at 50% 50%,' + stops.join(',') + ')';
+        if (f.bgType === 'mesh') return c.map(function (x, i) { return 'radial-gradient(at ' + MESH[i] + ',' + alpha(x, 78) + ' 0,transparent 58%)'; }).join(',') + ',' + f.bg;
+        return 'linear-gradient(' + (move === 'rotate' ? 'calc(var(--spth-ang) + ' + f.bgAngle + 'deg)' : f.bgAngle + 'deg') + ',' + stops.join(',') + ')';
+    }
+    function bgSize(f) {
+        if (f.bgFlow <= 0 || f.bgType === 'conic') return '100% 100%';
+        if (f.bgType === 'mesh') return f.bgMove === 'slide' ? '170% 170%' : '100% 100%';
+        return f.bgMove === 'slide' ? '300% 300%' : '100% 100%';
     }
     function headGradient(f) {
         var stops = f.headColors.slice();
@@ -222,9 +247,23 @@
                 'transition:box-shadow .4s ease,transform .4s ease,background .4s ease}');
             out.push(C + ':hover{box-shadow:inset 0 1px 0 rgba(255,255,255,' + (dk ? '.7' : '1') + '),inset 0 0 30px rgba(255,255,255,' + (dk ? '.09' : '.35') + '),0 18px 52px ' + (dk ? 'rgba(0,0,0,.42)' : 'rgba(50,70,130,.26)') + ',0 0 ' + round2(12 + g * .3) + 'px ' + alpha(f.accent, 24) + '}');
         }
+        if (f.cardStyle === 'tint') out.push(C + '{background:linear-gradient(135deg,' + alpha(f.accent, 17) + ',' + alpha(f.accent2 || f.accent, 12) + '),var(--bg-card)!important;border-color:' + alpha(f.accent, 32) + '}');
         if (f.cardStyle === 'outline') out.push(C + '{background:transparent!important;border-color:' + alpha(f.accent, 45) + '}');
         if (f.cardStyle === 'neon') out.push(C + '{border-color:var(--accent)!important;box-shadow:0 0 ' + round2(2 + g * .14) + 'px ' + alpha(f.accent, 70) + ',inset 0 0 ' + round2(2 + g * .1) + 'px ' + alpha(f.accent, 30) + '}');
         if (g > 0 && f.cardStyle !== 'neon' && f.cardStyle !== 'liquid') out.push(C + '{box-shadow:0 0 ' + round2(g * .28) + 'px ' + alpha(f.accent, round2(10 + g * .3)) + '}');
+        if (f.borderFx !== 'none') {
+            var bg2 = f.accent2 || f.accent;
+            var bgrad = 'linear-gradient(135deg,' + f.accent + ',' + bg2 + ',' + f.accent + ')';
+            out.push(C + '{border:1.5px solid transparent!important;background:linear-gradient(' + mix(f.card, 92, 'transparent') + ',' + mix(f.card, 92, 'transparent') + ') padding-box,' + bgrad + ' border-box!important' +
+                (f.borderFx === 'animated' ? ';background-size:100% 100%,300% 300%!important;animation:spthBorder 6s ease-in-out infinite' : '') + '}');
+        }
+        var B = P + ' :is([class*="btn--primary"],[class*="btn-primary"])';
+        var SHINE = 'linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%)';
+        if (f.btnStyle === 'gradient') {
+            out.push(B + '{background:' + (f.shine ? SHINE + ' -120% 0/250% 100% no-repeat,' : '') + 'linear-gradient(135deg,' + f.accent + ',' + (f.accent2 || f.accent) + ')!important;color:#fff!important;border-color:transparent!important;text-shadow:0 1px 2px rgba(0,0,0,.35)' + (f.shine ? ';animation:spthBtnShine2 3.6s ease-in-out infinite' : '') + '}');
+        } else if (f.shine) {
+            out.push(B + '{background-image:' + SHINE + '!important;background-size:250% 100%!important;background-repeat:no-repeat!important;background-position:120% 0;animation:spthBtnShine 3.6s ease-in-out infinite}');
+        }
         if (g > 0) out.push(P + ' :is([class*="btn--primary"],[class*="btn-primary"],.apex-pill){box-shadow:0 0 ' + round2(4 + g * .22) + 'px ' + alpha(f.accent, round2(25 + g * .45)) + '}');
         if (g > 0) out.push(P + ' a:hover{text-shadow:0 0 ' + round2(g * .12) + 'px var(--accent)}');
         return out;
@@ -245,6 +284,22 @@
             '@keyframes spthSweep{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}',
             '@keyframes spthRise{to{background-position:0 -400px}}',
             '@keyframes spthRoll{to{background-position:0 6px}}',
+            '@keyframes spthIntro{from{opacity:0}}',
+            '@keyframes spthIntroB{from{opacity:0;filter:blur(14px)}}',
+            '@keyframes spthSpin{to{--spth-ang:360deg}}',
+            '@keyframes spthBreatheG{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}',
+            '@keyframes spthBorder{0%,100%{background-position:0 0,0% 50%}50%{background-position:0 0,100% 50%}}',
+            '@keyframes spthBtnShine{0%{background-position:120% 0}55%,100%{background-position:-20% 0}}',
+            '@keyframes spthBtnShine2{0%{background-position:120% 0,0 0}55%,100%{background-position:-20% 0,0 0}}',
+            '@keyframes spthRain{to{background-position:-12px 120px,-8px 70px}}',
+            '@keyframes spthSnow{to{background-position:20px 200px,-30px 230px,40px 260px,-20px 190px,30px 220px}}',
+            '@keyframes spthPetals{to{background-position:90px 240px,-70px 280px,60px 320px,-50px 200px}}',
+            '@keyframes spthConfetti{to{background-position:30px 220px,-40px 250px,50px 280px,-30px 200px,40px 240px}}',
+            '@keyframes spthWander{0%{transform:translate(-1.5%,1%)}50%{transform:translate(1.2%,-1.6%)}100%{transform:translate(-.6%,-1%)}}',
+            '@keyframes spthMeteor{0%{opacity:0;transform:translate(0,0) rotate(40deg)}6%{opacity:1}22%{opacity:0;transform:translate(-75vh,75vh) rotate(40deg)}100%{opacity:0;transform:translate(-75vh,75vh) rotate(40deg)}}',
+            '@keyframes spthBolt{0%,90%,100%{opacity:0}91%{opacity:.95}92%{opacity:.1}93%{opacity:.85}97%{opacity:0}}',
+            '@keyframes spthRipple{0%{transform:scale(.15);opacity:.75}100%{transform:scale(2.4);opacity:0}}',
+            '@keyframes spthFloatUp{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:1}100%{transform:translateY(-125vh) rotate(240deg);opacity:0}}',
             '@keyframes spthOrbs{0%{background-position:10% 20%,90% 10%,40% 90%,80% 80%}50%{background-position:60% 70%,20% 60%,90% 30%,10% 20%}100%{background-position:90% 30%,50% 100%,10% 20%,50% 50%}}'
         ].join('\n');
     }
@@ -255,10 +310,14 @@
     var NOISE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.55'/></svg>\")";
     function layerCss() {
         return [
+            '@property --spth-ang{syntax:"<angle>";inherits:false;initial-value:0deg}',
             '.spth-bgwrap{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}',
             '.spth-bgwrap *{position:absolute;inset:0;pointer-events:none}',
             '.spth-g{background-size:300% 300%}',
-            '.spth-flow .spth-g{animation:spthFlow var(--spth-flow) ease-in-out infinite}',
+            '.spth-mv-slide .spth-g{animation:spthFlow var(--spth-flow) ease-in-out infinite}',
+            '.spth-mv-rotate .spth-g{animation:spthSpin var(--spth-flow) linear infinite}',
+            '.spth-mv-breathe .spth-g{animation:spthBreatheG var(--spth-flow) ease-in-out infinite}',
+            '.spth-mv-hue .spth-g{animation:spthHue var(--spth-flow) linear infinite}',
             '.spth-l{opacity:var(--spth-fs)}',
             '.spth-l-stars{background-image:' + STAR_DOTS + ';background-size:200px 200px;animation:spthTwinkle var(--spth-sp) ease-in-out infinite}',
             '.spth-l-grid{background-image:linear-gradient(var(--grid-line-bright) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line-bright) 1px,transparent 1px);background-size:44px 44px;animation:spthDrift calc(var(--spth-sp) * 2) linear infinite;-webkit-mask-image:radial-gradient(ellipse at center,#000 20%,transparent 80%);mask-image:radial-gradient(ellipse at center,#000 20%,transparent 80%)}',
@@ -271,19 +330,86 @@
             '.spth-l-pulse{background:radial-gradient(60% 50% at 50% 100%,var(--accent),transparent 70%);animation:spthBreath var(--spth-sp) ease-in-out infinite;opacity:calc(var(--spth-fs) * .55)}',
             '.spth-l-sweep{background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--spth-accent2) 35%,transparent) 50%,transparent 65%);animation:spthSweep calc(var(--spth-sp) * 1.4) ease-in-out infinite;opacity:calc(var(--spth-fs) * .7)}',
             '.spth-l-bokeh{background-image:radial-gradient(circle,var(--accent) 0,transparent 70%),radial-gradient(circle,var(--spth-accent2) 0,transparent 70%),radial-gradient(circle,var(--accent) 0,transparent 70%),radial-gradient(circle,var(--spth-accent2) 0,transparent 70%),radial-gradient(circle,var(--accent) 0,transparent 70%);background-size:90px 90px,60px 60px,130px 130px,50px 50px,75px 75px;background-position:10% 110%,35% 60%,60% 100%,80% 40%,95% 90%;background-repeat:no-repeat;opacity:calc(var(--spth-fs) * .35);filter:blur(2px);animation:spthRise calc(var(--spth-sp) * 3) linear infinite alternate}',
+            '.spth-l-rain{background-image:linear-gradient(104deg,transparent 46%,rgba(190,215,255,.55) 50%,transparent 54%),linear-gradient(104deg,transparent 47%,rgba(190,215,255,.35) 50%,transparent 53%);background-size:36px 120px,22px 70px;animation:spthRain calc(var(--spth-sp) * .1) linear infinite;opacity:calc(var(--spth-fs) * .8)}',
+            '.spth-l-snow{background-image:radial-gradient(3px 3px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 90px 120px,#fff,transparent),radial-gradient(4px 4px at 150px 60px,#fff,transparent),radial-gradient(2px 2px at 60px 180px,#fff,transparent),radial-gradient(3px 3px at 180px 150px,#fff,transparent);background-size:200px 200px,230px 230px,260px 260px,190px 190px,220px 220px;animation:spthSnow calc(var(--spth-sp) * 1.4) linear infinite}',
+            '.spth-l-petals{background-image:radial-gradient(ellipse 7px 4px at 30px 40px,#ffc2dc 60%,transparent 66%),radial-gradient(ellipse 6px 3.5px at 120px 110px,#ffd6e8 60%,transparent 66%),radial-gradient(ellipse 8px 4.5px at 70px 170px,#ffb3d1 60%,transparent 66%),radial-gradient(ellipse 5px 3px at 180px 60px,#fff0f6 60%,transparent 66%);background-size:240px 240px,280px 280px,320px 320px,200px 200px;animation:spthPetals calc(var(--spth-sp) * 2) linear infinite;opacity:calc(var(--spth-fs) * .9)}',
+            '.spth-l-confetti{background-image:radial-gradient(ellipse 3px 6px at 30px 40px,var(--accent) 80%,transparent),radial-gradient(ellipse 3px 6px at 110px 90px,var(--spth-accent2) 80%,transparent),radial-gradient(ellipse 4px 7px at 170px 30px,#ffd166 80%,transparent),radial-gradient(ellipse 3px 5px at 60px 150px,#fff 80%,transparent),radial-gradient(ellipse 4px 6px at 190px 140px,color-mix(in srgb,var(--accent) 50%,var(--spth-accent2)) 80%,transparent);background-size:200px 200px,230px 230px,250px 250px,180px 180px,220px 220px;animation:spthConfetti calc(var(--spth-sp) * .8) linear infinite}',
+            '.spth-l-fireflies,.spth-l-fireflies::after{background-image:radial-gradient(7px 7px at 12% 28%,#fff 0,var(--spth-accent2) 2px,transparent 7px),radial-gradient(6px 6px at 34% 70%,#fff 0,var(--spth-accent2) 2px,transparent 6px),radial-gradient(8px 8px at 58% 22%,#fff 0,var(--spth-accent2) 2px,transparent 8px),radial-gradient(6px 6px at 76% 62%,#fff 0,var(--spth-accent2) 2px,transparent 6px),radial-gradient(7px 7px at 90% 18%,#fff 0,var(--spth-accent2) 2px,transparent 7px);animation:spthWander calc(var(--spth-sp) * 1.2) ease-in-out infinite alternate,spthTwinkle calc(var(--spth-sp) * .45) ease-in-out infinite}',
+            '.spth-l-fireflies::after{content:"";position:absolute;inset:0;background-image:radial-gradient(6px 6px at 22% 52%,#fff 0,var(--spth-accent2) 2px,transparent 6px),radial-gradient(7px 7px at 48% 40%,#fff 0,var(--spth-accent2) 2px,transparent 7px),radial-gradient(6px 6px at 68% 84%,#fff 0,var(--spth-accent2) 2px,transparent 6px),radial-gradient(7px 7px at 84% 46%,#fff 0,var(--spth-accent2) 2px,transparent 7px);animation-direction:alternate-reverse,normal;animation-delay:-2s,-.7s}',
+            '.spth-l-matrix{width:100%;height:100%;opacity:calc(var(--spth-fs) * .8)}',
+            '.spth-l-meteors i{inset:auto;top:-12%;left:var(--x);width:2px;height:95px;background:linear-gradient(to bottom,transparent,#fff);box-shadow:0 0 8px var(--spth-accent2);opacity:0;animation:spthMeteor var(--t) linear var(--d) infinite}',
+            '.spth-l-lightning{background:radial-gradient(ellipse at 50% 0%,rgba(225,238,255,.95),rgba(150,180,255,.35) 40%,transparent 72%);opacity:0;animation:spthBolt calc(var(--spth-sp) * 1.1) linear infinite}',
+            '.spth-l-ripple i{inset:auto;left:27.5%;top:50%;width:45%;aspect-ratio:1;margin-top:-22.5%;border-radius:50%;border:2px solid var(--spth-accent2);opacity:0;animation:spthRipple calc(var(--spth-sp) * .5) ease-out calc(var(--n) * var(--spth-sp) * .17) infinite}',
+            '.spth-l-shapes i{inset:auto;left:var(--x);bottom:-14%;width:var(--s);height:var(--s);border-radius:var(--r);border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);opacity:0;animation:spthFloatUp var(--t) linear var(--d) infinite}',
+            '.spth-tint{mix-blend-mode:soft-light;transition:opacity 1s ease,background 1s ease}',
+            '.spth-cursor{opacity:0;transition:opacity .35s ease;background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%)}',
+            '.spth-cursor.on{opacity:1}',
             '@media (prefers-reduced-motion:reduce){.spth-bgwrap *,[data-sth] :is(h1,h2,h3){animation:none!important}}'
         ].join('\n');
     }
-    function buildLayers(f) {
-        var wrap = document.createElement('div');
-        wrap.className = 'spth-bgwrap' + (f.bgFlow > 0 ? ' spth-flow' : '');
+    var MCH = '\u30a2\u30a4\u30a6\u30a8\u30aa\u30ab\u30ad\u30af\u30b1\u30b3\u30b5\u30b7\u30b9\u30bb\u30bd\u30bf\u30c1\u30c4\u30c6\u30c8\u30ca\u30cb\u30cc\u30cd\u30ce0123456789ABCDEFXZ'.split('');
+    function reduced() { try { return matchMedia('(prefers-reduced-motion:reduce)').matches; } catch (e) { return false; } }
+    function startMatrix(cv) {
+        if (reduced() || !cv.getContext) return;
+        var ctx = cv.getContext('2d'), fs = 16, drops = [], w = 0, h = 0, last = 0, color = '#39ff7a';
+        function size() {
+            w = cv.width = Math.max(1, cv.clientWidth); h = cv.height = Math.max(1, cv.clientHeight);
+            drops = []; for (var i = 0, n = Math.ceil(w / fs); i < n; i++) drops.push(Math.random() * -40);
+            try { color = getComputedStyle(cv).getPropertyValue('--accent').trim() || color; } catch (e) { /* keep default */ }
+        }
+        size();
+        function loop(t) {
+            if (!cv.isConnected) return;                       // the theme was removed: the loop ends by itself
+            requestAnimationFrame(loop);
+            if (document.hidden || t - last < 55) return;
+            last = t;
+            if (cv.clientWidth !== w || cv.clientHeight !== h) size();
+            ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,.13)'; ctx.fillRect(0, 0, w, h);
+            ctx.globalCompositeOperation = 'source-over'; ctx.font = fs + 'px monospace';
+            for (var i = 0; i < drops.length; i++) {
+                var y = drops[i] * fs;
+                ctx.fillStyle = color; ctx.fillText(MCH[(Math.random() * MCH.length) | 0], i * fs, y - fs);
+                ctx.fillStyle = '#ffffff'; ctx.fillText(MCH[(Math.random() * MCH.length) | 0], i * fs, y);
+                if (y > h && Math.random() > 0.975) drops[i] = 0;
+                drops[i] += 1;
+            }
+        }
+        requestAnimationFrame(loop);
+    }
+    function mk(tag, cls) { var d = document.createElement(tag); if (cls) d.className = cls; return d; }
+    function tintFor(h) {
+        if (h >= 5 && h < 8) return ['rgb(255,170,120)', 0.22];
+        if (h >= 8 && h < 17) return ['rgb(255,255,255)', 0];
+        if (h >= 17 && h < 20) return ['rgb(255,110,60)', 0.26];
+        return ['rgb(30,50,150)', 0.32];
+    }
+    function buildLayers(f, lite) {
+        var wrap = mk('div', 'spth-bgwrap' + (f.bgFill === 'gradient' && f.bgFlow > 0 && !lite ? ' spth-mv-' + f.bgMove : ''));
         wrap.setAttribute('aria-hidden', 'true');
-        var g = document.createElement('div');
-        g.className = 'spth-g';
-        g.style.background = f.bgFill === 'gradient' ? bgGradient(f) : f.bg;
-        if (f.bgFill === 'gradient') g.style.backgroundSize = '300% 300%';
+        var g = mk('div', 'spth-g');
+        g.style.background = f.bgFill === 'gradient' ? bgGradient(f, lite) : f.bg;
+        if (f.bgFill === 'gradient') g.style.backgroundSize = lite ? '100% 100%' : bgSize(f);
         wrap.appendChild(g);
-        f.bgfx.forEach(function (k) { var d = document.createElement('div'); d.className = 'spth-l spth-l-' + k; wrap.appendChild(d); });
+        if (lite) return wrap;                                     // lite mode: just the still background, no effects
+        f.bgfx.forEach(function (k) {
+            var d = mk(k === 'matrix' ? 'canvas' : 'div', 'spth-l spth-l-' + k), i, n;
+            if (k === 'meteors') for (i = 0; i < 6; i++) { n = mk('i'); n.style.cssText = '--x:' + (28 + i * 15) + '%;--d:' + (i * 1.9).toFixed(1) + 's;--t:' + (6 + (i % 3)) + 's'; d.appendChild(n); }
+            if (k === 'ripple') for (i = 0; i < 3; i++) { n = mk('i'); n.style.setProperty('--n', String(i)); d.appendChild(n); }
+            if (k === 'shapes') for (i = 0; i < 8; i++) {
+                n = mk('i');
+                n.style.cssText = '--x:' + [6, 18, 30, 44, 58, 70, 82, 92][i] + '%;--s:' + (26 + (i * 13) % 46) + 'px;--t:' + (15 + (i * 3) % 9) + 's;--d:-' + (i * 2.4).toFixed(1) + 's;--r:' + ['50%', '10px', '0', '50%', '8px', '50%', '0', '12px'][i];
+                d.appendChild(n);
+            }
+            wrap.appendChild(d);
+            if (k === 'matrix') requestAnimationFrame(function () { if (d.isConnected) startMatrix(d); });
+        });
+        if (f.timeTint) {
+            var tn = mk('div', 'spth-tint');
+            var upd = function () { var x = tintFor(new Date().getHours()); tn.style.background = x[0]; tn.style.opacity = String(x[1]); };
+            upd(); wrap.appendChild(tn);
+            var iv = setInterval(function () { if (!wrap.isConnected) { clearInterval(iv); return; } upd(); }, 600000);
+        }
+        if (f.cursorGlow) wrap.appendChild(mk('div', 'spth-cursor'));
         return wrap;
     }
 
@@ -295,7 +421,7 @@
         if (!s) { s = document.createElement('style'); s.id = 'spth-style'; (document.head || root).appendChild(s); }
         return s;
     }
-    function pageCss(f) {
+    function pageCss(f, lite) {
         var S = 'html[data-sth]:not([data-season])';
         var P = S + ' body';
         var sel = S + ' body,' + S + ' body.light-mode';
@@ -304,6 +430,8 @@
             S + ' ::selection{background:' + alpha(f.accent, 45) + ';color:inherit}'];
         out.push('html[data-season] #spth-bg{display:none}');
         rules(f, P, S + ' :is(h1,h2,h3)').forEach(function (r) { out.push(r); });
+        if (f.intro !== 'none' && !lite) out.push(P + '{animation:' + (f.intro === 'blur' ? 'spthIntroB' : 'spthIntro') + ' .8s ease backwards}');
+        if (lite) out.push('html[data-sth-lite] *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}\nhtml[data-sth-lite] :is(h1,h2,h3,[class*="btn"],[class*="-card"],[class*="-panel"]){animation:none!important}');
         return out.join('\n') + '\n' + layerCss() + '\n' + keyframes();
     }
     function whenBody(fn) {
@@ -319,24 +447,80 @@
             document.body.classList.toggle('light-mode', t === 'light');
         });
     }
+    /* per-device lite mode: no effects, no blur, no motion (slow phones). Default: on for devices with <= 2 GB RAM or <= 2 cores */
+    var KEY_LITE = 'specsoft.theme.lite';
+    function isLite() {
+        try { var v = localStorage.getItem(KEY_LITE); if (v === '1') return true; if (v === '0') return false; } catch (e) { /* ignore */ }
+        var m = navigator.deviceMemory, c = navigator.hardwareConcurrency;
+        return !!((m && m <= 2) || (c && c <= 2));
+    }
+    function setLite(on) {
+        try { localStorage.setItem(KEY_LITE, on ? '1' : '0'); } catch (e) { /* ignore */ }
+        if (current) apply(current);
+    }
+
+    /* pointer features: cursor glow and card tilt (one listener for the whole page) */
+    var CARD_TOKEN = /(^|-)(card|panel)(--[\w-]+)?$/;
+    function cardOf(n) {
+        for (var i = 0; n && n !== document.body && i < 7; i++, n = n.parentNode) {
+            if (n.nodeType === 1 && n.classList) for (var j = 0; j < n.classList.length; j++) if (CARD_TOKEN.test(n.classList[j])) return n;
+        }
+        return null;
+    }
+    var tilted = null, moveQ = null, mx = 0, my = 0, hooked = false;
+    function untilt() { if (tilted) { tilted.style.transform = ''; tilted = null; } }
+    function paintCursor() {
+        moveQ = null;
+        var d = document.querySelector('#spth-bg .spth-cursor'); if (!d) return;
+        d.style.setProperty('--mx', mx + 'px'); d.style.setProperty('--my', my + 'px'); d.classList.add('on');
+    }
+    function onMove(e) {
+        var f = current;
+        if (!f || (!f.cursorGlow && !f.tilt) || isLite() || reduced() || root.hasAttribute('data-season')) { untilt(); return; }
+        if (f.cursorGlow) { mx = e.clientX; my = e.clientY; if (!moveQ) moveQ = requestAnimationFrame(paintCursor); }
+        if (f.tilt && e.pointerType === 'mouse') {
+            var c = cardOf(e.target);
+            if (c !== tilted) {
+                untilt();
+                if (c) {
+                    var r0 = c.getBoundingClientRect();
+                    if (r0.width > 720 || r0.height > 640 || c.closest('dialog')) return;     // big panels do not tilt
+                    tilted = c; c.style.transition = 'transform .12s ease-out';
+                }
+            }
+            if (tilted) {
+                var r = tilted.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+                tilted.style.transform = 'perspective(900px) rotateX(' + (-py * 8).toFixed(2) + 'deg) rotateY(' + (px * 8).toFixed(2) + 'deg)';
+            }
+        }
+    }
+    function hook() {
+        if (hooked) return; hooked = true;
+        document.addEventListener('pointermove', onMove, { passive: true });
+        root.addEventListener('mouseleave', function () { untilt(); var d = document.querySelector('#spth-bg .spth-cursor'); if (d) d.classList.remove('on'); });
+    }
+
     function apply(theme) {
         var f = clean(theme);
         if (!f) {
-            current = null; root.removeAttribute('data-sth');
+            current = null; root.removeAttribute('data-sth'); root.removeAttribute('data-sth-lite'); untilt();
             var s0 = document.getElementById('spth-style'); if (s0 && s0.parentNode) s0.parentNode.removeChild(s0);
             removeLayers(); if (savedLight !== null) { restoreMode(); savedLight = null; }
             return null;
         }
         current = f;
+        var lite = isLite();
         ensureFont(f.headFont); ensureFont(f.bodyFont);
-        styleEl().textContent = pageCss(f);
+        styleEl().textContent = pageCss(f, lite);
         root.setAttribute('data-sth', '1');
+        if (lite) root.setAttribute('data-sth-lite', '1'); else root.removeAttribute('data-sth-lite');
+        if (!lite && (f.cursorGlow || f.tilt)) hook();
         whenBody(function () {
             if (current !== f) return;
             savedLight = savedLight === null ? document.body.classList.contains('light-mode') : savedLight;
             if (!root.hasAttribute('data-season')) document.body.classList.toggle('light-mode', f.mode === 'light');
             removeLayers();
-            var w = buildLayers(f); w.id = 'spth-bg';
+            var w = buildLayers(f, lite); w.id = 'spth-bg';
             document.body.insertBefore(w, document.body.firstChild);
         });
         return f;
@@ -497,10 +681,10 @@
         }
         ensureFont(f.headFont);
         var st = n.style;
-        var swBase = f.bgFill === 'gradient' ? 'linear-gradient(' + f.bgAngle + 'deg,' + f.bgColors.join(',') + ')' : f.bg;
+        var swBase = f.bgFill === 'gradient' ? bgGradient(f, true) : f.bg;
         if (f.bgfx.indexOf('orbs') >= 0) swBase = 'radial-gradient(circle at 18% 28%,' + alpha(f.accent, 80) + ',transparent 46%),radial-gradient(circle at 84% 72%,' + alpha(f.accent2 || f.accent, 80) + ',transparent 48%),' + swBase;
         st.setProperty('--sw-bg', swBase);
-        st.setProperty('--sw-text', f.text); st.setProperty('--sw-acc', f.accent); st.setProperty('--sw-card', f.cardStyle === 'liquid' ? 'rgba(255,255,255,' + (f.mode === 'light' ? '.55' : '.2') + ')' : f.card);
+        st.setProperty('--sw-text', f.text); st.setProperty('--sw-acc', f.accent); st.setProperty('--sw-card', (f.cardStyle === 'liquid' || f.cardStyle === 'glass') ? 'rgba(255,255,255,' + (f.mode === 'light' ? '.55' : '.2') + ')' : f.card);
         st.setProperty('--sw-edge', alpha(f.accent, 45)); st.setProperty('--sw-font', stack(f.headFont));
         st.setProperty('--sw-head', f.headFill === 'gradient' ? 'linear-gradient(90deg,' + f.headColors.join(',') + ')' : 'linear-gradient(' + f.accent + ',' + f.accent + ')');
         var bar = document.createElement('i'); bar.className = 'spth-sw-bar';
@@ -537,15 +721,30 @@
         T('frost', 'Frosted Glass', { mode: 'light', bg: '#eaf0ff', card: '#ffffff', text: '#10182e', muted: '#5b6786', border: '#cfd9f5', accent: '#4f7cff', accent2: '#c05cff',
             bgFill: 'gradient', bgColors: ['#dfe9ff', '#f3e6ff', '#e0f7ff'], bgAngle: 140, bgFlow: 30, bgfx: ['orbs'], fxStrength: 70, fxSpeed: 10,
             glow: 15, cardStyle: 'liquid', radius: 22, headFont: 'outfit', bodyFont: 'inter', headWeight: 600, headFill: 'gradient', headColors: ['#1c2b6b', '#4f7cff', '#c05cff'], headFlow: 6, headEffect: 'none' }),
+        T('matrix', 'Matrix Core', { mode: 'dark', bg: '#010a03', card: '#04150a', text: '#c8ffd8', muted: '#5fae78', border: '#0f3a1c', accent: '#00ff66', accent2: '#b6ff3d',
+            bgFill: 'solid', bgfx: ['matrix', 'scanlines', 'vignette'], fxStrength: 70, fxSpeed: 8, glow: 55, cardStyle: 'neon', radius: 4,
+            headFont: 'vt323', bodyFont: 'mono', headWeight: 700, headFill: 'solid', headEffect: 'neon', btnStyle: 'solid', shine: true, intro: 'fade' }),
+        T('cyberrain', 'Cyber Rain', { mode: 'dark', bg: '#05060d', card: '#0c0f1d', text: '#e9ecff', muted: '#8b94c4', border: '#232a55', accent: '#00e5ff', accent2: '#ff2bd6',
+            bgFill: 'gradient', bgType: 'linear', bgMove: 'slide', bgColors: ['#05060d', '#0b0f2a', '#150a2e'], bgAngle: 170, bgFlow: 30, bgfx: ['rain', 'lightning', 'vignette'], fxStrength: 65, fxSpeed: 8,
+            glow: 50, cardStyle: 'glass', radius: 12, headFont: 'orbitron', bodyFont: 'inter', headWeight: 700, headFill: 'gradient', headColors: ['#00e5ff', '#ff2bd6'], headFlow: 5, headEffect: 'neon',
+            borderFx: 'gradient', btnStyle: 'gradient', shine: true, cursorGlow: true, intro: 'fade' }),
+        T('meshdream', 'Mesh Dream', { mode: 'dark', bg: '#0d0820', card: '#1a1236', text: '#fdf6ff', muted: '#c3b2e6', border: '#43336f', accent: '#ff7ad9', accent2: '#7aa7ff',
+            bgFill: 'gradient', bgType: 'mesh', bgMove: 'breathe', bgColors: ['#ff7ad9', '#7aa7ff', '#8dffd0', '#ffc27a', '#b17aff', '#ff7a7a'], bgAngle: 135, bgFlow: 22, bgfx: ['petals', 'noise'], fxStrength: 60, fxSpeed: 9,
+            glow: 35, cardStyle: 'tint', radius: 20, headFont: 'sora', bodyFont: 'jakarta', headWeight: 700, headFill: 'gradient', headColors: ['#ff7ad9', '#ffc27a', '#8dffd0', '#7aa7ff'], headFlow: 6, headEffect: 'none',
+            borderFx: 'animated', btnStyle: 'gradient', shine: true, tilt: true, intro: 'blur' }),
+        T('starfall', 'Starfall', { mode: 'dark', bg: '#04030f', card: '#0c0a24', text: '#efeaff', muted: '#9a93c9', border: '#2b2560', accent: '#9b8cff', accent2: '#4de2ff',
+            bgFill: 'gradient', bgType: 'conic', bgMove: 'rotate', bgColors: ['#04030f', '#14083a', '#0a2a4a', '#2a0a3a', '#04030f'], bgAngle: 0, bgFlow: 90, bgfx: ['stars', 'meteors', 'vignette'], fxStrength: 75, fxSpeed: 6,
+            glow: 30, cardStyle: 'liquid', radius: 20, headFont: 'outfit', bodyFont: 'inter', headWeight: 600, headFill: 'gradient', headColors: ['#ffffff', '#b9aeff', '#4de2ff'], headFlow: 7, headEffect: 'none',
+            btnStyle: 'gradient', cursorGlow: true, timeTint: true, intro: 'blur' }),
         T('paper', 'Paper', { mode: 'light', bg: '#f6f4ef', card: '#fffdf8', text: '#1c1b18', muted: '#6b675d', border: '#e3ded2', accent: '#2f6fed', accent2: '#2f6fed',
             bgFill: 'solid', bgColors: ['#f6f4ef', '#fffdf8'], bgAngle: 135, bgFlow: 0, bgfx: ['noise'], fxStrength: 30, fxSpeed: 8,
             glow: 0, cardStyle: 'solid', radius: 10, headFont: 'playfair', bodyFont: 'sans', headWeight: 700, headFill: 'solid', headColors: ['#2f6fed', '#2f6fed'], headFlow: 0, headEffect: 'none' })
     ];
 
     window.SpecThemes = {
-        FONTS: FONTS, BGFX: BGFX, CARD_STYLES: CARD_STYLES, HEAD_FX: HEAD_FX, LIMITS: LIMITS, NAME_MAX: NAME_MAX, TEMPLATES: TEMPLATES,
+        FONTS: FONTS, BGFX: BGFX, CARD_STYLES: CARD_STYLES, HEAD_FX: HEAD_FX, BG_TYPES: BG_TYPES, BG_MOVES: BG_MOVES, BORDER_FX: BORDER_FX, BTN_STYLES: BTN_STYLES, INTROS: INTROS, LIMITS: LIMITS, NAME_MAX: NAME_MAX, TEMPLATES: TEMPLATES,
         clean: clean, ensureFont: ensureFont, apply: apply, preview: preview, stopPreview: stopPreview, setMine: setMine, showFor: showFor,
-        miniPreview: miniPreview, swatch: swatch, setEnabled: setEnabled, isEnabled: isEnabled
+        miniPreview: miniPreview, swatch: swatch, setEnabled: setEnabled, isEnabled: isEnabled, setLite: setLite, isLite: isLite
     };
 
     /* ------------------------------ start ------------------------------ */
