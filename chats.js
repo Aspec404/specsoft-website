@@ -2544,6 +2544,7 @@
 
         if (/^\/help\b/i.test(raw.trim())) { toast('Commands: /shrug, /me, /bug. Formatting: **bold** *italic* ~~strike~~ ||spoiler|| `code` ```js code```'); $('chInput').value = ''; autosize(); return; }
         if (/^\/bug\b/i.test(raw.trim())) { const rest = raw.trim().slice(4).trim(); $('chInput').value = ''; autosize(); openBug(rest); return; }
+        if (window.chSpectra && window.chSpectra.intercept(raw)) return;     // "@spectra ..." goes to Spectra, not to the chat
 
         const room = S.current;
         if (room.kind === 'dm' && (room.blocked_by_me || room.blocked_me)) { toast(ERR.blocked); return false; }
@@ -2768,8 +2769,9 @@
                 class: 'ch-mention-item' + (i === MEN.index ? ' is-active' : ''),
                 onclick: function () { pickMention(it); }
             },
-                avatar(p, 28),
+                it.spectra ? window.chSpectra.avatar() : avatar(p, 28),
                 el('span', { class: 'ch-mention-name' }, el('strong', { text: p.display_name || p.username }), el('small', { text: '@' + p.username })),
+                it.spectra ? el('span', { class: 'ch-mention-role', text: 'AI' }) : null,
                 it.role === 'owner' || it.role === 'admin' ? el('span', { class: 'ch-mention-role', text: it.role.toUpperCase() }) : null,
                 S.onlineAll.has(it.user_id) ? el('i', { class: 'ch-mention-dot', title: 'Online' }) : null));
         });
@@ -2781,9 +2783,9 @@
     }
 
     async function updateMention() {
-        if (!S.current || S.current.kind === 'dm' || !mentionContext()) { closeMention(); return; }
+        if (!S.current || !mentionContext()) { closeMention(); return; }
         const token = ++MEN.token;
-        const pool = await ensureMentionPool();
+        const pool = S.current.kind === 'dm' ? [] : await ensureMentionPool();     // DMs only offer Spectra
         if (token !== MEN.token) return;                    // typed on while the list was loading
         const ctx = mentionContext();
         if (!ctx) { closeMention(); return; }
@@ -2799,8 +2801,10 @@
         }).sort(function (a, b) {
             return a.rank - b.rank || a.profile.username.localeCompare(b.profile.username);
         }).slice(0, 6);
+        const spec = window.chSpectra ? window.chSpectra.mentionItem(q) : null;     // @spectra always comes first
+        if (spec) items.unshift(spec);
         if (!items.length) { closeMention(); return; }
-        MEN.items = items;
+        MEN.items = items.slice(0, 7);
         MEN.index = 0;
         paintMention();
     }
@@ -2821,6 +2825,7 @@
         closeMention();
         autosize();
         $('chInput').focus();
+        if (it.spectra && window.chSpectra) window.chSpectra.refresh();      // "@spectra " is in the box: show her options
     }
 
     // arrow keys / Enter / Tab / Escape while the list is open. returns true when it used the key
@@ -7910,6 +7915,27 @@
         renderList();
         handleDeepLink();
     }
+
+    // hook for chats-spectra.js (the @spectra mention feature)
+    window.chSpectraHook = {
+        S: S,
+        sb: function () { return sb; },
+        scope: function (q, roomId) { return window.SPCH ? SPCH.scope(q, roomId) : q; },
+        senderOf: senderOf, nameOf: nameOf, toast: toast, autosize: autosize,
+        parseBug: parseBug, isStreakInvite: isStreakInvite,
+        composer: function () { return $('chInput'); },
+        // posts a message as the signed-in person without touching what they were typing
+        post: async function (text) {
+            if (!S.current || S.sending || S.editing) { toast('Finish what you are doing first, then share.'); return false; }
+            const input = $('chInput');
+            const draft = input.value;
+            if (window.chSpectra) window.chSpectra.setPosting(true);
+            input.value = text;
+            autosize();
+            try { return await sendMessage(); }
+            finally { input.value = draft; autosize(); if (window.chSpectra) window.chSpectra.setPosting(false); }
+        }
+    };
 
     boot();
 })();
