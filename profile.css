@@ -2256,3 +2256,9 @@ a.pf-btn { display: inline-flex; align-items: center; text-decoration: none; }
     .pf-inv-actions { flex-direction: column; padding: 0 12px 12px; }
     .pf-inv-btn { flex: 0 0 auto; width: 100%; }
 }
+
+
+/* ---------------- SPECSOFT Superior badge ---------------- */
+.pf-superior { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 5px 14px 5px 10px; border-radius: 999px; color: #ffe9a3; background: linear-gradient(165deg, #20170a, #130e03); border: 1px solid rgba(245, 197, 66, 0.5); box-shadow: 0 8px 24px -12px rgba(245, 197, 66, 0.7); font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.pf-superior[hidden] { display: none; }
+.pf-superior svg { width: 18px; height: 18px; flex: none; color: #f5c542; filter: drop-shadow(0 0 6px rgba(245, 197, 66, 0.65)); }

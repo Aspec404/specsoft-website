@@ -942,6 +942,20 @@
         }
     }
 
+    // SPECSOFT Superior badge: shown for anyone whose Superior is active (works with or without superior.js)
+    function paintSuperior(userId) {
+        const node = $('pfSuperior');
+        if (!node || !userId || !sb) return;
+        if (state.superiorFor !== userId) node.hidden = true;             // new profile: hide until we know
+        state.superiorFor = userId;
+        Promise.resolve(sb.rpc('superior_ids', { p_ids: [userId] })).then(function (res) {
+            if (state.superiorFor !== userId) return;                     // you moved to another profile meanwhile
+            const rows = res && !res.error ? (res.data || []) : [];
+            const want = String(userId).toLowerCase();
+            node.hidden = !rows.some(function (r) { return String(typeof r === 'object' && r ? (r.superior_ids || r.user_id) : r).toLowerCase() === want; });
+        }).catch(function () { node.hidden = true; });
+    }
+
     function renderProfile() {
         const p = state.profile;
         state.isOwner = !!(state.me && state.me.id === p.id);
@@ -990,6 +1004,7 @@
         if ($('pfBoosters')) $('pfBoosters').hidden = !state.isOwner;      // the chips show YOUR boosters, so only on your own profile      // equipped store title (name-titles.js)
         $('pfHandle').textContent = '@' + p.username;
         if (window.SpecRoles && $('pfRoles')) window.SpecRoles.mount($('pfRoles'), p.id);
+        paintSuperior(p.id);
         $('pfHeadline').textContent = p.headline || '';
 
         // actions

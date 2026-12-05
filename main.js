@@ -2222,3 +2222,43 @@
     s.src = 'bottom-nav.js';
     document.head.appendChild(s);
 })();
+
+
+/* ======================================================================
+   SPECSOFT® Superior loader: gold frame / SUPERIOR title / gold chat bubble / gold accents for
+   active Superior members, on every page that uses main.js. See superior.js and superior.css.
+   Waits for the page to finish loading so avatar-frames.js and name-titles.js are already there.
+   It does nothing on a page without the Supabase script, and a page can opt out with
+   <body data-no-superior> (for pages that should never show the gold look).
+   ====================================================================== */
+(function () {
+    function add(src, done) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = function () { if (done) done(); };
+        s.onerror = function () { /* offline or missing: the page just stays normal */ };
+        document.head.appendChild(s);
+    }
+    function boot() {
+        if (window.SpecSuperior || document.querySelector('script[src^="superior.js"]')) return;
+        add('superior.js');
+    }
+    function go() {
+        if (window.SpecSuperior || document.querySelector('script[src^="superior.js"]')) return;
+        if (document.documentElement.hasAttribute('data-no-superior') || (document.body && document.body.hasAttribute('data-no-superior'))) return;
+        if (!document.querySelector('link[href^="superior.css"]')) {
+            var l = document.createElement('link');
+            l.rel = 'stylesheet';
+            l.href = 'superior.css';
+            document.head.appendChild(l);
+        }
+        // pages that never loaded Supabase bring their own copy, so Superior shows on EVERY page
+        function withConfig() {
+            if (window.getSupabaseClient || window.SPECSOFT_CONFIG) return boot();
+            add('supabase-config.js', boot);
+        }
+        if (window.supabase || window.getSupabaseClient) return withConfig();
+        add('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', withConfig);
+    }
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();

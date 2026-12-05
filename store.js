@@ -1008,7 +1008,7 @@
         : ((window.supabase && CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null);
     if (!sb) return;
 
-    var M = { user: null, plans: {}, cur: 'USD', member: null, admin: false, rewards: null, frames: [], frameItem: null, allItems: [], superItems: [] };
+    var M = { user: null, plans: {}, cur: 'USD', member: null, admin: false, rewards: null, frames: [], frameItem: null, allItems: [], superItems: [], problems: [] };
     var DEFAULT_PLANS = { PHP: { price_label: '₱149', checkout_url: null }, USD: { price_label: '$8', checkout_url: null } };
     var CUR_KEY = 'specsoft.membership.currency';
 
@@ -1095,31 +1095,47 @@
     }
 
     /* ---------- data ---------- */
+    // run one lookup on its own, so a single failure can never hide the rest of the page
+    async function safe(label, fn) {
+        try {
+            var r = await fn();
+            if (r && r.error) { M.problems.push(label + ': ' + (r.error.message || 'failed')); console.warn('[membership] ' + label, r.error); }
+            return r;
+        } catch (e) {
+            M.problems.push(label + ': ' + (e && e.message || 'failed')); console.warn('[membership] ' + label, e);
+            return null;
+        }
+    }
+
     async function load() {
-        var s = await sb.auth.getSession();
+        M.problems = [];
+        var s = await safe('session', function () { return sb.auth.getSession(); });
         M.user = s && s.data && s.data.session ? s.data.session.user : null;
         M.plans = JSON.parse(JSON.stringify(DEFAULT_PLANS));
-        var p = await sb.from('membership_plans').select('currency,price_label,checkout_url').eq('active', true);
-        if (!p.error && p.data) p.data.forEach(function (r) { M.plans[r.currency] = r; });
+        var p = await safe('plans', function () { return sb.from('membership_plans').select('currency,price_label,checkout_url').eq('active', true); });
+        if (p && !p.error && p.data) p.data.forEach(function (r) { M.plans[r.currency] = r; });
         M.cur = guessCurrency();
         if (!M.user) return;
-        var r = await Promise.all([sb.rpc('my_membership'), sb.rpc('store_is_admin')]);
-        if (!r[0].error && r[0].data && r[0].data.active) M.member = r[0].data;
+        var r = await Promise.all([
+            safe('my_membership', function () { return sb.rpc('my_membership'); }),
+            safe('store_is_admin', function () { return sb.rpc('store_is_admin'); })
+        ]);
+        if (r[0] && !r[0].error && r[0].data && r[0].data.active) M.member = r[0].data;
         M.admin = !!(r[1] && r[1].data === true);
         if (M.member) {
-            var rw = await sb.rpc('superior_rewards');
-            if (!rw.error && rw.data && rw.data.active) M.rewards = rw.data;
+            var rw = await safe('superior_rewards', function () { return sb.rpc('superior_rewards'); });
+            if (rw && !rw.error && rw.data && rw.data.active) M.rewards = rw.data;
         }
         if (M.admin) {
             var f = await Promise.all([
-                sb.from('store_items').select('id,name,category,active').order('created_at', { ascending: false }),
-                sb.from('membership_settings').select('frame_item').eq('id', 1).maybeSingle(),
-                sb.from('membership_items').select('item_id,slot')
+                safe('store_items', function () { return sb.from('store_items').select('id,name,category,active').order('created_at', { ascending: false }); }),
+                safe('membership_settings', function () { return sb.from('membership_settings').select('frame_item').eq('id', 1).maybeSingle(); }),
+                safe('membership_items', function () { return sb.from('membership_items').select('item_id,slot'); })
             ]);
-            M.allItems = f[0].error ? [] : (f[0].data || []);
+            M.allItems = f[0] && !f[0].error ? (f[0].data || []) : [];
             M.frames = M.allItems.filter(function (i) { return i.category === 'frame'; });
-            M.superItems = f[2].error ? [] : (f[2].data || []);
-            M.frameItem = (!f[1].error && f[1].data && f[1].data.frame_item) || null;
+            M.superItems = f[2] && !f[2].error ? (f[2].data || []) : [];
+            M.frameItem = (f[1] && !f[1].error && f[1].data && f[1].data.frame_item) || null;
         }
     }
 
@@ -1135,6 +1151,20 @@
             s.style.setProperty('--delay', (i * 0.7) + 's');
             return s;
         });
+    }
+
+    function safeAdminBox() {
+        var box;
+        try { box = adminBox(); }
+        catch (e) {
+            console.warn('[membership] staff panel', e);
+            return el('div', { class: 'ms-admin' }, el('h4', { text: 'Staff: Superior tools' }),
+                el('p', { class: 'ms-small', text: 'The staff panel hit an error: ' + (e && e.message || 'unknown') }));
+        }
+        if (M.problems.length) {
+            box.insertBefore(el('p', { class: 'ms-small', style: 'color:#ff8a8a', text: 'Some staff data did not load (run the Superior SQL files if you have not): ' + M.problems.join(' | ') }), box.firstChild);
+        }
+        return box;
     }
 
     function paint() {
@@ -1186,7 +1216,7 @@
                 el('ul', null, YOUTH.map(function (t) { return el('li', { text: t }); })),
                 el('p', { text: 'We believe technology and learning opportunities should be accessible regardless of someone\u2019s financial circumstances.' })));
 
-        host.appendChild(el('div', { class: 'ms-body' }, el('div', { class: 'ms-grid' }, free, gold), M.rewards ? rewardsBox() : null, youth, M.admin ? adminBox() : null));
+        host.appendChild(el('div', { class: 'ms-body' }, el('div', { class: 'ms-grid' }, free, gold), M.rewards ? rewardsBox() : null, youth, M.admin ? safeAdminBox() : null));
     }
 
     function timeLeft(iso) {
@@ -1371,7 +1401,7 @@
             if (nav) nav.parentNode.insertBefore(el('a', { href: '#membership', text: 'Membership' }), nav);
         }
         try { await load(); } catch (e) { M.plans = JSON.parse(JSON.stringify(DEFAULT_PLANS)); M.cur = guessCurrency(); }
-        paint();
+        try { paint(); } catch (e) { console.warn('[membership] paint', e); }
         ensureYouthAck();
     }
     init();
