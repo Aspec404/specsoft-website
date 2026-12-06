@@ -642,3 +642,27 @@ kbd.sx-k{display:inline-block;min-width:26px;padding:4px 8px;margin-left:4px;bor
   /* the message box grows with long text but never eats the whole screen */
   .sa-box textarea{max-height:34vh;max-height:34dvh}
 }
+
+
+/* ---------- Sidebar "More" group (Assets / Library / Search) — shared by legacy + modern ---------- */
+.sa-more-chev{width:16px;height:16px;margin-left:auto;transition:transform .25s}
+.sa-more-b[aria-expanded="true"] .sa-more-chev{transform:rotate(180deg)}
+.sa-more-l{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.sa-more-l.open{grid-template-rows:1fr}
+.sa-more-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:4px}
+.sa-more-l:not(.open) .sa-more-in{visibility:hidden}
+.sa-nav.sa-sn{height:40px;padding-left:28px;font-size:13.5px}
+.sa-nav.sa-sn .sa-fi{width:18px;height:18px}
+.sa-app.min .sa-nav.sa-sn{padding-left:0}
+.sa-app.min .sa-more-chev{display:none}
+@media (max-width:850px){.sa-nav.sa-sn{height:46px}.sa-app.min .sa-nav.sa-sn{padding-left:28px}.sa-app.min .sa-more-chev{display:revert}}
+@media (prefers-reduced-motion:reduce){.sa-more-l,.sa-more-chev{transition:none}}
+
+/* "+" menu: collapsible categories (legacy + modern) */
+.sa-pmenu .sa-ch{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.sa-pmenu .sa-ch .sa-chv{margin-left:auto;width:14px;height:14px;flex:0 0 auto;transition:transform .2s}
+.sa-pmenu .sa-ch.shut .sa-chv{transform:rotate(-90deg)}
+.sa-pmenu .sa-ch:hover{color:var(--sa-ink,var(--text-primary))}
+.sa-pmenu[data-shut~="tools"]>[data-cat="tools"]:not(.sa-ch),
+.sa-pmenu[data-shut~="inter"]>[data-cat="inter"]:not(.sa-ch),
+.sa-pmenu[data-shut~="persona"]>[data-cat="persona"]:not(.sa-ch){display:none}

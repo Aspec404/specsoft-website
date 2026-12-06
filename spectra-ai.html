@@ -7,16 +7,33 @@
 <title>Spectra AI | SPECSOFT®</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="cursor.css">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="spectra-ai.css?v=mob1">
+<link rel="stylesheet" href="spectra-ai.css?v=side3">
 <link rel="stylesheet" href="spectra-bond.css?v=thanks5">
 <link rel="stylesheet" href="spectra-gift-note.css?v=1">
 <link rel="stylesheet" href="spectra-journal.css?v=2">
 <link rel="stylesheet" href="spectra-headpat.css?v=1">
 <link rel="stylesheet" href="spectra-widgets.css?v=1">
 <link rel="stylesheet" href="spectra-voice.css?v=2">
+<link rel="stylesheet" href="spectra-ai-modern.css?v=7" id="saModernCss">
+<style>.sa-legacy .sa-md-only{display:none!important}html:not(.sa-legacy) .sa-lg-only{display:none!important}</style>
+<script>
+/* Spectra Chat Legacy switch: runs before the page paints so the right UI shows with no flash. Setting lives in Spectra Settings > Look. */
+(function () {
+  var h = document.documentElement, l = document.getElementById('saModernCss');
+  function set(on) {
+    on = !!on; h.classList.toggle('sa-legacy', on);
+    if (l) l.disabled = on;
+    var t = document.getElementById('saInput'); if (t) t.placeholder = on ? 'Send a message to Spectra...' : 'Message Spectra AI...';
+  }
+  var on = false; try { on = (JSON.parse(localStorage.getItem('sa.cfg') || '{}') || {}).legacy === true; } catch (e) { }
+  window.SpectraLegacy = { set: set, on: function () { return h.classList.contains('sa-legacy'); } };
+  set(on);
+  document.addEventListener('DOMContentLoaded', function () { set(on); });
+})();
+</script>
 </head>
 <body class="sa-page" data-no-footer>
 <div class="grid-bg"></div><div class="scanlines"></div><div class="vignette"></div><div class="ambient-glow"></div>
@@ -59,6 +76,8 @@
   <symbol id="i-data" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
   <symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8a3 3 0 016 0v1H9zM8 9h8v6a4 4 0 01-8 0zM4 13h4M16 13h4M5 7l3 2M19 7l-3 2M5 19l3-2M19 19l-3-2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7z"/><path d="M5.6 20h12.8v1.6H5.6z"/></symbol>
 </svg>
 
 <div class="sa-app" id="saApp">
@@ -69,42 +88,57 @@
     <button class="sa-x" id="saX" type="button" aria-label="Close menu">×</button>
     <button class="sa-collapse" id="saCollapse" type="button" aria-label="Collapse sidebar">‹</button>
     <a class="sa-logo" href="index.html" aria-label="SPECSOFT home">
-      <img src="assets/specsoft-logo.png" alt="SPECSOFT">
+      <!-- LOGO PATHS: first src is tried first, then each data-alts entry. Delete the extras once you know which files exist. -->
+      <img class="sa-lg-only" src="assets/specsoft-logo.png" alt="SPECSOFT">
+      <!-- LOGO: the small square mark (logo.png / logo-dark.png) + SPECSOFT text. If a file is missing the next path in data-alts is tried. -->
+      <span class="sa-brand sa-md-only"><img class="sa-bi sa-bi-d" src="logo.png" data-alts="assets/logo.png|assets/specsoft-logo.png" alt=""><img class="sa-bi sa-bi-l" src="logo-dark.png" data-alts="assets/logo-dark.png|assets/specsoft-logo.png" data-inv alt="" aria-hidden="true"><b class="sa-bt">SPECSOFT</b></span>
     </a>
-    <div class="sa-rule"></div>
+    <div class="sa-rule sa-lg-only"></div>
     <nav class="sa-navs">
-      <button class="sa-nav on" id="saNew" type="button"><i class="sa-fi" data-i="chat"><svg><use href="#i-chat"/></svg></i><span class="sa-t">New chat</span></button>
-      <button class="sa-nav" id="saAssets" type="button"><i class="sa-fi" data-i="cube"><svg><use href="#i-cube"/></svg></i><span class="sa-t">Assets</span></button>
-      <button class="sa-nav" id="saSearch" type="button"><i class="sa-fi" data-i="search"><svg><use href="#i-search"/></svg></i><span class="sa-t">Search</span></button>
-      <button class="sa-nav" id="saLibrary" type="button"><i class="sa-fi" data-i="folder"><svg><use href="#i-folder"/></svg></i><span class="sa-t">Library</span></button>
-      <a class="sa-nav" id="saCode" href="spectra-code.html"><i class="sa-fi" data-i="code"><svg><use href="#i-code"/></svg></i><span class="sa-t">Spectra Code</span></a>
+      <button class="sa-nav on" id="saNew" type="button"><i class="sa-fi" data-i="chat"><svg><use href="#i-chat"/></svg></i><span class="sa-t">New Chat</span></button>
       <a class="sa-nav" id="saAcad" href="spectra-academics.html"><i class="sa-fi" data-i="brain"><svg><use href="#i-brain"/></svg></i><span class="sa-t">Spectra Academics</span></a>
+      <a class="sa-nav" id="saCode" href="spectra-code.html"><i class="sa-fi" data-i="code"><svg><use href="#i-code"/></svg></i><span class="sa-t">Spectra Code</span></a>
+      <button class="sa-nav sa-more-b" id="saMore" type="button" aria-expanded="false" aria-controls="saMoreList"><i class="sa-fi" data-i="more"><svg><use href="#i-more"/></svg></i><span class="sa-t">More</span><i class="sa-fi sa-t sa-more-chev" data-i="chev"><svg><use href="#i-chev"/></svg></i></button>
+      <div class="sa-more-l" id="saMoreList" role="group" aria-label="More">
+        <div class="sa-more-in">
+          <button class="sa-nav sa-sn" id="saAssets" type="button"><i class="sa-fi" data-i="cube"><svg><use href="#i-cube"/></svg></i><span class="sa-t">Assets</span></button>
+          <button class="sa-nav sa-sn" id="saLibrary" type="button"><i class="sa-fi" data-i="folder"><svg><use href="#i-folder"/></svg></i><span class="sa-t">Library</span></button>
+          <button class="sa-nav sa-sn" id="saSearch" type="button"><i class="sa-fi" data-i="search"><svg><use href="#i-search"/></svg></i><span class="sa-t">Search</span></button>
+        </div>
+      </div>
     </nav>
     <div class="sa-list" id="saList"></div>
     <div class="sa-rule"></div>
     <button class="sa-nav sa-nav-s" id="saSettings" type="button"><i class="sa-fi" data-i="gear"><svg><use href="#i-gear"/></svg></i><span class="sa-t">Settings</span></button>
+    <a class="sa-up sa-md-only" id="saUp" href="store.html#superior" aria-label="Upgrade to Superior"><i class="sa-fi sa-up-i" data-i="crown"><svg><use href="#i-crown"/></svg></i><span class="sa-t sa-up-t"><b>Upgrade to Superior</b><small>Unlock more features</small></span><i class="sa-fi sa-t sa-chev" data-i="chev"><svg><use href="#i-chev"/></svg></i></a>
+    <div class="sa-rule sa-md-only"></div>
     <a class="sa-acct" href="profile.html" aria-label="Your profile"><span class="sa-ava" data-user-avatar style="--sp-size:40px"></span><span class="sa-t sa-acct-n"><b data-user-name></b><b class="sa-guest" data-guest-only hidden>Log in</b></span><i class="sa-fi sa-t sa-chev" data-i="chev"><svg><use href="#i-chev"/></svg></i></a>
   </aside>
 
   <main class="sa-main">
-    <div class="sa-bgmark" aria-hidden="true">
+
+    <div class="sa-bgmark sa-lg-only" aria-hidden="true">
       <svg viewBox="0 0 1000 940" preserveAspectRatio="xMinYMid slice"><g fill="currentColor"><polygon points="40,330 400,40 640,40 280,330"/><polygon points="300,310 560,120 700,260 440,450"/><polygon points="-40,900 300,640 400,730 60,990"/></g></svg>
     </div>
-    <div class="sa-art" aria-hidden="true"><img src="assets/spectra/spectra-hero.png" alt="" onerror="this.parentNode.style.display='none'"></div>
+    <div class="sa-art sa-lg-only" aria-hidden="true"><img src="assets/spectra/spectra-hero.png" alt="" onerror="this.parentNode.style.display='none'"></div>
 
     <header class="sa-top">
       <button class="sa-ico sa-menu-btn" id="saBurger" type="button" aria-label="Menu">☰</button>
-      <img class="sa-face sa-face-s" src="assets/spectra/spectra-pfp.jpg" alt="Spectra" onerror="this.src='assets/spectra/spectra-pfp.png'">
-      <span class="sa-top-t">Spectra</span>
+      <img class="sa-face sa-face-s sa-lg-only" src="assets/spectra/spectra-pfp.jpg" alt="Spectra" onerror="this.src='assets/spectra/spectra-pfp.png'">
+      <span class="sa-top-t sa-lg-only">Spectra</span>
+      <div class="sa-top-w sa-md-only"><span class="sa-top-t">Spectra AI</span><span class="sa-top-s">Chat. Create. Explore.</span></div>
     </header>
 
     <div class="sa-scroll" id="saScroll">
       <section class="sa-hero" id="saHero">
-        <p class="sa-welcome">WELCOME TO</p>
-        <h1 class="sa-wordmark"><img src="assets/specsoft-wordmark.png" alt="SPECSOFT"></h1>
-        <p class="sa-tag">Chat. Create. Explore.</p>
-        <div class="sa-hr"></div>
-        <div class="sa-greet"><img class="sa-face sa-face-s" src="assets/spectra/spectra-pfp.jpg" alt="Spectra" title="Poke her" onerror="this.src='assets/spectra/spectra-pfp.png'"><p class="sa-sub sa-bubble" id="saBubble"></p></div>
+        <img class="sa-face sa-hero-pfp sa-md-only" src="assets/spectra/spectra-pfp.jpg" alt="Spectra" title="Poke her" onerror="this.src='assets/spectra/spectra-pfp.png'">
+        <h1 class="sa-title sa-md-only">Spectra AI</h1>
+        <div class="sa-by sa-md-only"><i></i><span>Powered by SPECSOFT</span><i></i></div>
+        <p class="sa-welcome sa-lg-only">WELCOME TO</p>
+        <h1 class="sa-wordmark sa-lg-only"><img src="assets/specsoft-wordmark.png" alt="SPECSOFT"></h1>
+        <p class="sa-tag sa-lg-only">Chat. Create. Explore.</p>
+        <div class="sa-hr sa-lg-only"></div>
+        <div class="sa-greet"><img class="sa-face sa-face-s sa-lg-only" src="assets/spectra/spectra-pfp.jpg" alt="Spectra" title="Poke her" onerror="this.src='assets/spectra/spectra-pfp.png'"><p class="sa-sub sa-bubble" id="saBubble"></p></div>
         <div class="sa-sugs"><div class="sa-track">
           <button type="button" class="sa-sug" style="--i:0" data-p="Give me 5 original game ideas for a small indie team."><span class="sa-ic"><i class="sa-fi" data-i="spark"><svg><use href="#i-spark"/></svg></i></span><span class="sa-st"><b>Generate an idea</b><small>5 original game ideas</small></span></button>
           <button type="button" class="sa-sug" style="--i:1" data-p="Help me debug a Lua script for my Roblox game."><span class="sa-ic"><i class="sa-fi" data-i="code"><svg><use href="#i-code"/></svg></i></span><span class="sa-st"><b>Help with code</b><small>Debug or write scripts</small></span></button>
@@ -121,9 +155,12 @@
       <div class="sa-att" id="saAtt" hidden></div>
       <input type="file" id="saFile" multiple hidden accept="image/*,.txt,.md,.json,.js,.ts,.py,.lua,.luau,.html,.css,.csv,.xml,.yml,.yaml,.java,.c,.cpp,.cs,.sql,.sh,.log">
       <div class="sa-box">
-        <button class="sa-persona" id="saPersona" type="button" aria-label="Choose persona"><i class="sa-fi" data-i="spark"><svg><use href="#i-spark"/></svg></i></button>
+        <button class="sa-persona" id="saPersona" type="button" aria-label="Tools and persona"><i class="sa-fi sa-lg-only" data-i="spark"><svg><use href="#i-spark"/></svg></i><i class="sa-fi sa-md-only" data-i="plus"><svg><use href="#i-plus"/></svg></i></button>
         <div class="sa-pmenu" id="saPMenu"></div>
-        <textarea id="saInput" rows="1" maxlength="4000" placeholder="Send a message to Spectra..." aria-label="Message Spectra"></textarea>
+        <textarea id="saInput" rows="1" maxlength="4000" placeholder="Message Spectra AI..." aria-label="Message Spectra"></textarea>
+        <button class="sa-clip sa-md-only" id="saClip" type="button" aria-label="Attach files"><i class="sa-fi" data-i="clip"><svg><use href="#i-clip"/></svg></i></button>
+        <button class="sa-model sa-md-only" id="saModel" type="button" aria-label="Choose model" aria-haspopup="true"><span id="saModelName"></span><i class="sa-fi" data-i="chev"><svg><use href="#i-chev"/></svg></i></button>
+        <div class="sa-mpop sa-md-only" id="saMPop"></div>
         <button class="sa-send" id="saSend" type="button" aria-label="Send"><i class="sa-fi sa-i-send" data-i="send"><svg><use href="#i-send"/></svg></i><i class="sa-fi sa-i-stop" data-i="stop"><svg><use href="#i-stop"/></svg></i></button>
       </div>
       <div class="sa-hint">Enter to send · Shift+Enter for a new line · Spectra can make mistakes</div>
@@ -146,11 +183,12 @@
 <script src="spectra-gift-icons.js?v=1"></script>
 <script src="spectra-widgets.js?v=1"></script>
 <script src="spectra-voice.js?v=7"></script>
-<script src="spectra-ai.js?v=mob1"></script>
+<script src="spectra-ai.js?v=menu1"></script>
 <script src="spectra-bond.js?v=thanks5"></script>
 <script src="spectra-journal.js?v=3"></script>
 <script src="spectra-gift-note.js?v=1"></script>
 <script src="spectra-headpat.js?v=1"></script>
+<script src="spectra-modern.js?v=4" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 <script src="spectra-bg.js" defer></script>
 <script src="cursor.js" defer></script>

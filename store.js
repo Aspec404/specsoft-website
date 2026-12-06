@@ -16,7 +16,7 @@
         cat: 'all', q: '', limit: 24, buying: null, busy: false,
         bundles: {}, equipped: null, equippedTitle: null, equippedTheme: null, me: null,
         tx: [], txMore: false, txBefore: null, txFilter: 'all', txBusy: false, txReady: false, pendingSend: null, receipt: null,
-        hidden: [], quests: null, questTab: 'normal', questBusy: false, questErr: '', questReloadAt: 0, skew: 0, xp: null
+        hidden: [], superIds: [], isSuper: false, quests: null, questTab: 'normal', questBusy: false, questErr: '', questReloadAt: 0, skew: 0, xp: null
     };
 
     var PAGE = 24;   // items shown in the shop grid at first; Load more adds this many
@@ -41,6 +41,7 @@
         receipt_not_found: 'No receipt with that number.',
         already_own_all: 'You already own everything in this bundle.',
         not_owned: 'You need to own that item first.',
+        superior_only: 'That item is for active Superior members. Renew Superior and it works again.',
         booster_blocked: 'A stronger booster of that kind is already running. Wait for it to end first. Nothing was charged.',
         booster_max: 'That would stack more than 30 days of that booster. Nothing was charged.',
         quest_not_done: 'That quest is not finished yet.',
@@ -104,6 +105,8 @@
         return Math.max(0, Math.round(item.price * (100 - f.discount) / 100));
     }
     function ownedCount(item) { return S.owned.filter(function (p) { return p.item_id === item.id; }).length; }
+    // a Superior item only works while the member is Superior (the server enforces it too)
+    function isLocked(item) { return !S.isSuper && !!item && S.superIds.indexOf(item.id) >= 0; }
     function isOwnedMax(item) { return item.per_user_limit != null && ownedCount(item) >= item.per_user_limit; }
     /* Spectra bond gifts are normal store items that carry bond_xp (see spectra-bond-shop.sql). They get their own Gifts tab. */
     function isGift(item) { return item.category === 'gift' || item.bond_xp != null; }
@@ -130,7 +133,7 @@
     async function loadUser() {
         var s = await sb.auth.getSession();
         S.user = s && s.data && s.data.session ? s.data.session.user : null;
-        S.wallet = null; S.owned = []; S.hidden = [];
+        S.wallet = null; S.owned = []; S.hidden = []; S.superIds = []; S.isSuper = false;
         if (!S.user) return;
         var r = await Promise.all([
             sb.rpc('apex_wallet'),
@@ -145,6 +148,9 @@
         S.equippedTheme = (!r[2].error && r[2].data && r[2].data.theme_item) || null;
         S.me = (!r[3].error && r[3].data) || null;
         try { var ho = await sb.rpc('superior_owned_items'); S.hidden = (!ho.error && Array.isArray(ho.data)) ? ho.data : []; } catch (e2) { S.hidden = []; }   // Superior items that are switched off in the store
+        try { var si = await sb.rpc('superior_item_ids'); S.superIds = (!si.error && Array.isArray(si.data)) ? si.data : []; } catch (e3) { S.superIds = []; }   // which store items belong to Superior
+        try { var mm = await sb.rpc('my_membership'); S.isSuper = (mm && !mm.error && mm.data) ? !!mm.data.active : true; } catch (e4) { S.isSuper = true; }   // if this check fails nobody is locked by mistake (the server still decides)
+        await lockExpiredSuperior();
         try { var a = await sb.rpc('store_is_admin'); $('stManage').hidden = !(a && a.data === true); } catch (e) { /* not an admin */ }
     }
 
@@ -167,6 +173,17 @@
 
     /* ---------- hero: wallet + daily ---------- */
     function nextResetMs() { var n = new Date(); return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1) - n.getTime(); }
+
+    // Superior ended: take any Superior frame, title or theme off the member (the server hides them from everyone else too)
+    async function lockExpiredSuperior() {
+        if (!S.user || S.isSuper || !S.superIds.length) return;
+        var isSup = function (id) { return !!id && S.superIds.indexOf(id) >= 0; };
+        if (!isSup(S.equipped) && !isSup(S.equippedTitle) && !isSup(S.equippedTheme)) return;
+        try { var r = await sb.rpc('superior_cleanup'); if (r.error) return; } catch (e) { return; }
+        if (isSup(S.equipped)) { S.equipped = null; if (window.SpecFrames) window.SpecFrames.setMine(S.user.id, null); }
+        if (isSup(S.equippedTitle)) { S.equippedTitle = null; if (window.SpecTitles) window.SpecTitles.setMine(S.user.id, null); }
+        if (isSup(S.equippedTheme)) { S.equippedTheme = null; if (window.SpecThemes) window.SpecThemes.setMine(null); }
+    }
 
     function paintWallet() {
         var signed = !!S.user;
@@ -373,6 +390,7 @@
     function buyButton(item, price) {
         var btn = el('button', { type: 'button', class: 'st-btn st-btn--primary' });
         var bal = S.wallet ? Number(S.wallet.balance) : 0;
+        if (isLocked(item)) { btn.textContent = 'Superior only 🔒'; btn.disabled = true; btn.className = 'st-btn'; btn.title = 'Needs an active Superior membership'; return btn; }
         if (item.category === 'frame' && S.user && isOwnedMax(item)) {
             var worn = S.equipped === item.id;
             btn.textContent = worn ? 'Unequip' : 'Equip'; btn.className = 'st-btn' + (worn ? '' : ' st-btn--primary');
@@ -560,11 +578,12 @@
             if (isGift(it)) return;                        // gifts live in the Gift Inventory in Spectra chat
             var isFrame = it.category === 'frame' && it.id, isTitle = it.category === 'title' && it.id, isTheme = it.category === 'theme' && it.id && it.theme_data, wearable = isFrame || isTitle || isTheme;
             var worn = isFrame ? S.equipped === it.id : (isTitle ? S.equippedTitle === it.id : (isTheme && S.equippedTheme === it.id));
+            var locked = wearable && isLocked(it); if (locked) worn = false;
             box.appendChild(el('div', { class: 'st-own is-' + it.rarity + (worn ? ' is-equipped' : '') + (isTitle ? ' st-own--title' : '') },
                 el('div', { class: 'st-own-ico' }, mediaOf(it, 46)),
                 el('strong', { text: it.name }),
-                el('small', { text: it.category === 'emote' ? 'In MY EMOTES' : (wearable ? (worn ? 'Equipped' : (isTitle ? 'Title' : (isTheme ? 'Theme' : 'Frame'))) : (counts[key] > 1 ? 'x' + counts[key] : 'Owned')) }),
-                wearable ? el('button', { type: 'button', class: 'st-btn st-own-btn', text: worn ? 'Unequip' : 'Equip', onclick: function () { if (isTitle) equipTitle(worn ? null : it.id); else if (isTheme) equipTheme(worn ? null : it.id); else equipFrame(worn ? null : it.id); } }) : null));
+                el('small', { text: it.category === 'emote' ? 'In MY EMOTES' : (wearable ? (locked ? 'Superior only' : worn ? 'Equipped' : (isTitle ? 'Title' : (isTheme ? 'Theme' : 'Frame'))) : (counts[key] > 1 ? 'x' + counts[key] : 'Owned')) }),
+                wearable ? el('button', { type: 'button', class: 'st-btn st-own-btn', text: locked ? 'Locked 🔒' : (worn ? 'Unequip' : 'Equip'), disabled: locked, onclick: function () { if (isTitle) equipTitle(worn ? null : it.id); else if (isTheme) equipTheme(worn ? null : it.id); else equipFrame(worn ? null : it.id); } }) : null));
         });
         $('stOwnSub').textContent = S.owned.length ? '' : 'Nothing yet. Items you buy show up here.';
         if (!S.owned.length) box.appendChild(el('div', { class: 'st-empty', text: 'Your items will appear here after your first purchase.' }));
@@ -1361,7 +1380,7 @@
                 el('button', { type: 'button', class: 'st-btn', text: 'Give Superior items', onclick: itemsAction('store_admin_give_item', 'Gave') }),
                 el('button', { type: 'button', class: 'st-btn', text: 'Take Superior items back', onclick: itemsAction('store_admin_take_item', 'Took back') })),
             el('h4', { class: 'ms-admin-sub', text: 'Staff: Superior items' }),
-            el('p', { class: 'ms-small', text: 'Pick which store items belong to Superior. Switch them off in Store Manager so nobody can buy them; members still see and equip the ones they are given.' }),
+            el('p', { class: 'ms-small', text: 'Pick which store items belong to Superior. Switch them off in Store Manager so nobody can buy them; members still see and equip the ones they are given. When Superior ends for a member, these items lock (nobody sees them on that member) and come back if they renew.' }),
             itemsBox(),
             el('h4', { class: 'ms-admin-sub', text: 'Staff: automatic Superior frame' }),
             framePicker(),

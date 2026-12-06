@@ -1,0 +1,533 @@
+/* ==========================================================================
+   SPECSOFT® Spectra AI — Modern Minimalist revamp (spectra-ai-modern.css)
+   Load LAST (after every other spectra-*.css). It restyles the chat without
+   touching spectra-ai.js: every id / class the JS uses is still in the HTML.
+   Dark = default. Light follows the site's  body.light-mode  class.
+   ========================================================================== */
+
+/* ---------------- tokens ---------------- */
+.sa-page{
+  --sa-bg:#0a0a0a;--sa-side:#0d0d0d;--sa-surface:#131313;--sa-surface2:#1b1b1b;
+  --sa-glass:#111111;--sa-glass-hi:#171717;
+  --sa-ink:#f5f5f5;--sa-ink2:#b4b4b4;--sa-ink3:#727272;
+  --sa-acc:#f0f0f0;--sa-acc-dim:rgba(255,255,255,.06);--sa-acc-glow:rgba(255,255,255,.1);
+  --sa-line:rgba(255,255,255,.08);--sa-line2:rgba(255,255,255,.15);
+  --sa-band:rgba(255,255,255,.028);--sa-gold:#f5c542;
+  --sa-blur:none;--sa-shine:none;
+  --font-sans:'Inter','Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --sa-pop-shadow:0 18px 50px -12px rgba(0,0,0,.65);
+}
+body.sa-page.light-mode{
+  --sa-bg:#fafafa;--sa-side:#f3f3f3;--sa-surface:#ffffff;--sa-surface2:#efefef;
+  --sa-glass:#f6f6f6;--sa-glass-hi:#ffffff;
+  --sa-ink:#101010;--sa-ink2:#4b4b4b;--sa-ink3:#8c8c8c;
+  --sa-acc:#111111;--sa-acc-dim:rgba(0,0,0,.05);--sa-acc-glow:rgba(0,0,0,.08);
+  --sa-line:rgba(0,0,0,.08);--sa-line2:rgba(0,0,0,.15);
+  --sa-band:rgba(0,0,0,.025);--sa-gold:#b8860b;
+  --sa-pop-shadow:0 18px 50px -14px rgba(0,0,0,.22);
+}
+
+/* ---------------- kill the old heavy layers ---------------- */
+.sa-page #saBg,
+.sa-page .sa-art,
+.sa-page .sa-bgmark{display:none!important}
+.sa-page .sa-app{background:var(--sa-bg)}
+.sa-page .sa-main{background:var(--sa-bg)}
+/* two faint diagonal bands, top right (from the concept) */
+.sa-page .sa-main::before,
+.sa-page .sa-main::after{content:'';position:absolute;z-index:0;pointer-events:none;background:var(--sa-band);transform:skewX(-32deg)}
+.sa-page .sa-main::before{top:-8%;right:6%;width:16%;height:70%}
+.sa-page .sa-main::after{top:26%;right:-4%;width:10%;height:60%}
+
+/* ---------------- sidebar ---------------- */
+.sa-page .sa-side{
+  width:248px;padding:26px 14px 14px;
+  background:var(--sa-side);
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;
+  border-right:1px solid var(--sa-line);
+}
+.sa-page .sa-logo{display:flex;align-items:center;justify-content:flex-start;padding:2px 8px 22px;text-decoration:none}
+.sa-page .sa-brand{display:inline-flex;align-items:center;gap:11px;min-width:0}
+.sa-page .sa-logo .sa-bi{width:32px;height:32px;object-fit:contain;display:block;flex:0 0 auto}
+.sa-page .sa-logo .sa-bi-l{display:none}
+body.sa-page.light-mode .sa-logo .sa-bi-d{display:none}
+body.sa-page.light-mode .sa-logo .sa-bi-l{display:block}
+.sa-page .sa-logo .sa-bi-l.inv{filter:invert(1)}
+.sa-page .sa-bt{font:700 17px/1 'Space Grotesk',var(--font-sans);letter-spacing:.17em;color:var(--sa-ink)}
+/* last-resort fallback: the old wide logo file is used, so the text label is dropped */
+.sa-page .sa-brand.full-d .sa-bt,body.sa-page.light-mode .sa-brand.full-d .sa-bt{display:inline}
+.sa-page .sa-brand.full-d .sa-bt{display:none}
+.sa-page .sa-logo .sa-brand.full-d .sa-bi-d{width:122px;height:auto}
+body.sa-page.light-mode .sa-brand.full-d .sa-bt{display:inline}
+body.sa-page.light-mode .sa-brand.full-l .sa-bt{display:none}
+body.sa-page.light-mode .sa-logo .sa-brand.full-l .sa-bi-l{width:122px;height:auto}
+.sa-page .sa-rule{height:1px;margin:6px 8px;background:var(--sa-line)}
+.sa-page .sa-navs{gap:2px;padding:4px 0 10px}
+.sa-page .sa-nav{
+  position:relative;height:40px;gap:13px;padding:0 12px;border:0;border-radius:10px;
+  font:500 14px var(--font-sans);color:var(--sa-ink2);background:none;box-shadow:none;
+}
+.sa-page .sa-nav .sa-fi{width:20px;height:20px}
+.sa-page .sa-nav:hover{background:var(--sa-acc-dim);color:var(--sa-ink)}
+.sa-page .sa-nav.on{background:var(--sa-acc-dim);color:var(--sa-ink);box-shadow:none;border:0}
+.sa-page .sa-nav.on::before{content:'';position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--sa-ink)}
+.sa-page .sa-nav-s{height:38px;margin-top:2px;font-size:14px}
+
+.sa-page .sa-list{padding:2px 0}
+.sa-page .sa-label{padding:14px 12px 4px;font:600 10.5px var(--font-sans);letter-spacing:.9px;text-transform:uppercase;color:var(--sa-ink3)}
+.sa-page .sa-item{padding:8px 12px;border:0;border-radius:9px;font-size:13.5px;color:var(--sa-ink2)}
+.sa-page .sa-item:hover,.sa-page .sa-item.on{background:var(--sa-acc-dim);color:var(--sa-ink)}
+.sa-page .sa-empty{padding:10px 12px}
+
+/* "More" group: nested Assets / Library / Search with a guide line */
+.sa-page .sa-more-b .sa-more-chev{color:var(--sa-ink3)}
+.sa-page .sa-more-b[aria-expanded="true"]{color:var(--sa-ink)}
+.sa-page .sa-more-l .sa-more-in{position:relative}
+.sa-page .sa-more-l .sa-more-in::before{content:'';position:absolute;left:21px;top:2px;bottom:2px;width:1px;background:var(--sa-line2)}
+.sa-page .sa-nav.sa-sn{height:36px;padding-left:44px;gap:12px;font-size:13.5px;color:var(--sa-ink3)}
+.sa-page .sa-nav.sa-sn .sa-fi{width:17px;height:17px}
+.sa-page .sa-nav.sa-sn:hover{color:var(--sa-ink)}
+.sa-page .sa-nav .sa-fi{transition:transform .2s}
+.sa-page .sa-nav:hover .sa-fi{transform:translateX(1px) scale(1.06)}
+.sa-page .sa-nav.on .sa-fi{color:var(--sa-ink)}
+.sa-page .sa-app.min .sa-nav.sa-sn{padding-left:0}
+.sa-page .sa-app.min .sa-more-l .sa-more-in::before{display:none}
+@media (max-width:850px){.sa-page .sa-nav.sa-sn{height:44px;padding-left:44px}.sa-page .sa-app.min .sa-nav.sa-sn{padding-left:44px}.sa-page .sa-app.min .sa-more-l .sa-more-in::before{display:block}}
+
+/* Upgrade to Superior: gold membership card */
+@keyframes saUpShine{0%{transform:translateX(-120%) skewX(-20deg)}55%,100%{transform:translateX(260%) skewX(-20deg)}}
+.sa-page .sa-up{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:flex;align-items:center;gap:12px;margin:8px 0 4px;padding:11px 12px;
+  border:1px solid rgba(245,197,66,.4);border-radius:14px;text-decoration:none;color:var(--sa-ink);
+  background:linear-gradient(135deg,rgba(245,197,66,.16),rgba(245,197,66,.04) 60%,transparent);
+  box-shadow:0 8px 24px -14px rgba(245,197,66,.6),inset 0 1px 0 rgba(255,241,184,.12);
+  transition:border-color .2s,transform .15s,box-shadow .2s;
+}
+.sa-page .sa-up::after{content:'';position:absolute;top:0;bottom:0;left:0;width:38%;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,241,184,.22),transparent);animation:saUpShine 5.5s ease-in-out infinite}
+.sa-page .sa-up[hidden]{display:none}
+.sa-page .sa-up:hover{border-color:rgba(245,197,66,.8);box-shadow:0 10px 30px -12px rgba(245,197,66,.75),inset 0 1px 0 rgba(255,241,184,.2)}
+.sa-page .sa-up:active{transform:scale(.985)}
+.sa-page .sa-up-i{display:grid;place-items:center;width:34px;height:34px;padding:7px;border-radius:10px;color:#2a1d03;
+  background:linear-gradient(165deg,#fff1b8,#f5c542 55%,#d9a528);box-shadow:0 4px 12px -4px rgba(245,197,66,.8)}
+.sa-page .sa-up-t{flex:1;min-width:0;display:grid;gap:2px}
+.sa-page .sa-up-t b{font:700 13px var(--font-sans);white-space:nowrap;color:var(--sa-gold)}
+.sa-page .sa-up-t small{font:400 11.5px var(--font-sans);color:var(--sa-ink2);white-space:nowrap}
+.sa-page .sa-up .sa-chev{width:16px;height:16px;transform:rotate(-90deg);color:var(--sa-gold)}
+body.sa-page.light-mode .sa-up{border-color:rgba(184,134,11,.45);background:linear-gradient(135deg,rgba(245,197,66,.22),rgba(245,197,66,.06) 60%,transparent)}
+.sa-page .sa-app.min .sa-up{padding:8px;justify-content:center}
+.sa-page .sa-app.min .sa-up::after{display:none}
+.ss-urm .sa-up::after,.ss-reduce-motion .sa-up::after{animation:none;display:none}
+@media (prefers-reduced-motion:reduce){.sa-page .sa-up::after{animation:none;display:none}}
+
+.sa-page .sa-acct{margin-top:2px;padding:8px;border:0;border-radius:12px}
+.sa-page .sa-acct:hover{background:var(--sa-acc-dim)}
+.sa-page .sa-collapse{background:var(--sa-surface);border-color:var(--sa-line2);color:var(--sa-ink2)}
+
+/* collapsed sidebar (desktop): icons only */
+.sa-page .sa-app.min .sa-side{width:72px;padding-inline:10px}
+.sa-page .sa-app.min .sa-logo{padding:2px 0 18px;justify-content:center}
+.sa-page .sa-app.min .sa-bt{display:none}
+.sa-page .sa-app.min .sa-nav,.sa-page .sa-app.min .sa-acct,.sa-page .sa-app.min .sa-up{justify-content:center;padding-inline:0}
+.sa-page .sa-app.min .sa-nav.on::before{left:-10px}
+
+/* ---------------- header ---------------- */
+.sa-page .sa-app .sa-top{
+  display:flex;align-items:center;gap:12px;padding:24px 34px 6px;
+  border:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.sa-page .sa-top-w{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sa-page .sa-top-t{font:600 22px/1.15 var(--font-sans);letter-spacing:-.01em;color:var(--sa-ink)}
+.sa-page .sa-top-s{font:400 14px var(--font-sans);color:var(--sa-ink3)}
+/* once a chat is open the header calms down */
+.sa-page .sa-app.chatting .sa-top{padding:12px 28px;border-bottom:1px solid var(--sa-line);background:var(--sa-bg)}
+.sa-page .sa-app.chatting .sa-top-t{font-size:15px;font-weight:600}
+.sa-page .sa-app.chatting .sa-top-s{display:none}
+.sa-page .sa-ico{border:0;background:none;color:var(--sa-ink2);border-radius:10px}
+.sa-page .sa-ico:hover{background:var(--sa-acc-dim);color:var(--sa-ink)}
+
+/* ---------------- hero (Spectra in the middle) ---------------- */
+.sa-page .sa-scroll{padding:12px clamp(20px,6vw,96px)}
+.sa-page .sa-hero{
+  width:100%;max-width:760px;margin:auto;padding:12px 0 28px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+}
+.sa-page .sa-hero-pfp{
+  width:104px;height:104px;border:1px solid var(--sa-line2);border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 6px var(--sa-acc-dim);
+  transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .14s;
+}
+.sa-page .sa-hero-pfp:hover{transform:scale(1.05)}
+.sa-page .sa-hero-pfp:active{transform:scale(.96)}
+.sa-page .sa-title{
+  margin:26px 0 0;font:600 clamp(34px,4.6vw,52px)/1.05 var(--font-sans);
+  letter-spacing:-.025em;color:var(--sa-ink);
+}
+.sa-page .sa-by{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;margin:16px 0 0}
+.sa-page .sa-by i{flex:0 1 84px;height:1px;background:var(--sa-line2)}
+.sa-page .sa-by span{font:500 11.5px var(--font-mono,'JetBrains Mono',monospace);letter-spacing:.46em;text-transform:uppercase;color:var(--sa-ink3);padding-left:.46em}
+.sa-page .sa-hero .sa-bubble{
+  min-height:26px;margin:20px 0 28px;max-width:560px;
+  font:400 clamp(15px,1.6vw,18px)/1.5 var(--font-sans);color:var(--sa-ink2);
+}
+
+@keyframes saRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sa-page .sa-hero>*{animation:saRise .55s cubic-bezier(.2,.8,.2,1) both}
+.sa-page .sa-hero>:nth-child(2){animation-delay:.05s}.sa-page .sa-hero>:nth-child(3){animation-delay:.1s}
+.sa-page .sa-hero>:nth-child(4){animation-delay:.15s}.sa-page .sa-hero>:nth-child(n+5){animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){.sa-page .sa-hero>*{animation:none}}
+.sa-page .sa-app.calm .sa-hero>*,.ss-reduce-motion .sa-page .sa-hero>*{animation:none}
+
+/* the old greeting wrapper (face + bubble row) just passes the bubble through */
+.sa-page .sa-greet{display:contents}
+
+/* suggestion pills (kills the 3D floating cards) */
+.sa-page .sa-sugs{display:block;width:100%;max-width:760px;margin-inline:auto}
+.sa-page .sa-track{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0}
+.sa-page .sa-sug{
+  position:relative;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;
+  width:auto;height:42px;min-height:0;padding:0 18px 0 14px;border-radius:999px;
+  border:1px solid var(--sa-line2);background:transparent;color:var(--sa-ink);
+  box-shadow:none;transform:none;transform-style:flat;animation:none;will-change:auto;white-space:nowrap;
+  transition:background .2s,border-color .2s,transform .15s;
+}
+.sa-page .sa-sug::after{display:none}
+.sa-page .sa-sug:hover,.sa-page .sa-sug:focus-visible{background:var(--sa-acc-dim);border-color:var(--sa-ink3);transform:none;box-shadow:none}
+.sa-page .sa-sug:active{transform:scale(.97)}
+.sa-page .sa-ic{display:grid;place-items:center;width:auto;height:auto;border:0;border-radius:0;background:none;box-shadow:none;transform:none}
+.sa-page .sa-sug .sa-ic .sa-fi{width:18px;height:18px}
+.sa-page .sa-st{display:block;transform:none}
+.sa-page .sa-st b{font:500 14px/1 var(--font-sans);color:var(--sa-ink)}
+.sa-page .sa-st small{display:none}
+
+/* ---------------- composer (two rows like Academics: type on top, tools underneath) ---------------- */
+.sa-page .sa-composer{padding:8px clamp(20px,6vw,96px) 24px}
+.sa-page .sa-att,.sa-page .sa-box,.sa-page .sa-hint{max-width:780px;margin-inline:auto}
+.sa-page .sa-box{
+  display:grid;grid-template-columns:auto auto 1fr auto auto auto;align-items:center;column-gap:2px;row-gap:0;
+  padding:8px 10px 8px 10px;border-radius:24px;border:1px solid var(--sa-line2);background:var(--sa-surface);
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;transition:none;
+}
+.sa-page .sa-box:focus-within{border-color:var(--sa-line2);box-shadow:none}
+.sa-page .sa-box textarea{
+  grid-row:1;grid-column:1/-1;width:100%;min-height:26px;max-height:180px;padding:10px 8px 8px;
+  font:15px/1.55 var(--font-sans);color:var(--sa-ink);
+}
+/* no rectangle / glow when you click or type in the box */
+.sa-page .sa-box textarea,.sa-page .sa-box textarea:hover,.sa-page .sa-box textarea:focus,.sa-page .sa-box textarea:focus-visible,.sa-page .sa-box textarea:active{
+  outline:0!important;box-shadow:none!important;border:0!important;background:transparent!important;-webkit-appearance:none;appearance:none;
+}
+.sa-page .sa-box:focus,.sa-page .sa-box:focus-visible{outline:0}
+
+.sa-page .sa-persona,.sa-page .sa-clip,.sa-page .sa-mic{
+  position:relative;grid-row:2;align-self:center;width:38px;height:38px;border:0;border-radius:50%;
+  background:none;color:var(--sa-ink2);cursor:pointer;display:grid;place-items:center;transition:background .2s,color .2s;
+}
+.sa-page .sa-persona{grid-column:1}
+.sa-page .sa-clip{grid-column:2}
+.sa-page .sa-mic{grid-column:5}
+.sa-page .sa-persona:hover,.sa-page .sa-clip:hover,.sa-page .sa-mic:hover{background:var(--sa-acc-dim);color:var(--sa-ink)}
+.sa-page .sa-persona .sa-fi{width:22px;height:22px;transition:transform .25s cubic-bezier(.2,.9,.3,1.2)}
+.sa-page .sa-persona:has(+ .sa-pmenu.open) .sa-fi{transform:rotate(45deg)}
+.sa-page .sa-persona.alt::after{top:7px;right:7px;background:var(--sa-ink)}
+.sa-page .sa-clip .sa-fi{width:20px;height:20px}
+
+/* model selector */
+.sa-page .sa-model{
+  grid-row:2;grid-column:4;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 8px 0 12px;margin-right:4px;
+  border:0;border-radius:999px;background:none;color:var(--sa-ink2);font:500 13px var(--font-sans);cursor:pointer;
+  transition:background .2s,color .2s;white-space:nowrap;
+}
+.sa-page .sa-model:hover,.sa-page .sa-model.open{background:var(--sa-acc-dim);color:var(--sa-ink)}
+.sa-page .sa-model .sa-fi{width:14px;height:14px;transition:transform .2s}
+.sa-page .sa-model.open .sa-fi{transform:rotate(180deg)}
+.sa-page .sa-mpop{
+  display:none;position:absolute;right:8px;bottom:calc(100% + 10px);z-index:30;width:252px;padding:6px;
+  border:1px solid var(--sa-line2);border-radius:16px;background:var(--sa-glass-hi);box-shadow:var(--sa-pop-shadow);
+}
+.sa-page .sa-mpop.open{display:block}
+.sa-page .sa-mpop b{display:block;padding:9px 10px 4px;font:600 10.5px var(--font-sans);letter-spacing:.9px;text-transform:uppercase;color:var(--sa-ink3)}
+.sa-page .sa-mpop button{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;
+  background:none;color:var(--sa-ink2);font:500 13.5px var(--font-sans);text-align:left;cursor:pointer;
+}
+.sa-page .sa-mpop button small{font:400 11.5px var(--font-sans);color:var(--sa-ink3)}
+.sa-page .sa-mpop button:hover{background:var(--sa-acc-dim);color:var(--sa-ink)}
+.sa-page .sa-mpop button.on{color:var(--sa-ink);background:var(--sa-acc-dim)}
+
+.sa-page .sa-send{
+  grid-row:2;grid-column:6;align-self:center;width:38px;height:38px;border-radius:50%;
+  background:var(--sa-ink);color:var(--sa-bg);box-shadow:none;transition:opacity .2s,transform .15s;
+}
+.sa-page .sa-send:hover{transform:scale(1.05);box-shadow:none}
+.sa-page .sa-send.empty:not(.stop){opacity:.3;transform:none}
+.sa-page .sa-hint{margin-top:10px;padding:0;text-align:center;font:11.5px var(--font-sans);color:var(--sa-ink3)}
+
+/* ---------------- messages ---------------- */
+.sa-page .sa-msg{max-width:760px}
+.sa-page .sa-av{width:30px;height:30px;border:0;margin-top:2px}
+.sa-page .sa-msg.ai .sa-b{padding:2px 0;border:0;border-radius:0;background:none;box-shadow:none;font-size:15px;line-height:1.7;color:var(--sa-ink)}
+.sa-page .sa-msg.user .sa-b{
+  padding:11px 16px;border:1px solid var(--sa-line);border-radius:20px 20px 6px 20px;
+  background:var(--sa-surface2);color:var(--sa-ink);box-shadow:none;
+}
+.sa-page .sa-code{background:#0f0f0f;border-color:rgba(255,255,255,.1);border-radius:12px}
+.sa-page .sa-mq,.sa-page .sa-ac,.sa-page .sa-chip{background:var(--sa-surface);border-color:var(--sa-line2)}
+
+/* ---------------- menus, modals, toast ---------------- */
+.sa-page .sa-pop,.sa-page .sa-pmenu,.sa-page .sa-cmenu,.sa-page .sa-card,.sa-page .sa-toast{
+  background:var(--sa-glass-hi);-webkit-backdrop-filter:none;backdrop-filter:none;
+  border-color:var(--sa-line2);box-shadow:var(--sa-pop-shadow);
+}
+.sa-page .sa-pmenu{border-radius:16px;left:8px}
+.sa-page .sa-modal{background:rgba(0,0,0,.5);-webkit-backdrop-filter:none;backdrop-filter:none}
+.sa-page .sa-done{background:var(--sa-ink);color:var(--sa-bg)}
+
+/* ---------------- light mode: code blocks stay readable ---------------- */
+body.sa-page.light-mode .sa-code{background:#f4f4f4;border-color:rgba(0,0,0,.1);--code-text:#1c1c1c;--code-header-bg:#e9e9e9}
+body.sa-page.light-mode .sa-code .t-c{color:#7a8290}
+body.sa-page.light-mode .sa-code .t-s{color:#2f7d3a}
+body.sa-page.light-mode .sa-code .t-n{color:#a86a00}
+body.sa-page.light-mode .sa-code .t-k{color:#7a45d1}
+body.sa-page.light-mode .sa-code .t-b,
+body.sa-page.light-mode .sa-code .t-f,
+body.sa-page.light-mode .sa-code .t-p{color:#1b6fb8}
+body.sa-page.light-mode .sa-code .t-t{color:#b85a1f}
+body.sa-page.light-mode .sa-code .t-v{color:#9a6a1a}
+body.sa-page.light-mode .sa-gn{background:rgba(0,0,0,.04)}
+
+/* ---------------- tablet / mobile ---------------- */
+@media (max-width:850px){
+  .sa-page .sa-side{width:min(300px,86vw);padding:calc(22px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
+  .sa-page .sa-app.min .sa-side{width:min(300px,86vw)}
+  .sa-page .sa-logo{padding:2px 8px 18px}
+  .sa-page .sa-nav{height:46px}
+  .sa-page .sa-nav.on::before{left:-14px}
+  .sa-page .sa-app.min .sa-logo{justify-content:flex-start;padding:2px 8px 18px}
+  .sa-page .sa-app.min .sa-bt{display:inline}
+  .sa-page .sa-app.min .sa-nav,.sa-page .sa-app.min .sa-acct,.sa-page .sa-app.min .sa-up{justify-content:flex-start;padding-inline:12px}
+  .sa-page .sa-app.min .sa-up{padding:10px 12px}
+
+  .sa-page .sa-app .sa-top,.sa-page .sa-app.chatting .sa-top{padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;gap:6px}
+  .sa-page .sa-app .sa-top{border-bottom:0}
+  .sa-page .sa-app.chatting .sa-top{border-bottom:1px solid var(--sa-line)}
+  .sa-page .sa-menu-btn{display:grid;place-items:center;width:42px;height:42px;font-size:20px}
+  .sa-page .sa-top-t{font-size:18px}
+  .sa-page .sa-top-s{font-size:12.5px}
+
+  .sa-page .sa-scroll{padding:10px 16px}
+  .sa-page .sa-hero{margin:auto;padding:0 0 20px}
+  .sa-page .sa-hero-pfp{width:88px;height:88px;box-shadow:0 0 0 5px var(--sa-acc-dim)}
+  .sa-page .sa-title{margin-top:20px;font-size:34px}
+  .sa-page .sa-by{gap:12px;margin-top:12px}
+  .sa-page .sa-by i{flex-basis:34px}
+  .sa-page .sa-by span{font-size:10.5px;letter-spacing:.34em;padding-left:.34em}
+  .sa-page .sa-hero .sa-bubble{margin:16px 0 22px;font-size:15px}
+
+  /* one slow row of pills that slides on its own (the existing JS clones + scrolls it) */
+  .sa-page .sa-sugs{display:block;max-width:none;width:calc(100% + 32px);margin-inline:-16px;overflow-x:auto;overflow-y:hidden}
+  .sa-page .sa-track{flex-wrap:nowrap;justify-content:flex-start;width:max-content;gap:8px;padding:4px 16px}
+  .sa-page .sa-sug{flex:0 0 auto;width:auto;height:42px;min-height:0;padding:0 16px 0 12px;border-radius:999px;font-size:13px}
+
+  .sa-page .sa-composer{padding:6px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+  .sa-page .sa-box{padding:8px 8px 8px 8px;border-radius:24px}
+  .sa-page .sa-box textarea{padding:8px 8px 6px;font-size:16px}
+  .sa-page .sa-persona,.sa-page .sa-clip,.sa-page .sa-mic{width:40px;height:40px}
+  .sa-page .sa-send{width:40px;height:40px}
+  .sa-page .sa-model{padding:0 6px 0 10px;font-size:12.5px}
+  .sa-page .sa-pmenu{left:0;right:0}
+  .sa-page .sa-mpop{left:8px;right:8px;width:auto;max-height:55dvh;overflow-y:auto;scrollbar-width:none}
+  .sa-page .sa-msg{max-width:100%}
+}
+@media (max-width:380px){
+  .sa-page .sa-sugs{display:block}
+  .sa-page .sa-title{font-size:30px}
+  .sa-page .sa-model span{max-width:96px;overflow:hidden;text-overflow:ellipsis}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .sa-page .sa-hero-pfp,.sa-page .sa-persona .sa-fi,.sa-page .sa-up{transition:none}
+}
+.ss-reduce-motion .sa-page .sa-hero-pfp,.sa-page.ss-reduce-motion .sa-hero-pfp{transition:none}
+
+/* ==========================================================================
+   BATCH 2 — hero + message box glow-up (modern UI only)
+   ========================================================================== */
+@property --saA{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes saSpin{to{--saA:360deg}}
+@keyframes saFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes saDrift{0%,100%{transform:translate3d(-4%,0,0) scale(1)}50%{transform:translate3d(4%,3%,0) scale(1.12)}}
+.sa-page{--sa-aur1:rgba(160,175,255,.17);--sa-aur2:rgba(245,197,66,.10);--sa-aur3:rgba(255,255,255,.07)}
+body.sa-page.light-mode{--sa-aur1:rgba(110,125,255,.16);--sa-aur2:rgba(245,197,66,.20);--sa-aur3:rgba(0,0,0,.04)}
+
+/* soft aurora behind everything while the hero is showing */
+.sa-page .sa-hero{position:relative;isolation:isolate}
+.sa-page .sa-hero::before,.sa-page .sa-hero::after{content:'';position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(70px)}
+.sa-page .sa-hero::before{top:-60px;left:50%;width:min(520px,80vw);height:300px;margin-left:-260px;background:radial-gradient(closest-side,var(--sa-aur1),transparent);animation:saDrift 14s ease-in-out infinite}
+.sa-page .sa-hero::after{top:40px;left:50%;width:min(380px,70vw);height:240px;margin-left:-60px;background:radial-gradient(closest-side,var(--sa-aur2),transparent);animation:saDrift 18s ease-in-out -6s infinite reverse}
+
+/* pfp: spinning gradient ring + gentle float */
+.sa-page .sa-hero-pfp{
+  width:112px;height:112px;border:3px solid transparent;
+  background:linear-gradient(var(--sa-bg),var(--sa-bg)) padding-box,
+             conic-gradient(from var(--saA),#f5c542,#9aa8ff,#ffffff,#f5c542) border-box;
+  box-shadow:0 14px 40px -14px var(--sa-aur1),0 0 0 7px var(--sa-acc-dim);
+  animation:saSpin 8s linear infinite,saFloat 6s ease-in-out infinite;
+}
+.sa-page .sa-hero>.sa-hero-pfp{animation:saSpin 8s linear infinite,saFloat 6s ease-in-out infinite}
+
+/* title: soft light sweep through the letters */
+.sa-page .sa-title{
+  background:linear-gradient(100deg,var(--sa-ink) 0%,var(--sa-ink) 38%,var(--sa-ink3) 50%,var(--sa-ink) 62%,var(--sa-ink) 100%) 0 0/250% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:saRise .55s cubic-bezier(.2,.8,.2,1) both,saSheen 7s ease-in-out 1s infinite;
+}
+@keyframes saSheen{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+
+/* greeting bubble becomes a little glass pill */
+.sa-page .sa-hero .sa-bubble{
+  display:inline-block;min-height:0;padding:10px 20px;margin:20px 0 26px;border:1px solid var(--sa-line);border-radius:999px;
+  background:var(--sa-acc-dim);color:var(--sa-ink2);
+}
+.sa-page .sa-hero .sa-bubble:empty{display:none}
+
+/* desktop: suggestion pills turn into a 3-column card grid with a cursor spotlight */
+@media (min-width:851px){
+  .sa-page .sa-hero{max-width:840px}
+  .sa-page .sa-sugs{max-width:840px}
+  .sa-page .sa-track{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .sa-page .sa-sug{
+    height:auto;min-height:78px;padding:14px 16px;justify-content:flex-start;gap:14px;text-align:left;border-radius:16px;
+    background:radial-gradient(220px circle at var(--gx,50%) var(--gy,50%),var(--sa-acc-dim),transparent 70%),var(--sa-surface);
+    white-space:normal;
+  }
+  .sa-page .sa-sug:hover,.sa-page .sa-sug:focus-visible{border-color:var(--sa-ink3);transform:translateY(-3px)!important;box-shadow:0 16px 34px -18px rgba(0,0,0,.6)}
+  .sa-page .sa-sug:active{transform:translateY(-1px) scale(.98)!important}
+  .sa-page .sa-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--sa-acc-dim);border:1px solid var(--sa-line)}
+  .sa-page .sa-sug .sa-ic .sa-fi{width:20px;height:20px;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+  .sa-page .sa-sug:hover .sa-ic .sa-fi{transform:rotate(-8deg) scale(1.15)}
+  .sa-page .sa-st{display:grid;gap:3px;min-width:0}
+  .sa-page .sa-st b{font:600 14px/1.2 var(--font-sans)}
+  .sa-page .sa-st small{display:block;font:400 12px/1.3 var(--font-sans);color:var(--sa-ink3);white-space:normal}
+}
+
+/* message box: lifts and brightens when you focus it (no outline on the text itself) */
+.sa-page .sa-box{
+  background:linear-gradient(180deg,var(--sa-glass-hi),var(--sa-surface));
+  box-shadow:0 10px 36px -18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+  transition:border-color .25s,box-shadow .25s,transform .25s;
+}
+body.sa-page.light-mode .sa-box{box-shadow:0 10px 30px -18px rgba(0,0,0,.25),inset 0 1px 0 #fff}
+.sa-page .sa-box:focus-within{border-color:var(--sa-ink3);box-shadow:0 0 0 4px var(--sa-acc-dim),0 16px 44px -18px rgba(0,0,0,.6)}
+.sa-page .sa-persona:hover .sa-fi{transform:rotate(90deg)}
+.sa-page .sa-clip:hover .sa-fi{transform:rotate(-14deg)}
+.sa-page .sa-clip .sa-fi{transition:transform .25s}
+.sa-page .sa-model{border:1px solid var(--sa-line);background:var(--sa-acc-dim)}
+.sa-page .sa-model:hover,.sa-page .sa-model.open{border-color:var(--sa-line2)}
+.sa-page .sa-send{background:linear-gradient(145deg,#ffffff,#cfcfcf)}
+body.sa-page.light-mode .sa-send{background:linear-gradient(145deg,#2a2a2a,#000)}
+.sa-page .sa-send:not(.empty):not(.stop){box-shadow:0 8px 22px -8px var(--sa-aur1),0 0 0 3px var(--sa-acc-dim)}
+.sa-page .sa-send .sa-i-send{transition:transform .2s}
+.sa-page .sa-send:not(.empty):hover .sa-i-send{transform:translate(2px,-2px)}
+.sa-page .sa-hint{opacity:.7}
+
+/* calm / low-power / reduced motion: keep the look, stop the movement */
+@media (prefers-reduced-motion:reduce){
+  .sa-page .sa-hero::before,.sa-page .sa-hero::after,.sa-page .sa-hero-pfp,.sa-page .sa-title{animation:none}
+}
+.sa-page .sa-app.calm .sa-hero::before,.sa-page .sa-app.calm .sa-hero::after,.sa-page .sa-app.calm .sa-hero-pfp,.sa-page .sa-app.calm .sa-title,
+.ss-reduce-motion .sa-page .sa-hero::before,.ss-reduce-motion .sa-page .sa-hero::after,.ss-reduce-motion .sa-page .sa-hero-pfp,.ss-reduce-motion .sa-page .sa-title,
+.ss-urm .sa-hero::before,.ss-urm .sa-hero::after,.ss-urm .sa-hero-pfp,.ss-urm .sa-title{animation:none}
+.ss-urm .sa-hero::before,.ss-urm .sa-hero::after{display:none}
+@media (max-width:850px){.sa-page .sa-hero-pfp{width:96px;height:96px}.sa-page .sa-hero::before,.sa-page .sa-hero::after{filter:blur(50px)}}
+
+/* ==========================================================================
+   BATCH 3 — chat messages, code blocks, action bar, header (modern UI only)
+   ========================================================================== */
+@keyframes saWave{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+@keyframes saCaret{0%,100%{opacity:1}50%{opacity:.15}}
+.sa-page ::selection{background:var(--sa-acc-glow)}
+
+/* header once a chat is open: frosted bar + a tiny "online" dot */
+.sa-page .sa-app.chatting .sa-top{background:color-mix(in srgb,var(--sa-bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:5}
+.sa-page .sa-app.chatting .sa-top-t::after{content:'';display:inline-block;width:7px;height:7px;margin-left:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.18);vertical-align:middle;transform:translateY(-1px)}
+/* messages fade in under the header instead of being cut off */
+.sa-page .sa-app.chatting .sa-scroll{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22px);mask-image:linear-gradient(180deg,transparent 0,#000 22px)}
+
+/* avatar */
+.sa-page .sa-av{box-shadow:0 0 0 3px var(--sa-acc-dim);border:1px solid var(--sa-line2)}
+.sa-page .sa-msg{margin-bottom:26px}
+
+/* your messages: soft raised bubble */
+.sa-page .sa-msg.user .sa-b{
+  padding:12px 18px;border:1px solid var(--sa-line2);border-radius:22px 22px 6px 22px;
+  background:linear-gradient(180deg,var(--sa-glass-hi),var(--sa-surface2));
+  box-shadow:0 8px 24px -16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);
+}
+body.sa-page.light-mode .sa-msg.user .sa-b{box-shadow:0 8px 22px -16px rgba(0,0,0,.25),inset 0 1px 0 #fff}
+
+/* Spectra's text: clean, readable, nicer typography */
+.sa-page .sa-msg.ai .sa-b{font-size:15.5px;line-height:1.75}
+.sa-page .sa-b .sa-h{letter-spacing:-.01em}
+.sa-page .sa-b a{color:var(--sa-ink);text-decoration:underline;text-decoration-color:var(--sa-line2);text-underline-offset:3px;transition:text-decoration-color .2s}
+.sa-page .sa-b a:hover{text-decoration-color:var(--sa-ink)}
+.sa-page .sa-b code{padding:2px 7px;border:1px solid var(--sa-line);border-radius:6px;background:var(--sa-acc-dim);font-size:.86em}
+.sa-page .sa-b blockquote{margin:12px 0;padding:4px 0 4px 16px;border-left:2px solid var(--sa-line2);color:var(--sa-ink2)}
+.sa-page .sa-b ul,.sa-page .sa-b ol{margin:8px 0 8px 22px}
+.sa-page .sa-b li::marker{color:var(--sa-ink3)}
+
+/* thinking dots wave + modern streaming caret */
+.sa-page .sa-dots{gap:6px;padding:12px 0}
+.sa-page .sa-dots i{width:7px;height:7px;animation:saWave 1.2s ease-in-out infinite}
+.sa-page .sa-msg.live .sa-b::after{content:'';display:inline-block;width:8px;height:8px;margin-left:5px;border-radius:50%;background:var(--sa-ink);vertical-align:baseline;animation:saCaret 1s ease-in-out infinite}
+
+/* code blocks: editor-style card */
+.sa-page .sa-code{margin:16px 0;border-radius:14px;border:1px solid var(--sa-line2);background:#0c0c0c;box-shadow:0 12px 30px -20px rgba(0,0,0,.8)}
+.sa-page .sa-code-h{
+  padding:9px 12px 9px 66px;border-bottom:1px solid var(--sa-line);background-color:#141414;
+  background-image:radial-gradient(circle at 17px 50%,var(--sa-ink3) 0 4px,transparent 4.5px),radial-gradient(circle at 33px 50%,var(--sa-ink3) 0 4px,transparent 4.5px),radial-gradient(circle at 49px 50%,var(--sa-ink3) 0 4px,transparent 4.5px);
+  background-repeat:no-repeat;font:500 11px var(--font-mono,'JetBrains Mono',monospace);letter-spacing:.08em;color:var(--sa-ink2);
+}
+.sa-page .sa-code-h button{padding:4px 10px;border-radius:999px;border-color:var(--sa-line2);font:500 11px var(--font-mono,'JetBrains Mono',monospace);letter-spacing:.02em;transition:background .2s,border-color .2s,color .2s}
+.sa-page .sa-code-h button:hover{background:var(--sa-acc-dim)}
+.sa-page .sa-code pre{padding:14px 0}
+/* long code that is folded: fade the bottom */
+.sa-page .sa-msg:not(.live) .sa-code.long:not(.open) pre{-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);mask-image:linear-gradient(180deg,#000 80%,transparent)}
+body.sa-page.light-mode .sa-code-h{background-color:#ececec;background-image:radial-gradient(circle at 17px 50%,#bdbdbd 0 4px,transparent 4.5px),radial-gradient(circle at 33px 50%,#bdbdbd 0 4px,transparent 4.5px),radial-gradient(circle at 49px 50%,#bdbdbd 0 4px,transparent 4.5px)}
+
+/* action bar: a small floating pill */
+.sa-page .sa-act{display:inline-flex;gap:1px;margin-top:10px;padding:3px;border:1px solid var(--sa-line);border-radius:999px;background:var(--sa-surface);transform:translateY(-3px);transition:opacity .2s,transform .2s}
+.sa-page .sa-msg:hover .sa-act,.sa-page .sa-msg.last .sa-act{transform:none}
+.sa-page .sa-act button{width:32px;height:30px;border-radius:999px;transition:background .15s,color .15s,transform .15s}
+.sa-page .sa-act button:active{transform:scale(.88)}
+.sa-page .sa-act button.on{background:var(--sa-ink);color:var(--sa-bg)}
+@media (hover:none){.sa-page .sa-act{opacity:1;transform:none}}
+
+/* attachments + images in your messages */
+.sa-page .sa-msg.user .sa-imgs img{border:1px solid var(--sa-line2);border-radius:14px}
+
+@media (max-width:850px){
+  .sa-page .sa-msg.ai .sa-b{font-size:15px}
+  .sa-page .sa-code{border-radius:12px;margin:12px -4px}
+  .sa-page .sa-msg.user .sa-b{max-width:88%}
+}
+@media (prefers-reduced-motion:reduce){.sa-page .sa-dots i,.sa-page .sa-msg.live .sa-b::after{animation:none}.sa-page .sa-act{transition:none}}
+.ss-reduce-motion .sa-page .sa-dots i,.ss-reduce-motion .sa-page .sa-msg.live .sa-b::after,.ss-urm .sa-dots i{animation:none}
+
+/* once a chat has messages the hero must really leave (same specificity as the hero's display:flex above, so say it explicitly) */
+.sa-page .sa-hero.gone{display:none}
+.sa-page .sa-msg.live .sa-b:has(.sa-dots)::after{content:none;display:none}
+.sa-page .sa-act{align-self:flex-start;height:fit-content;width:fit-content}
+
+/* "+" menu categories */
+.sa-page .sa-pmenu{padding:6px 6px 8px}
+.sa-page .sa-pmenu .sa-ch{display:flex;align-items:center;gap:10px;padding:12px 10px 5px;font:600 10.5px var(--font-sans);letter-spacing:.9px;text-transform:uppercase;color:var(--sa-ink3)}
+.sa-page .sa-pmenu .sa-ch::after{content:'';flex:1;height:1px;background:var(--sa-line)}
+.sa-page .sa-pmenu .sa-ch:first-child{padding-top:6px}
+.sa-page .sa-pmenu button{border-radius:10px}
+
+.sa-page .sa-pmenu .sa-ch::after{order:1}
+.sa-page .sa-pmenu .sa-ch .sa-chv{order:2;margin-left:0;color:var(--sa-ink3)}
+.sa-page .sa-pmenu .sa-ch:hover .sa-chv{color:var(--sa-ink)}
+.sa-page .sa-pmenu .sa-ch:focus-visible{outline:0;background:var(--sa-acc-dim);border-radius:8px}

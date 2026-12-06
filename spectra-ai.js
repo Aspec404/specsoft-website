@@ -29,7 +29,7 @@ let atts = [], pendingImgs = [];
 const modes = () => ({ think: false, search: false, research: false, ...LS('sa.modes', {}) });
 const THINK = 'Think through the problem step by step, double-check your work, then give a clear final answer.';
 const backend = () => LS('sa.dev', null) ? 'direct' : LAUNCH;
-const CFG = () => ({ nick: '', expr: true, typing: true, persona: '', enter: true, enterM: false, autotitle: true, memOn: true, recall: true, automem: true, notif: false, sound: false, shortcuts: true, len: 'normal', emo: 'normal', fs: 1, art: true, grid: true, calm: false, ...LS('sa.cfg', {}) });
+const CFG = () => ({ nick: '', expr: true, typing: true, persona: '', enter: true, enterM: false, autotitle: true, memOn: true, recall: true, automem: true, notif: false, sound: false, shortcuts: true, len: 'normal', emo: 'normal', fs: 1, art: true, grid: true, calm: false, legacy: false, ...LS('sa.cfg', {}) });
 const PERSONAS = [
   { id: 'custom', n: 'Use my custom one', i: 'pen', p: '' },
   { id: 'spectra', n: 'Spectra (Default)', i: 'spark', p: '' },
@@ -732,8 +732,7 @@ function drawMenu(sub) {
     let g0 = ''; pMenu.innerHTML = back + MODELS.map(x => (x.g !== g0 ? '<div class="sa-h">' + (g0 = x.g) + '</div>' : '') + '<button type="button" data-mdl="' + x.id + '"' + (x.id === model().id ? ' class="cur"' : '') + '>' + ico('cube') + '<span>' + x.n + '<small>' + x.d + '</small></span>' + (x.id === model().id ? '<em class="on">On</em>' : '') + '</button>').join('');
   } else {
     pMenu.innerHTML = TOOLS.map(t => '<button type="button" data-t="' + t[0] + '">' + ico(t[1]) + '<span>' + t[2] + '</span>' + (m[t[0]] ? '<em class="on">On</em>' : '') + '</button>').join('') +
-      '<div class="sa-sep"></div><button type="button" data-persona="1">' + ico('spark') + '<span>Persona: ' + persona().n + '</span><em>\u203a</em></button>' +
-      '<button type="button" data-model="1">' + ico('cube') + '<span>Model: ' + model().n + '</span><em>\u203a</em></button>';
+      '<div class="sa-sep"></div><button type="button" data-persona="1">' + ico('spark') + '<span>Persona: ' + persona().n + '</span><em>\u203a</em></button>';   /* the Model row was removed: the message box has its own model selector now */
   }
 }
 const MODE_META = { think: ['brain', 'Deep reasoning'], search: ['globe', 'Web search'], research: ['radar', 'Deep research'] };
@@ -885,6 +884,7 @@ function applyCfg() {
   const c = CFG();
   app.style.setProperty('--sa-fs', c.fs);
   app.classList.toggle('no-art', !c.art); app.classList.toggle('no-grid', !c.grid); app.classList.toggle('calm', !!c.calm);
+  if (window.SpectraLegacy) window.SpectraLegacy.set(!!c.legacy);   // old UI on/off (defined in the html head)
   const hint = $('.sa-hint'); if (hint) hint.textContent = (c.enter ? 'Enter to send \u00b7 Shift+Enter for a new line' : MOD + '+Enter to send \u00b7 Enter for a new line') + ' \u00b7 Spectra can make mistakes';
   if (!c.expr) { mood = ''; $$('.sa-face').forEach(i => { i.src = PFP; }); }
   drawP();
@@ -961,6 +961,7 @@ const PANES = {
   look() {
     const c = CFG();
     return sec('Look') +
+      r('Use Spectra Chat Legacy', 'Switches back to the old Spectra chat look. Your chats and settings stay the same.', sw('legacy', c.legacy)) +
       r('Text size', 'For Spectra\'s messages.', seg('fs', [[0.92, 'Small'], [1, 'Default'], [1.1, 'Large'], [1.2, 'XL']], +c.fs), 1) +
       r('Background art', 'The big Spectra artwork behind the chat.', sw('art', c.art)) +
       r('Grid background', 'The hairline grid with the cursor glow.', sw('grid', c.grid)) +

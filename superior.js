@@ -200,6 +200,23 @@
     function ls(name) { try { return localStorage.getItem('specsoft.superior.' + name + '.' + myId) || ''; } catch (e) { return ''; } }
     function lsSet(name, v) { try { localStorage.setItem('specsoft.superior.' + name + '.' + myId, v); } catch (e) { /* storage blocked */ } }
 
+    // Superior ended: drop the Superior frame / title / theme this member still has on (the server already hides them from everyone).
+    // Checked at most every 6 hours per browser, so normal members do not pay for it on every page.
+    var cleanedAt = 0;
+    function expireCleanup() {
+        var c = client();
+        if (!c || !myId || has(myId)) return Promise.resolve();
+        var last = Number(ls('cleanAt')) || 0;
+        if (Date.now() - Math.max(last, cleanedAt) < 6 * 3600 * 1000) return Promise.resolve();
+        cleanedAt = Date.now(); lsSet('cleanAt', String(cleanedAt));
+        return Promise.resolve(c.rpc('superior_cleanup')).then(function (res) {
+            var gone = (res && !res.error && res.data && res.data.cleared) || [];
+            if (gone.indexOf('frame') >= 0 && window.SpecFrames && window.SpecFrames.setMine) window.SpecFrames.setMine(myId, null);
+            if (gone.indexOf('title') >= 0 && window.SpecTitles && window.SpecTitles.setMine) window.SpecTitles.setMine(myId, null);
+            if (gone.indexOf('theme') >= 0 && window.SpecThemes && window.SpecThemes.setMine) window.SpecThemes.setMine(null);
+        }).catch(function () { /* superior_cleanup not installed yet: run supabase-membership-expiry.sql */ });
+    }
+
     // Asks my_membership: also keeps the gold look in sync, so a staff grant shows up WITHOUT a refresh.
     function checkGrant(force, live) {
         var c = client();
@@ -213,7 +230,8 @@
             mineOn = active;
             if (!active) cache.set(myId, { at: Date.now(), on: false });
             paintUi();
-            if (!active) { why = 'my_membership says Superior is NOT active on this account'; return; }
+            if (active) { cleanedAt = 0; try { localStorage.removeItem('specsoft.superior.cleanAt.' + myId); } catch (e) { /* ignore */ } }
+            if (!active) { why = 'my_membership says Superior is NOT active on this account'; return expireCleanup(); }
             var exp = String(m.expires_at || '');
             var granted = ls('equipExp') !== exp;           // new Superior, or staff added days since this browser last saw it
             return offerEquip(c, exp, granted, !!force, !!live);
@@ -343,7 +361,7 @@
                 return Promise.resolve(c.rpc('my_membership')).then(function (r) {
                     mineOn = !!(r && !r.error && r.data && r.data.active);
                 }).catch(function () { /* keep false */ });
-            }).then(paintUi).then(function () { setTimeout(checkGrant, 1200); startPoll(); });
+            }).then(paintUi).then(expireCleanup).then(function () { setTimeout(checkGrant, 1200); startPoll(); });
         }).catch(function () { /* signed out */ });
     }
     function watchAuth() {

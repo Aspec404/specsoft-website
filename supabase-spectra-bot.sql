@@ -1,47 +1,30 @@
 -- ==========================================================================
--- SPECSOFT® Chats: Spectra as a real chat member (her own account + pfp)
+-- SPECSOFT® Chats: Spectra posts in the chat as HERSELF, using the official
+-- "spectra" account (the one tied to specsoftproductions@gmail.com).
 -- Run this ONCE in the Supabase SQL Editor (safe to re-run).
 -- Needs the chat SQL you already ran (chats v3 + community-channels v1/v2).
 --
 -- What it does
---   1) creates a locked "Spectra" account (nobody can log in as her) and her profile,
---      with the pfp https://specsoftdev.netlify.app/assets/spectra/spectra-pfp.jpg
---      (profiles only accept https:// links, so the full address is needed.
---       Different site address? Change the avatar_url line below and re-run.)
---   2) adds chat_spectra_post(): lets ONLY the spectra-chat edge function (service role)
---      post a message as Spectra, after checking the person who asked really can post there
---      (member of the chat, can see the channel, not blocked, thread not locked...).
+--   * adds chat_spectra_post(): lets ONLY the spectra-chat edge function (service role)
+--     post a message as the "spectra" account, after checking the person who asked really
+--     can post there (member of the chat, can see the channel, not blocked, thread not locked...).
+--   * nobody has to log in as Spectra: the server posts for her.
+--   * (optional, at the bottom) set her display name and pfp.
 -- ==========================================================================
 
+-- cleanup: only if you ran the EARLIER version of this file that made a separate bot account.
+-- It removes that bot (and anything it posted). Does nothing if it never existed.
 do $$
 declare
-  v_id uuid := '5bec7a00-5bec-4a00-8bec-5bec7a000001';
+  v_bot constant uuid := '5bec7a00-5bec-4a00-8bec-5bec7a000001';
 begin
-  if exists (select 1 from public.profiles where lower(username) = 'spectra_ai' and id <> v_id) then
-    raise exception 'The username "spectra_ai" already belongs to a real member. Rename that member first, then run this file again.';
+  if exists (select 1 from auth.users where id = v_bot and email like '%@bot.specsoft.invalid') then
+    update public.chat_rooms set last_message_id = null
+      where last_message_id in (select id from public.chat_messages where sender_id = v_bot);
+    delete from public.chat_inbox where from_id = v_bot;
+    delete from public.chat_messages where sender_id = v_bot;
+    delete from auth.users where id = v_bot;        -- her profile goes with it
   end if;
-
-  -- a locked auth account: no password, a fake email that cannot receive mail, banned from signing in
-  insert into auth.users (
-    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at, banned_until,
-    confirmation_token, recovery_token, email_change_token_new, email_change
-  ) values (
-    '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-    'spectra-ai@bot.specsoft.invalid', '', now(),
-    '{"provider":"email","providers":["email"]}'::jsonb, '{"bot":true}'::jsonb, now(), now(), 'infinity',
-    '', '', '', ''
-  ) on conflict (id) do nothing;
-
-  insert into public.profiles (id, username, display_name, headline, bio, avatar_url, status)
-  values (
-    v_id, 'spectra_ai', 'Spectra AI', 'SPECSOFT''s official mascot',
-    'Hi, I''m Spectra! Tag me with @spectra_ai in a chat and I''ll summarize, catch you up or answer your questions.',
-    'https://specsoftdev.netlify.app/assets/spectra/spectra-pfp.jpg', 'online'
-  )
-  on conflict (id) do update
-    set username = excluded.username, display_name = excluded.display_name, headline = excluded.headline,
-        bio = excluded.bio, avatar_url = excluded.avatar_url, status = 'online';
 end $$;
 
 create or replace function public.chat_spectra_post(
@@ -58,7 +41,7 @@ security definer
 set search_path = public
 as $$
 declare
-  c_spectra constant uuid := '5bec7a00-5bec-4a00-8bec-5bec7a000001';
+  c_spectra uuid;
   v_kind text;
   v_body text;
   v_role text;
@@ -67,6 +50,10 @@ declare
   v_thr public.chat_threads;
   v_msg public.chat_messages;
 begin
+  -- Spectra = the official account whose username is spectra (looked up here, nothing is hardcoded)
+  select id into c_spectra from public.profiles where lower(username) = 'spectra';
+  if c_spectra is null then raise exception 'spectra_account_missing'; end if;
+
   if p_asker is null or not public.chat_has_membership(p_room, p_asker) then
     raise exception 'not_member';
   end if;
@@ -144,3 +131,14 @@ $$;
 -- the browser must never be able to call this: only the edge function (service role)
 revoke all on function public.chat_spectra_post(uuid, uuid, uuid, text, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.chat_spectra_post(uuid, uuid, uuid, text, uuid, uuid) to service_role;
+
+
+-- ==========================================================================
+-- OPTIONAL: give the official account her chat look. Remove the two dashes in front of the
+-- lines to use it (profiles only accept https:// links, so the full address is needed;
+-- change the domain if yours is different). This edits that account's PUBLIC profile.
+-- ==========================================================================
+-- update public.profiles
+--    set display_name = 'Spectra',
+--        avatar_url   = 'https://specsoftdev.netlify.app/assets/spectra/spectra-pfp.jpg'
+--  where lower(username) = 'spectra';

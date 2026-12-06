@@ -20,7 +20,7 @@
     if (!H) return;
     const S = H.S;
 
-    const TOKEN = /(^|\s)@spectra(?:_ai)?(?![A-Za-z0-9_])/i;      // @spectra or @spectra_ai (her real username)
+    const TOKEN = /(^|\s)@spectra(?:_ai)?(?![A-Za-z0-9_])/i;      // @spectra (her real username); @spectra_ai also works
     const TOKEN_ALL = /(^|\s)@spectra(?:_ai)?(?![A-Za-z0-9_])/ig;
 
     const ICON = {
@@ -157,13 +157,13 @@
         // she answers in the chat: send the person's message normally, then she replies under it (see afterSend)
         if (canPost() && id !== 'reply') {
             if (id === 'ask' && !typed) {
-                setComposer('@spectra_ai ');
+                setComposer('@spectra ');
                 H.composer().focus();
                 H.toast('Type your question after @spectra, then press send.');
                 return;
             }
             ST.pending = { id: id, at: Date.now() };
-            if (id !== 'ask') setComposer('@spectra_ai ' + MENU_TEXT[id]);
+            if (id !== 'ask') setComposer('@spectra ' + MENU_TEXT[id]);
             hideBar();
             ST.dismissed = false;
             H.send();
@@ -171,7 +171,7 @@
         }
         if (id === 'ask') {
             if (!typed) {
-                setComposer('@spectra_ai ');
+                setComposer('@spectra ');
                 H.composer().focus();
                 H.toast('Type your question after @spectra, then press send.');
                 return;
@@ -448,7 +448,7 @@
         mentionItem: function (q) {
             q = String(q || '').toLowerCase();
             if (q && 'spectra_ai'.indexOf(q) !== 0) return null;
-            return { spectra: true, user_id: 'spectra', role: '', profile: { username: 'spectra_ai', display_name: 'Spectra AI' }, rank: -1 };
+            return { spectra: true, user_id: 'spectra', role: '', profile: { username: 'spectra', display_name: 'Spectra' }, rank: -1 };
         },
         avatar: function () { return sparkNode('chsp-avatar'); },
         setPosting: function (v) { ST.posting = !!v; }

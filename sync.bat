@@ -2,7 +2,7 @@
 setlocal
 title SPECSOFT - Sync to Live Site
 color 0A
-set "DEFAULT_RELEASE=2.9.1"
+set "DEFAULT_RELEASE=2.9.2"
 
 cd /d "%~dp0"
 
