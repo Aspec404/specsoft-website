@@ -22,57 +22,62 @@
 <body class="gl-body">
     <script>try{var s=JSON.parse(localStorage.getItem('specsoft.settings.v1')||'{}')||{};var t=localStorage.getItem('specsoft-theme');if(s.theme==='system'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';localStorage.setItem('specsoft-theme',t)}if(t==='light')document.body.classList.add('light-mode')}catch(e){}</script>
 
-    <div class="grid-bg"></div>
-    <div class="scanlines"></div>
-    <div class="vignette"></div>
-
     <div class="gl-app" id="glApp">
 
-        <!-- ======================= TOP BAR ======================= -->
-        <!-- ======================= SIDEBAR ======================= -->
-        <aside class="gl-sidebar" aria-label="SPECSOFT navigation">
+        <!-- ======================= LEFT RAIL ======================= -->
+        <aside class="gl-rail" aria-label="Global chat">
             <a class="gl-brand" href="index.html" aria-label="SPECSOFT home">
                 <span class="gl-brand-mark" aria-hidden="true">S</span>
-                <span class="gl-brand-text">SPECSOFT<sup>®</sup></span>
+                <span class="gl-brand-text">SPECSOFT</span>
             </a>
-            <nav class="gl-sb-nav">
-                <a class="gl-sb-link" href="index.html">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
+
+            <div class="gl-room" aria-current="page">
+                <span class="gl-room-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19z"/></svg>
+                </span>
+                <span class="gl-room-text"><strong>Global Chat</strong><small><i></i><span id="glOnlineN">0</span> online</small></span>
+            </div>
+
+            <nav class="gl-links" aria-label="Navigation">
+                <a class="gl-link" href="index.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
                     <span>Back to home</span>
                 </a>
-                <a class="gl-sb-link" href="chats.html">
+                <a class="gl-link" href="chats.html">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                     <span>SPECSOFT Chats</span>
                 </a>
             </nav>
-        </aside>
 
-        <!-- ======================= CHANNEL HEADER ======================= -->
-        <header class="gl-top">
-            <div class="gl-mobile-nav">
-                <a class="gl-iconbtn" href="index.html" aria-label="Back to home">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
-                </a>
-                <a class="gl-iconbtn" href="chats.html" aria-label="SPECSOFT Chats">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                </a>
-            </div>
-
-            <div class="gl-channel">
-                <span class="gl-channel-ico" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                </span>
-                <div class="gl-channel-text">
-                    <h1><span>#</span> global-chat</h1>
-                    <p>Talk. Share. Connect with the community.</p>
+            <div class="gl-rail-foot">
+                <div class="gl-me">
+                    <span class="gl-me-av" id="glMeAv"></span>
+                    <span class="gl-me-text"><strong id="glMeName">...</strong><small><i></i>Online</small></span>
                 </div>
             </div>
+        </aside>
 
-            <div class="gl-top-right">
-                <button type="button" class="gl-iconbtn gl-only-narrow" id="glSideBtn" aria-label="Show who is online" aria-expanded="false">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                </button>
+        <!-- ======================= HEADER ======================= -->
+        <header class="gl-top">
+            <a class="gl-iconbtn gl-only-narrow" href="index.html" aria-label="Back to home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </a>
+            <span class="gl-top-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19z"/></svg>
+            </span>
+            <div class="gl-top-title">
+                <h1><span>#</span> global-chat</h1>
+                <p>Talk. Share. Connect with the community.</p>
             </div>
+
+            <label class="gl-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="glSearch" placeholder="Search in Global Chat..." autocomplete="off" spellcheck="false" aria-label="Search messages">
+            </label>
+
+            <button type="button" class="gl-iconbtn" id="glSideBtn" aria-label="Show online members" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </button>
         </header>
 
         <!-- ======================= FEED + COMPOSER ======================= -->
@@ -85,36 +90,64 @@
             </button>
 
             <div class="gl-compose" id="glCompose">
+                <div class="gl-typing" id="glTyping" aria-live="polite"></div>
+
                 <div class="gl-replybar" id="glReplyBar" hidden>
                     <div class="gl-replybar-text"><strong id="glReplyName"></strong><span id="glReplyText"></span></div>
-                    <button type="button" class="gl-iconbtn" id="glReplyCancel" aria-label="Cancel reply">
+                    <button type="button" class="gl-iconbtn gl-iconbtn--sm" id="glReplyCancel" aria-label="Cancel reply">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
                     </button>
                 </div>
+
+                <div class="gl-attach" id="glAttach" hidden>
+                    <img id="glAttachImg" alt="Picture to send">
+                    <span id="glAttachName"></span>
+                    <button type="button" class="gl-iconbtn gl-iconbtn--sm" id="glAttachX" aria-label="Remove picture">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                    </button>
+                </div>
+
                 <div class="gl-compose-row">
                     <div class="gl-pill">
+                        <button type="button" class="gl-pillbtn" id="glPlus" aria-label="Add a picture" title="Add a picture">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </button>
                         <textarea class="gl-input" id="glInput" rows="1" maxlength="1000" placeholder="Type a message..." aria-label="Message" enterkeyhint="send"></textarea>
                         <span class="gl-count" id="glCount" aria-hidden="true"></span>
+                        <button type="button" class="gl-pillbtn" id="glEmojiBtn" aria-label="Emoji" title="Emoji" aria-haspopup="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14s1.5 2.2 4 2.2S16 14 16 14"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/></svg>
+                        </button>
+                        <button type="button" class="gl-pillbtn gl-gifbtn" id="glGifBtn" aria-label="GIFs" title="GIFs" aria-haspopup="true"><span>GIF</span></button>
+                        <input type="file" id="glFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                     </div>
                     <button type="button" class="gl-send" id="glSend" aria-label="Send message" disabled>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                     </button>
                 </div>
             </div>
+
+            <!-- popovers -->
+            <div class="gl-pop gl-mention-pop" id="glMention" role="listbox" aria-label="People" hidden></div>
+            <div class="gl-pop gl-emoji-pop" id="glEmoji" role="dialog" aria-label="Emoji" hidden></div>
+            <div class="gl-pop gl-gif-pop" id="glGif" role="dialog" aria-label="GIFs" hidden>
+                <input type="search" id="glGifQ" placeholder="Search GIPHY..." autocomplete="off" spellcheck="false" aria-label="Search GIFs">
+                <div class="gl-gif-grid" id="glGifGrid"></div>
+                <div class="gl-gif-foot">Powered by GIPHY</div>
+            </div>
         </main>
 
-        <!-- ======================= ONLINE PANEL ======================= -->
-        <aside class="gl-side" id="glSide" aria-label="Who is online">
+        <!-- ======================= ONLINE MEMBERS ======================= -->
+        <aside class="gl-side" id="glSide" aria-label="Online members">
             <div class="gl-side-head">
-                <h2>Online Members</h2>
-                <span class="gl-live"><i></i><span id="glOnlineN">0</span></span>
-                <button type="button" class="gl-iconbtn gl-only-narrow" id="glSideClose" aria-label="Close">
+                <h2>Online Members <span id="glOnlineN2">0</span><i aria-hidden="true"></i></h2>
+                <button type="button" class="gl-iconbtn gl-iconbtn--sm gl-only-narrow" id="glSideClose" aria-label="Close">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
                 </button>
             </div>
             <div class="gl-side-list" id="glSideList"></div>
         </aside>
 
+        <div class="gl-quick" id="glQuick" role="menu" aria-label="React" hidden></div>
         <div class="gl-scrim" id="glScrim"></div>
 
         <!-- sign in / setup / error card -->
@@ -128,7 +161,9 @@
     <script src="ban.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
     <script src="supabase-config.js"></script>
-    <script src="global.js?v=2"></script>
+    <!-- GIPHY key: same one chats.html uses -->
+    <script>window.GIPHY_API_KEY = 'IgtQEHpwsqV93RhhuyJnDCFvQEvA2zqn';</script>
+    <script src="global.js?v=3"></script>
     <script src="main.js?v=4"></script>
     <script src="cursor.js" defer></script>
 </body>
