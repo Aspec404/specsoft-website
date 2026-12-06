@@ -25,9 +25,9 @@
     var NAV = [
         { key: 'home', label: 'Home', href: 'index.html', match: ['', 'index', 'home'],
           icon: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>' },
-        { key: 'chats', label: 'Chats', href: 'chats.html', match: ['community', 'chats'],
+        { key: 'chats', label: 'Chats', href: 'chats.html', match: ['community', 'chats', 'global'],
           icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-          menu: { title: 'Chats', links: [['Community Hub', 'community.html'], ['Chats', 'chats.html']] } },
+          menu: { title: 'Chats', links: [['Community Hub', 'community.html'], ['Chats', 'chats.html'], ['Global Chat', 'global.html']] } },
         { key: 'projects', label: 'Projects', href: 'projects.html', match: ['projects', 'spectra-ai', 'studio'],
           icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
           menu: { title: 'Projects', links: [['Projects Hub', 'projects.html'], ['Spectra AI', 'spectra-ai.html'], ['SPECSOFT Studios', 'studio.html']] } },

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Global Chat | SPECSOFT®</title>
+    <meta name="description" content="One live room for every SPECSOFT® member.">
+    <meta name="robots" content="noindex">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets (global.css MUST come after style.css) -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="global.css?v=1">
+    <link rel="stylesheet" href="cursor.css">
+
+    <script src="seasons.js"></script>
+</head>
+<body class="gl-body">
+    <script>try{var s=JSON.parse(localStorage.getItem('specsoft.settings.v1')||'{}')||{};var t=localStorage.getItem('specsoft-theme');if(s.theme==='system'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';localStorage.setItem('specsoft-theme',t)}if(t==='light')document.body.classList.add('light-mode')}catch(e){}</script>
+
+    <div class="grid-bg"></div>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <div class="gl-app" id="glApp">
+
+        <!-- ======================= TOP BAR ======================= -->
+        <header class="gl-top">
+            <a class="gl-brand" href="index.html" aria-label="SPECSOFT home">
+                <span class="gl-brand-mark" aria-hidden="true">S</span>
+                <span class="gl-brand-text">SPECSOFT<sup>®</sup></span>
+            </a>
+
+            <nav class="gl-nav" aria-label="Global chat navigation">
+                <a class="gl-nav-link" href="index.html">Home</a>
+                <a class="gl-nav-link" href="chats.html">My chats</a>
+                <a class="gl-nav-link is-active" href="global.html" aria-current="page">Global chat</a>
+            </nav>
+
+            <div class="gl-top-right">
+                <span class="gl-live"><i></i><span id="glOnlineN">0</span> online</span>
+                <button type="button" class="gl-iconbtn gl-only-narrow" id="glSideBtn" aria-label="Show who is online" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- ======================= FEED + COMPOSER ======================= -->
+        <main class="gl-main" id="glMain">
+            <div class="gl-hero">
+                <div class="gl-globe" aria-hidden="true">🌍</div>
+                <div>
+                    <h1>GLOBAL CHAT</h1>
+                    <p>Every SPECSOFT member, one room. Be kind and have fun.</p>
+                </div>
+            </div>
+
+            <div class="gl-feed" id="glFeed" role="log" aria-live="polite" aria-label="Global chat messages" tabindex="0"></div>
+
+            <button type="button" class="gl-jump" id="glJump" hidden aria-label="Jump to newest messages">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                <span id="glJumpN"></span>
+            </button>
+
+            <div class="gl-compose" id="glCompose">
+                <div class="gl-replybar" id="glReplyBar" hidden>
+                    <div class="gl-replybar-text"><strong id="glReplyName"></strong><span id="glReplyText"></span></div>
+                    <button type="button" class="gl-iconbtn" id="glReplyCancel" aria-label="Cancel reply">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                    </button>
+                </div>
+                <div class="gl-compose-row">
+                    <textarea class="gl-input" id="glInput" rows="1" maxlength="1000" placeholder="Say something to everyone..." aria-label="Message" enterkeyhint="send"></textarea>
+                    <span class="gl-count" id="glCount" aria-hidden="true"></span>
+                    <button type="button" class="gl-send" id="glSend" aria-label="Send message" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ======================= ONLINE PANEL ======================= -->
+        <aside class="gl-side" id="glSide" aria-label="Who is online">
+            <div class="gl-side-head">
+                <h2>ONLINE NOW</h2>
+                <button type="button" class="gl-iconbtn gl-only-narrow" id="glSideClose" aria-label="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="gl-side-list" id="glSideList"></div>
+        </aside>
+
+        <div class="gl-scrim" id="glScrim"></div>
+
+        <!-- sign in / setup / error card -->
+        <div class="gl-gate" id="glGate" hidden>
+            <div class="gl-gate-card" id="glGateCard"></div>
+        </div>
+    </div>
+
+    <div class="gl-toast" id="glToast" role="status" aria-live="polite"></div>
+
+    <script src="ban.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
+    <script src="supabase-config.js"></script>
+    <script src="global.js?v=1"></script>
+    <script src="main.js?v=4"></script>
+    <script src="cursor.js" defer></script>
+</body>
+</html>

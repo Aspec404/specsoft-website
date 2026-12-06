@@ -1,0 +1,96 @@
+/* ==========================================================================
+   SPECSOFT® Chats: GLOBAL CHAT look  (chats-global.css)
+   Only does something while the Global chat is open: chats.js sets
+   <div class="ch-app" data-global="1"> then. Everything else is untouched.
+   ========================================================================== */
+
+/* ---------- sidebar item ---------- */
+.ch-nav-global > svg { color: var(--accent); }
+.ch-nav-global .ch-live {
+    display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+    padding: 3px 7px; border-radius: 999px;
+    border: 1px solid var(--border-subtle); background: var(--accent-dim);
+    color: var(--text-secondary);
+    font-family: var(--font-mono); font-size: 9px; font-weight: 600; letter-spacing: 1.2px; line-height: 1;
+}
+.ch-nav-global .ch-live i {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--ch-ok);
+    box-shadow: 0 0 8px var(--ch-ok); animation: chLive 1.8s ease-in-out infinite;
+}
+.ch-nav-global.is-active { background: linear-gradient(90deg, var(--accent-glow), transparent); }
+@keyframes chLive { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.7); } }
+
+/* ---------- global mode: no list column, the room gets the whole space ---------- */
+@media (min-width: 1101px) {
+    .ch-app[data-global="1"] { grid-template-columns: minmax(220px, 250px) minmax(0, 1fr) !important; }
+    .ch-app[data-global="1"] .ch-list { display: none !important; }
+    .ch-app[data-global="1"] .ch-main { grid-column: 2 !important; }
+}
+
+/* a calmer "stage" behind everything */
+.ch-app[data-global="1"] .ch-main {
+    background:
+        radial-gradient(900px 380px at 50% -8%, var(--accent-dim), transparent 70%),
+        color-mix(in srgb, var(--bg-base) 55%, transparent);
+}
+
+/* ---------- header ---------- */
+.ch-app[data-global="1"] .ch-convo-head {
+    padding: 16px 22px;
+    gap: 14px;
+    background: linear-gradient(180deg, var(--accent-dim), transparent), var(--ch-glass);
+}
+.ch-app[data-global="1"] .ch-room-icon .ch-art {
+    width: 46px; height: 46px; border-radius: 50%; font-size: 24px;
+    background: var(--accent-dim);
+    box-shadow: 0 0 0 2px var(--accent-dim), 0 0 26px var(--accent-glow);
+    animation: chGlobePulse 3.2s ease-in-out infinite;
+}
+.ch-app[data-global="1"] .ch-room-meta h2 {
+    font-family: var(--font-mono); font-size: 15px; font-weight: 600;
+    letter-spacing: 3px; text-transform: uppercase;
+}
+.ch-app[data-global="1"] .ch-room-meta p { font-size: 12.5px; }
+.ch-app[data-global="1"] #chSettingsBtn { display: none; }           /* nothing to configure: it is the same room for everybody */
+@keyframes chGlobePulse {
+    0%, 100% { box-shadow: 0 0 0 2px var(--accent-dim), 0 0 18px var(--accent-glow); }
+    50%      { box-shadow: 0 0 0 5px var(--accent-dim), 0 0 34px var(--accent-glow); }
+}
+
+/* ---------- feed: a centred reading column + welcome card ---------- */
+.ch-app[data-global="1"] .ch-feed {
+    padding-left: max(12px, calc((100% - 880px) / 2));
+    padding-right: max(12px, calc((100% - 880px) / 2));
+}
+.ch-app[data-global="1"] .ch-feed::before {
+    content: "🌍  Welcome to GLOBAL CHAT. Everyone on SPECSOFT is in this room. Be kind and have fun.";
+    display: block; margin: 4px auto 16px; max-width: 560px; padding: 12px 18px;
+    border: 1px dashed var(--border-hover); border-radius: 16px; background: var(--accent-dim);
+    color: var(--text-secondary); text-align: center;
+    font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .6px; line-height: 1.6;
+}
+
+/* ---------- composer ---------- */
+.ch-app[data-global="1"] .ch-composer {
+    padding-left: max(12px, calc((100% - 880px) / 2));
+    padding-right: max(12px, calc((100% - 880px) / 2));
+}
+.ch-app[data-global="1"] .ch-compose-row {
+    border-radius: 18px;
+    box-shadow: 0 0 0 1px var(--accent-dim), 0 10px 30px rgba(0, 0, 0, .25);
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 700px) {
+    .ch-app[data-global="1"] .ch-convo-head { padding: 12px 12px 12px 14px; }
+    .ch-app[data-global="1"] .ch-room-meta h2 { letter-spacing: 2px; font-size: 14px; }
+    .ch-app[data-global="1"] .ch-feed::before { font-size: 11px; padding: 10px 12px; }
+}
+
+/* respect Reduce motion / Ultra reduce motion */
+@media (prefers-reduced-motion: reduce) {
+    .ch-nav-global .ch-live i, .ch-app[data-global="1"] .ch-room-icon .ch-art { animation: none; }
+}
+.ss-reduce-motion .ch-nav-global .ch-live i, .ss-reduce-motion .ch-app[data-global="1"] .ch-room-icon .ch-art,
+.ss-urm .ch-nav-global .ch-live i, .ss-urm .ch-app[data-global="1"] .ch-room-icon .ch-art { animation: none; }
+.ss-urm .ch-app[data-global="1"] .ch-main { background: color-mix(in srgb, var(--bg-base) 55%, transparent); }

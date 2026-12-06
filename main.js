@@ -185,6 +185,10 @@
                     <span class="sub-bullet"></span>
                     <span>Chats</span>
                 </a>
+                <a href="global.html" class="nav-subitem">
+                    <span class="sub-bullet"></span>
+                    <span>Global Chat</span>
+                </a>
             </div>
 
             <a href="store.html" class="nav-item" data-nav="store">
@@ -310,6 +314,7 @@
             'home':      'home',
             'community': 'community',
             'chats':     'community',
+            'global':    'community',
             'store':     'store',
             'roblox':    'roblox',
             'profile':   'login',
@@ -2219,7 +2224,7 @@
     }
     if (window.SpecBottomNav || document.querySelector('script[src^="bottom-nav.js"]')) return;
     var s = document.createElement('script');
-    s.src = 'bottom-nav.js';
+    s.src = 'bottom-nav.js?v=2';
     document.head.appendChild(s);
 })();
 
