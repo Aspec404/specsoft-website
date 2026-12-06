@@ -160,7 +160,8 @@
         if (dayKey(d) === dayKey(y)) return 'Yesterday';
         return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
     }
-    function clock(d) { return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); }
+    function clock(d) { return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+    function stamp(d) { return dayLabel(d) + ' at ' + clock(d); }
 
     function snippet(m) { return m.deleted_at ? 'Message deleted' : String(m.body || '').replace(/\s+/g, ' ').slice(0, 90); }
 
@@ -196,7 +197,7 @@
             col.appendChild(el('div', { class: 'gl-head' },
                 el('span', { class: 'gl-name', text: nameOf(sender) }),
                 sender && sender.username ? el('span', { class: 'gl-user', text: '@' + sender.username }) : null,
-                el('span', { class: 'gl-time', text: clock(d) })));
+                el('span', { class: 'gl-time', text: stamp(d) })));
         }
         const text = el('div', { class: 'gl-text' });
         if (m.deleted_at) text.textContent = 'This message was deleted.'; else text.appendChild(renderText(m.body));
@@ -224,6 +225,14 @@
         f.textContent = '';
         if (!S.noMore && S.msgs.length) {
             f.appendChild(el('button', { type: 'button', class: 'gl-older', onclick: loadOlder }, S.loadingOlder ? 'Loading...' : 'Load older messages'));
+        }
+        if (S.noMore || !S.msgs.length) {
+            f.appendChild(el('div', { class: 'gl-msg gl-welcome' },
+                el('div', { class: 'gl-av-col' }, el('span', { class: 'gl-av gl-av--logo', 'aria-hidden': 'true' }, 'S')),
+                el('div', { class: 'gl-body-col' },
+                    el('div', { class: 'gl-head' }, el('span', { class: 'gl-name', text: 'SPECSOFT' }), el('span', { class: 'gl-verified', title: 'Official', 'aria-label': 'Verified' })),
+                    el('div', { class: 'gl-text', text: 'Welcome to Global Chat!' }),
+                    el('div', { class: 'gl-text gl-text--soft', text: 'Be kind and have fun. ✨' }))));
         }
         if (!S.msgs.length) {
             f.appendChild(el('div', { class: 'gl-empty' }, el('span', { style: 'font-size:34px', text: '🌍' }), el('p', { text: 'Nobody has said anything yet. Be the first!' })));
