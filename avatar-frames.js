@@ -1,6 +1,6 @@
 /* ==========================================================================
    SPECSOFT® avatar-frames.js  -  profile frames (CSS rings and uploaded images)
-   Add  <script src="avatar-frames.js"></script>  to any page that shows avatars.
+   Add  <script src="avatar-frames.js?v=2"></script>  to any page that shows avatars.
    Needs supabase-config.js (to look up who wears what, and to know where frame images may come from)
    and supabase-store-frames.sql. Image frames also need supabase-store-frames-images.sql.
 

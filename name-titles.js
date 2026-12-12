@@ -1,6 +1,6 @@
 /* ==========================================================================
    SPECSOFT\u00ae name-titles.js  -  member titles (styled text next to a name)
-   Add  <script src="name-titles.js"></script>  to any page that shows member names.
+   Add  <script src="name-titles.js?v=2"></script>  to any page that shows member names.
    Needs supabase-config.js (to look up who wears what) and supabase-store-titles.sql.
 
    A title is DATA, never code:
