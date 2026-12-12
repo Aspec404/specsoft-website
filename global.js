@@ -48,11 +48,12 @@
             else if (k.slice(0, 2) === 'on' && typeof v === 'function') n.addEventListener(k.slice(2), v);
             else n.setAttribute(k, v === true ? '' : v);
         });
-        for (let i = 2; i < arguments.length; i++) {
-            const c = arguments[i];
-            if (c === null || c === undefined || c === false) continue;
+        const put = function (c) {
+            if (c === null || c === undefined || c === false) return;
+            if (Array.isArray(c)) { c.forEach(put); return; }
             n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
-        }
+        };
+        for (let i = 2; i < arguments.length; i++) put(arguments[i]);
         return n;
     }
 
@@ -96,20 +97,29 @@
     /* ------------------------------------------------------------ helpers */
     function isSetupMissing(err) {
         const m = String(err && (err.message || err.details || err.code) || '');
-        return /global_messages|global_send|global_delete|global_admins|schema cache|does not exist|42P01|PGRST20/i.test(m);
+        return /42P01|PGRST205|PGRST202|schema cache|relation "?[\w.]*global_\w+"? does not exist|could not find the (table|function)/i.test(m);
+    }
+    function isPermission(err) {
+        const m = String(err && (err.message || err.details || err.code) || '');
+        return /42501|permission denied|row-level security/i.test(m);
     }
     function needsV2(err) {
         const m = String(err && (err.message || err.details || err.code) || '');
         return /global_reactions|global_react|global_edit|attachment_url|attachment_kind|edited_at|bucket not found|p_url|p_kind/i.test(m);
     }
+    function rawMsg(err) { return String(err && (err.message || err.details || err.code) || '').replace(/\s+/g, ' ').slice(0, 110); }
     function friendly(err) {
         const msg = String(err && err.message || '');
         const keys = Object.keys(ERR);
         for (let i = 0; i < keys.length; i++) if (msg.indexOf(keys[i]) >= 0) return ERR[keys[i]];
-        if (needsV2(err)) return 'Run supabase-global-chat-v2.sql in your Supabase SQL Editor to turn this on.';
-        if (isSetupMissing(err)) return 'Global chat is not set up yet. Run supabase-global-chat.sql in your Supabase SQL Editor.';
+        console.warn('[SPECSOFT global] server said:', err);
+        // Supabase has the SQL but has not refreshed its API cache yet
+        if (/schema cache/i.test(msg)) return 'Supabase has not refreshed yet. Run  notify pgrst, \'reload schema\';  in the SQL Editor, wait 10 seconds, then refresh. [' + rawMsg(err) + ']';
+        if (needsV2(err)) return 'Part of supabase-global-chat-v2.sql is missing. [' + rawMsg(err) + ']';
+        if (isSetupMissing(err)) return 'Global chat is not set up yet. Run supabase-global-chat.sql. [' + rawMsg(err) + ']';
+        if (isPermission(err)) return 'Supabase blocked that (permissions). Run supabase-global-chat-fix.sql. [' + rawMsg(err) + ']';
         if (/failed to fetch|network/i.test(msg)) return 'Cannot reach the server. Check your connection.';
-        return 'Something went wrong. Please try again.';
+        return 'Something went wrong. [' + rawMsg(err) + ']';
     }
 
     let toastTimer = null;
@@ -135,8 +145,10 @@
         else if (kind === 'setup') add('Backend not connected', 'Paste your Supabase URL and anon key into supabase-config.js, then refresh.', [link('Home', 'index.html', true)]);
         else if (kind === 'login') add('Log in to join', 'Global chat is for logged-in SPECSOFT members. It only takes a moment.', [link('Log in', 'login.html?next=global.html', true), link('Sign up', 'login.html?mode=signup&next=global.html')]);
         else if (kind === 'sql') add('Global chat is not set up yet', 'Run supabase-global-chat.sql, then supabase-global-chat-v2.sql, in your Supabase SQL Editor, then refresh.', [link('Home', 'index.html', true)]);
+        else if (kind === 'perm') add('Supabase blocked access', 'The tables exist but this account is not allowed to read them yet. Run supabase-global-chat-fix.sql in your Supabase SQL Editor, then refresh.', [link('Home', 'index.html', true)]);
         else if (kind === 'profile') add('Set up your profile first', 'Open your profile page once, then come back.', [link('Open profile', 'profile.html', true)]);
         else add('Could not load', text || 'Something went wrong.', [el('button', { type: 'button', class: 'gl-btn gl-btn--primary', onclick: function () { location.reload(); } }, 'Try again')]);
+        if (text && (kind === 'sql' || kind === 'perm' || kind === 'error')) card.appendChild(el('p', { style: 'margin:14px 0 0;font-family:JetBrains Mono,monospace;font-size:11.5px;opacity:.7;word-break:break-word', text: 'Details: ' + text }));
         $('glGate').hidden = false;
     }
     function hideGate() { $('glGate').hidden = true; }
@@ -578,8 +590,8 @@
     }
 
     /* ------------------------------------------------------------ loading */
-    const SELECT_V2 = 'id,sender_id,body,reply_to,created_at,deleted_at,edited_at,attachment_url,attachment_kind,sender:profiles(id,username,display_name,avatar_url)';
-    const SELECT_V1 = 'id,sender_id,body,reply_to,created_at,deleted_at,sender:profiles(id,username,display_name,avatar_url)';
+    const SELECT_V2 = 'id,sender_id,body,reply_to,created_at,deleted_at,edited_at,attachment_url,attachment_kind';
+    const SELECT_V1 = 'id,sender_id,body,reply_to,created_at,deleted_at';
     let SELECT = SELECT_V2;
 
     async function query(build) {
@@ -591,19 +603,27 @@
         return res;
     }
 
+    // fetch the people behind a batch of messages (one small query, no table join needed)
+    async function withSenders(rows) {
+        try { await ensureProfiles(rows.map(function (m) { return m.sender_id; })); } catch (e) { /* shown as "Someone" */ }
+        rows.forEach(function (m) { m.sender = S.profiles.get(m.sender_id) || null; });
+    }
+
     async function fetchParents(rows) {
         const need = rows.map(function (m) { return m.reply_to; })
             .filter(function (id, i, a) { return id && !S.byId.has(id) && !S.extra.has(id) && a.indexOf(id) === i; });
         if (!need.length) return;
         const res = await query(function (sel) { return sb.from('global_messages').select(sel).in('id', need); });
-        (res.data || []).forEach(function (p) { S.extra.set(p.id, p); cacheProfile(p.sender); });
+        const got = res.data || [];
+        await withSenders(got);
+        got.forEach(function (p) { S.extra.set(p.id, p); });
     }
 
     async function loadFirst() {
         const res = await query(function (sel) { return sb.from('global_messages').select(sel).order('created_at', { ascending: false }).limit(PAGE); });
         if (res.error) throw res.error;
         const rows = (res.data || []).reverse();
-        rows.forEach(function (m) { cacheProfile(m.sender); });
+        await withSenders(rows);
         await fetchParents(rows);
         await loadReacts(rows.map(function (m) { return m.id; }));
         rows.forEach(addMsg);
@@ -620,7 +640,7 @@
             const res = await query(function (sel) { return sb.from('global_messages').select(sel).lt('created_at', before).order('created_at', { ascending: false }).limit(PAGE); });
             if (res.error) throw res.error;
             const rows = (res.data || []).reverse();
-            rows.forEach(function (m) { cacheProfile(m.sender); });
+            await withSenders(rows);
             await fetchParents(rows);
             await loadReacts(rows.map(function (m) { return m.id; }));
             rows.forEach(addMsg);
@@ -1000,7 +1020,9 @@
             await loadFirst();
         } catch (err) {
             console.error('Global chat failed to load:', err);
-            if (isSetupMissing(err)) gate('sql'); else gate('error', friendly(err));
+            if (isPermission(err)) gate('perm', rawMsg(err));
+            else if (isSetupMissing(err)) gate('sql', rawMsg(err));
+            else gate('error', rawMsg(err) || 'Unknown error');
             return;
         }
 

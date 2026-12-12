@@ -228,3 +228,27 @@ drop policy if exists "global media delete own" on storage.objects;
 create policy "global media delete own"
 on storage.objects for delete to authenticated
 using (bucket_id = 'global-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- --------------------------------------------------------------------------
+-- 5b. permissions for signed-in members (newer Supabase projects do not add these by themselves)
+-- --------------------------------------------------------------------------
+grant usage on schema public to authenticated;
+grant select on public.global_messages, public.global_reactions, public.global_admins to authenticated;
+
+-- --------------------------------------------------------------------------
+-- 6. Tell Supabase's API to pick up the new columns / functions right now
+--    (without this the page can say "not set up" even though the SQL ran)
+-- --------------------------------------------------------------------------
+notify pgrst, 'reload schema';
+
+-- --------------------------------------------------------------------------
+-- 7. CHECK: run this alone afterwards. You want:  3 | 4 | true | true
+-- --------------------------------------------------------------------------
+select
+  (select count(*) from information_schema.columns
+     where table_schema = 'public' and table_name = 'global_messages'
+       and column_name in ('attachment_url', 'attachment_kind', 'edited_at')) as columns_of_3,
+  (select count(distinct proname) from pg_proc
+     where proname in ('global_send', 'global_edit', 'global_react', 'global_delete')) as functions_of_4,
+  to_regclass('public.global_reactions') is not null as reactions_table,
+  exists (select 1 from storage.buckets where id = 'global-media') as media_bucket;

@@ -408,6 +408,8 @@
         { id: 'notifications', label: 'Notifications', ico: 'bell', min: 'moderator' },
         { id: 'seasons',   label: 'Seasons',   ico: 'sparkle', min: 'admin' },
         { id: 'events',    label: 'Events',    ico: 'sparkle', min: 'admin' },
+        { id: 'reports',   label: 'Reports', ico: 'flag', min: 'admin' },
+        { id: 'gevents',   label: 'General events', ico: 'sparkle', min: 'admin' },
         { id: 'cases',     label: 'Cases',     ico: 'flag',   min: 'moderator' },
         { id: 'news',      label: 'News',      ico: 'news',   min: 'admin' },
         { id: 'content',   label: 'Content',   ico: 'file',   min: 'moderator', soon: true }
@@ -475,7 +477,7 @@
 
         var token = nextToken();
         stopViewTimers();                                  // auto refresh belongs to the dashboard only
-        var title = { dashboard: 'Dashboard', users: 'Users', roles: 'Roles', audit: 'Audit log', staff: 'Staff', notifications: 'Notifications', seasons: 'Seasons', events: 'Events', appeals: 'Appeals', cases: 'Cases', news: 'News' }[view];
+        var title = { dashboard: 'Dashboard', users: 'Users', roles: 'Roles', audit: 'Audit log', staff: 'Staff', notifications: 'Notifications', seasons: 'Seasons', events: 'Events', appeals: 'Appeals', cases: 'Cases', news: 'News', gevents: 'General events', reports: 'Reports' }[view];
         $('adTitle').textContent = title;
         $('adTopSub').textContent = '';
         var root = clear($('adView'));
@@ -491,6 +493,8 @@
         else if (view === 'events') viewEvents(root, token);
         else if (view === 'appeals') viewAppeals(root, token);
         else if (view === 'news') viewNews(root, token);
+        else if (view === 'gevents') viewGeneralEvents(root, token);
+        else if (view === 'reports') viewReports(root, token);
         else if (view === 'cases') { if (parts[1] && UUID_RE.test(parts[1])) viewCase(root, parts[1].toLowerCase(), token); else viewCases(root, token); }
     }
 
@@ -504,7 +508,7 @@
         panel_unlock: 'Console unlock', hub_hide: 'Hub visibility changed', sanction_details: 'Ban details updated',
         appeal_submit: 'Mistake report sent', appeal_resolve: 'Mistake report answered',
         nuke_settings_set: 'Nuke event settings changed', nuke_launch: 'Nuke event launched', nuke_abort: 'Nuke event aborted', glitch_settings_set: 'Glitchware settings changed', glitch_launch: 'Glitchware launched', glitch_abort: 'Glitchware aborted', blackout_settings_set: 'Blackout settings changed', blackout_launch: 'Blackout launched', blackout_abort: 'Blackout aborted', kawaii_settings_set: 'Kawaii settings changed', kawaii_launch: 'Kawaii event launched', kawaii_abort: 'Kawaii event aborted', thethe_settings_set: 'tHE THE settings changed', thethe_launch: 'tHE THE event launched', thethe_abort: 'tHE THE event aborted', rain_settings_set: 'Rain settings changed', rain_launch: 'Rain event launched', rain_abort: 'Rain event aborted', seasons_set: 'Seasonal theme changed', seasons_schedule_save: 'Seasonal event saved', seasons_schedule_delete: 'Seasonal event deleted', turkey_set: 'Turkey hunt settings changed', turkey_reset: 'Turkey hunt restarted',
-        news_save: 'News saved', news_delete: 'News deleted',
+        news_save: 'News saved', news_delete: 'News deleted', gevent_save: 'General event saved', gevent_delete: 'General event deleted', gevent_comment_delete: 'Event comment deleted', report_set: 'Report updated', reports_list: 'Reports viewed',
         case_assign: 'Case assigned', case_status: 'Case status changed', case_resolve: 'Case closed', case_note: 'Case note added'
     };
 
@@ -1243,6 +1247,128 @@
     /* ----------------------------------------------------------------------
        NEWS (Batch 1: type, title, plain message, pages, publish/draft)
        ---------------------------------------------------------------------- */
+    var reportsAll = false;
+    async function viewReports(root, token) {
+        add(root, el('p', { class: 'ad-help', text: 'Loading...' }));
+        var d = await rpc('admin_reports_list', { p_all: reportsAll });
+        if (stale(token)) return;
+        clear(root);
+        if (!d || d.ok === false) { add(root, el('p', { class: 'ad-help', text: 'Could not load reports. Is supabase-reports.sql installed?' })); return; }
+        function again() { viewReports(clear($('adView')), nextToken()); }
+        function btn(text, kind, onclick) { return el('button', { type: 'button', class: 'ad-btn ad-btn--sm' + (kind ? ' ad-btn--' + kind : ''), text: text, onclick: onclick }); }
+        var rows = d.rows.map(function (r) {
+            var open = r.status === 'open';
+            return el('div', { class: 'ad-row' },
+                el('div', { class: 'ad-row-main' },
+                    el('div', { class: 'ad-row-title', text: (r.category === 'safety' ? 'SAFETY: ' : '') + r.category + ' from @' + (r.username || 'member') + (r.about ? ' about ' + r.about : '') }),
+                    el('div', { class: 'ad-help', text: r.message }),
+                    el('div', { class: 'ad-help', text: fmt(r.created_at) + ', ' + r.status })),
+                btn(open ? 'Mark resolved' : 'Reopen', 'ghost', async function () {
+                    var x = await rpc('admin_report_set', { p_id: r.id, p_status: open ? 'resolved' : 'open' });
+                    if (x && x.ok !== false) again();
+                }));
+        });
+        add(root, panel('Reports', rows.length ? rows : el('p', { class: 'ad-help', text: reportsAll ? 'No reports yet.' : 'No open reports.' }),
+            btn(reportsAll ? 'Show open only' : 'Show all', '', function () { reportsAll = !reportsAll; again(); })));
+    }
+
+    async function viewGeneralEvents(root, token) {
+        add(root, el('p', { class: 'ad-help', text: 'Loading...' }));
+        var res = await sb.from('general_events').select('*, general_event_rsvps(user_id)').order('starts_at', { ascending: false });
+        if (stale(token)) return;
+        clear(root);
+        if (res.error) { add(root, el('p', { class: 'ad-help', text: 'Could not load events. Are both general events SQL files installed?' })); return; }
+
+        function again() { viewGeneralEvents(clear($('adView')), nextToken()); }
+        function btn(text, kind, onclick) { return el('button', { type: 'button', class: 'ad-btn ad-btn--sm' + (kind ? ' ad-btn--' + kind : ''), text: text, onclick: onclick }); }
+
+        function edit(ev) {
+            var title = el('input', { class: 'ad-field', maxlength: '80', value: ev ? ev.title : '', placeholder: 'Hangout night' });
+            var about = el('textarea', { class: 'ad-area', maxlength: '500', rows: '3', value: ev ? ev.about : '' });
+            var place = el('input', { class: 'ad-field', maxlength: '60', value: ev ? ev.place : 'Global Chat' });
+            var when = el('input', { class: 'ad-field', type: 'datetime-local', value: ev ? seasonLocal(ev.starts_at) : '' });
+            var ends = el('input', { class: 'ad-field', type: 'datetime-local', value: ev && ev.ends_at ? seasonLocal(ev.ends_at) : '' });
+            function pick(options, current) {
+                var s = el('select', { class: 'ad-select' }, options.map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+                s.value = current;
+                return s;
+            }
+            function same(list) { return list.map(function (x) { return [x, x]; }); }
+            var category = pick(same(['Official', 'Development', 'Community Activities', 'Collaboration', 'Update', 'Contests', 'Maintenance', 'Giveaways', 'Sneakpeeks', 'Other']), ev ? ev.category : 'Community Activities');
+            var importance = pick(same(['Minor', 'Standard', 'Major', 'Special', 'Superior', 'Flagship']), ev ? ev.importance : 'Standard');
+            var state = pick([['auto', 'Automatic (from the dates)'], ['postponed', 'Postponed'], ['cancelled', 'Cancelled']], ev ? ev.state : 'auto');
+            var repeats = pick([['none', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month']], ev ? ev.repeats : 'none');
+            function check(on) { var c = el('input', { type: 'checkbox' }); c.checked = !!on; return c; }
+            var supOnly = check(ev && ev.superior_only), reg = check(ev && ev.register), teamed = check(ev && ev.team_based);
+            var slots = el('input', { class: 'ad-field', type: 'number', min: '1', max: '100000', value: ev && ev.max_slots ? String(ev.max_slots) : '' });
+            var banner = el('input', { class: 'ad-field', type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+            var drop = el('input', { type: 'checkbox' });
+            dialog({
+                title: ev ? 'Edit event' : 'New event',
+                body: [field('Title', title), field('Details', about), field('Place', place), field('Primary tag', category), field('Importance', importance), field('Status', state), el('label', { class: 'ad-label', text: 'Participation (public unless Superior only)' }),
+                    el('label', { class: 'ad-help' }, supOnly, ' Superior only'), el('label', { class: 'ad-help' }, reg, ' Register'), el('label', { class: 'ad-help' }, teamed, ' Team based'),
+                    field('Limited slots', slots, 'Leave empty for no limit. Counts people, not teams.'), field('Start date', when, 'Your local time.'), field('Repeats', repeats), field('End date', ends, 'Optional. Left empty, the event counts as 2 hours.'), field('Banner', banner, 'Optional. Wide image, up to 4 MB.'),
+                    ev && ev.banner_url ? el('label', { class: 'ad-help' }, drop, ' Remove current banner') : null],
+                buttons: [{ text: 'Cancel' }, { text: 'Publish', primary: true, onClick: async function () {
+                    if (!title.value.trim() || !place.value.trim() || !when.value) { toast('Add a title, place and start time.', true); return false; }
+                    if (ends.value && new Date(ends.value) <= new Date(when.value)) { toast('End time must be after the start.', true); return false; }
+                    var url = ev && !drop.checked ? ev.banner_url : null;
+                    var file = banner.files[0];
+                    if (file) {
+                        if (file.size > 4 * 1024 * 1024) { toast('Banner is over 4 MB.', true); return false; }
+                        var path = 'news/event-' + Date.now() + '.' + file.type.split('/')[1];
+                        var up = await sb.storage.from('news-media').upload(path, file, { contentType: file.type, cacheControl: '31536000' });
+                        if (up.error) { toast('Upload failed: ' + up.error.message, true); return false; }
+                        url = sb.storage.from('news-media').getPublicUrl(path).data.publicUrl;
+                    }
+                    var d = await rpc('admin_gevent_save', { p_part: { superior_only: supOnly.checked, register: reg.checked, team_based: teamed.checked, max_slots: parseInt(slots.value, 10) > 0 ? parseInt(slots.value, 10) : null }, p_importance: importance.value, p_state: state.value, p_category: category.value, p_repeats: repeats.value, p_banner: url, p_ends: ends.value ? new Date(ends.value).toISOString() : null, p_id: ev ? ev.id : null, p_title: title.value, p_about: about.value, p_place: place.value, p_starts: new Date(when.value).toISOString() });
+                    if (!d || d.ok === false) return false;
+                    toast('Published'); again();
+                } }]
+            });
+        }
+
+        function remove(ev) {
+            dialog({
+                title: 'Delete event',
+                body: el('p', { class: 'ad-help', text: 'Delete "' + ev.title + '"? It disappears from the app too.' }),
+                buttons: [{ text: 'Cancel' }, { text: 'Delete', primary: true, onClick: async function () {
+                    var d = await rpc('admin_gevent_delete', { p_id: ev.id });
+                    if (!d || d.ok === false) return false;
+                    toast('Deleted'); again();
+                } }]
+            });
+        }
+
+        async function comments(ev) {
+            var r = await sb.from('general_event_comments').select('id, body, created_at, parent_id, author:profiles(username)').eq('event_id', ev.id).order('created_at', { ascending: false }).limit(200);
+            if (r.error) { toast('Could not load comments.', true); return; }
+            var list = r.data.map(function (c) {
+                var row = el('div', { class: 'ad-row' },
+                    el('div', { class: 'ad-row-main' },
+                        el('div', { class: 'ad-row-title', text: '@' + ((c.author && c.author.username) || 'member') + (c.parent_id ? ' (reply)' : '') }),
+                        el('div', { class: 'ad-help', text: c.body })),
+                    btn('Delete', 'ghost', async function () {
+                        var d = await rpc('admin_gevent_comment_delete', { p_id: c.id });
+                        if (d && d.ok !== false) { row.remove(); toast('Comment deleted'); }
+                    }));
+                return row;
+            });
+            dialog({ title: 'Comments: ' + ev.title, body: list.length ? list : el('p', { class: 'ad-help', text: 'No comments yet.' }), buttons: [{ text: 'Close' }] });
+        }
+
+        var rows = res.data.map(function (ev) {
+            return el('div', { class: 'ad-row' },
+                el('div', { class: 'ad-row-main' },
+                    el('div', { class: 'ad-row-title', text: ev.title }),
+                    el('div', { class: 'ad-help', text: ev.importance + ', ' + (ev.state === 'auto' ? '' : ev.state + ', ') + ev.category + (ev.repeats === 'none' ? '' : ', repeats ' + ev.repeats) + ', ' + fmt(ev.starts_at) + ' in ' + ev.place + ', ' + ev.general_event_rsvps.length + ' going' + (ev.banner_url ? ', has banner' : '') })),
+                btn('Comments', 'ghost', function () { comments(ev); }),
+                btn('Edit', 'ghost', function () { edit(ev); }),
+                btn('Delete', 'ghost', function () { remove(ev); }));
+        });
+        add(root, panel('General events', rows.length ? rows : el('p', { class: 'ad-help', text: 'No events yet. Add the first one.' }), btn('New event', '', function () { edit(null); })));
+    }
+
     async function viewNews(root, token) {
         add(root, el('p', { class: 'ad-help', text: 'Loading...' }));
         var d = await rpc('admin_news_list');

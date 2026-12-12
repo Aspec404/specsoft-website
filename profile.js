@@ -832,12 +832,8 @@
             ]);
             if (own.error) throw own.error;
             const ids = Array.from(new Set((own.data || []).map(function (r) { return r.item_id; })));
-            let frames = [];
-            if (ids.length) {
-                const it = await sb.from('store_items').select('id,name,frame_data').in('id', ids).eq('category', 'frame').order('sort', { ascending: true });
-                if (it.error) throw it.error;
-                frames = it.data || [];
-            }
+            const frames = (await ownedItems(ids)).filter(function (x) { return x.category === 'frame' && x.frame_data; })
+                .sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
             const current = eq && !eq.error && eq.data ? eq.data.frame_item : null;
             const name = state.profile.display_name || state.profile.username;
             const mine = safeHttps(state.profile.avatar_url) || '';
@@ -896,12 +892,8 @@
             ]);
             if (own.error) throw own.error;
             const ids = Array.from(new Set((own.data || []).map(function (r) { return r.item_id; })));
-            let titles = [];
-            if (ids.length) {
-                const it = await sb.from('store_items').select('id,name,title_data').in('id', ids).eq('category', 'title').order('sort', { ascending: true });
-                if (it.error) throw it.error;
-                titles = it.data || [];
-            }
+            const titles = (await ownedItems(ids)).filter(function (x) { return x.category === 'title' && x.title_data; })
+                .sort(function (a, b) { return (a.sort || 0) - (b.sort || 0); });
             const current = eq && !eq.error && eq.data ? eq.data.title_item : null;
             const option = function (id, label, data) {
                 const on = (id || null) === (current || null);
@@ -1986,6 +1978,17 @@ async function loadReposts() {
         });
     }
 
+    // everything this member owns, including items switched off in the store (the server list has them all)
+    async function ownedItems(ids) {
+        try {
+            const all = await sb.rpc('my_owned_items');
+            if (!all.error && Array.isArray(all.data)) return all.data;
+        } catch (e) { /* fall back below */ }
+        if (!ids.length) return [];
+        const r = await sb.from('store_items').select('*').in('id', ids);
+        return r.error ? [] : (r.data || []);
+    }
+
     async function loadInventory() {
         const box = $('pfInventoryItems');
         if (!box || !state.isOwner || !state.me) return;
@@ -2001,11 +2004,7 @@ async function loadReposts() {
             inventoryEquipped = { frame: ed.frame_item || null, title: ed.title_item || null, theme: ed.theme_item || null };
             const records = own.data || [];
             const ids = Array.from(new Set(records.map(function (r) { return r.item_id; }).filter(Boolean)));
-            let items = [];
-            if (ids.length) {
-                const result = await sb.from('store_items').select('*').in('id', ids);
-                if (!result.error) items = result.data || [];
-            }
+            const items = await ownedItems(ids);
             const byId = new Map(items.map(function (item) { return [item.id, item]; }));
             const grouped = new Map();
             records.forEach(function (record) {
