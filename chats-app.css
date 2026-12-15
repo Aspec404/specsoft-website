@@ -1,0 +1,184 @@
+/* ==========================================================================
+   SPECSOFT® chats-app.css  (make chats feel like a real app)
+   Load AFTER chats-mobile.css.   <link rel="stylesheet" href="chats-app.css?v=1">
+
+   1. Composer on phones / in the SPECSOFT app (html.ch-appmode):
+        idle:    [+] [ message box ] [emoji] [mic]
+        typing:  [+] [ message box ] [send]
+      The "+" opens: Add Images, Add Files, GIF, Polls, Code Block, Bug Report.
+   2. Chat list and open chat become two screens that slide (phones/tablets, 1100px and smaller).
+   The PC layout does not change at all.
+   ========================================================================== */
+
+/* ---------- 1. composer ---------- */
+.cha-plus { display: none; }
+
+html.ch-appmode .ch-composer { padding: 4px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+html.ch-appmode .ch-compose-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 28px;
+}
+
+/* the old tool buttons live inside the "+" menu now (they stay in the page, the menu clicks them) */
+html.ch-appmode .ch-compose-row #chAttachBtn,
+html.ch-appmode .ch-compose-row #chGifBtn,
+html.ch-appmode .ch-compose-row #chDevBtn { display: none !important; }
+
+html.ch-appmode .ch-compose-row .cha-plus {
+    order: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+}
+html.ch-appmode .cha-plus svg { width: 22px; height: 22px; transition: transform 0.2s ease; }
+html.ch-appmode .cha-plus[aria-expanded="true"] svg { transform: rotate(45deg); }
+.cha-plus:disabled { opacity: 0.4; }
+
+html.ch-appmode .ch-compose-row .ch-input {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    max-height: 30dvh;
+    padding: 11px 6px 9px;
+    font-size: 16px;
+}
+
+html.ch-appmode .ch-compose-row #chEmojiBtn,
+html.ch-appmode .ch-compose-row #chMicBtn {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    margin: 0;
+}
+html.ch-appmode .ch-compose-row #chEmojiBtn { order: 2; }
+html.ch-appmode .ch-compose-row #chMicBtn  { order: 3; }
+html.ch-appmode .ch-compose-row #chEmojiBtn svg,
+html.ch-appmode .ch-compose-row #chMicBtn svg { width: 23px; height: 23px; }
+
+html.ch-appmode .ch-compose-row #chSend {
+    order: 3;
+    width: 44px; height: 44px;
+    margin: 0;
+}
+
+/* idle = no send button. typing (or a picture waiting to be sent) = send button, no mic */
+html.ch-appmode .ch-compose-row #chSend:disabled { display: none; }
+html.ch-appmode .ch-compose-row:has(#chSend:not(:disabled)) #chMicBtn { display: none; }
+html.ch-appmode .ch-compose-row.is-typing #chEmojiBtn { display: none; }
+
+/* ---------- the "+" menu ---------- */
+.cha-menu {
+    position: absolute;
+    left: 10px;
+    bottom: calc(100% - 4px);
+    z-index: 7;
+    width: min(300px, calc(100% - 20px));
+    padding: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-hover);
+    border-radius: 18px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+    transform-origin: 20px 100%;
+    animation: chPop 0.16s ease;
+}
+.cha-menu[hidden],
+html:not(.ch-appmode) .cha-menu { display: none !important; }
+
+.cha-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 13px;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.cha-menu-item:hover,
+.cha-menu-item:active,
+.cha-menu-item:focus-visible { background: var(--accent-dim); outline: none; }
+.cha-menu-ico {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    color: var(--text-primary);
+}
+.cha-menu-ico svg { width: 19px; height: 19px; }
+.cha-gif-ico { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; line-height: 1; }
+.cha-menu-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cha-menu-txt strong { font-size: 15px; font-weight: 600; }
+.cha-menu-txt small { color: var(--text-secondary); font-size: 11.5px; line-height: 1.25; }
+.cha-soon {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border: 1px solid var(--border-hover);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+.cha-menu-item.is-soon .cha-menu-ico { opacity: 0.7; }
+.cha-menu-sep { height: 1px; margin: 4px 10px; background: var(--border-subtle); }
+
+/* ---------- 2. screens that slide (phones and tablets) ---------- */
+@media (max-width: 1100px) {
+
+    /* both screens stay alive so they can slide (the old rule used display:none) */
+    .ch-app[data-view="list"] .ch-main,
+    .ch-app[data-view="chat"] .ch-list { display: flex !important; }
+
+    .ch-list,
+    .ch-main {
+        transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.32s ease, visibility 0s linear 0s;
+    }
+
+    /* the screen that is not on top waits off to the side */
+    .ch-app[data-view="list"] .ch-main {
+        transform: translate3d(100%, 0, 0);
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.32s ease, visibility 0s linear 0.32s;
+    }
+    .ch-app[data-view="chat"] .ch-list {
+        transform: translate3d(-28%, 0, 0);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.32s ease, visibility 0s linear 0.32s;
+    }
+
+    /* while a finger is dragging, the screens follow it with no easing (chats-app.js sets the numbers) */
+    .ch-app.is-paging .ch-list,
+    .ch-app.is-paging .ch-main,
+    .ch-app.is-paging .ch-side,
+    .ch-app.is-paging .ch-scrim { transition: none !important; will-change: transform, opacity; }
+
+    /* sideways is ours, up and down still scrolls */
+    .ch-list, .ch-list-body, .ch-main, .ch-convo-head, .ch-feed,
+    .ch-side, .ch-side *, .ch-scrim { touch-action: pan-y; }
+    .ch-notes-scroll { touch-action: pan-x pan-y; }                 /* the notes strip keeps its own sideways scroll */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ch-list, .ch-main, .cha-menu, .cha-plus svg { transition: none !important; animation: none !important; }
+}
+.ss-urm .ch-list, .ss-urm .ch-main, .ss-reduce-motion .ch-list, .ss-reduce-motion .ch-main { transition: none !important; }
