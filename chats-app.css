@@ -7,6 +7,7 @@
         typing:  [+] [ message box ] [send]
       The "+" opens: Add Images, Add Files, GIF, Polls, Code Block, Bug Report.
    2. Chat list and open chat become two screens that slide (phones/tablets, 1100px and smaller).
+      v2: smooth sliding = NO blur on moving screens, layers kept ready for the GPU, shorter slide.
    The PC layout does not change at all.
    ========================================================================== */
 
@@ -142,13 +143,25 @@ html:not(.ch-appmode) .cha-menu { display: none !important; }
 /* ---------- 2. screens that slide (phones and tablets) ---------- */
 @media (max-width: 1100px) {
 
+    /* SMOOTH: blur(16px) on a full-screen layer that is moving makes phones lag, so phones get none.
+       (the PC layout keeps its frosted glass, this block is phones and tablets only) */
+    .ch-side, .ch-list, .ch-convo-head, .ch-scrim, .ch-emoji-scrim {
+        -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+    }
+    .ch-list  { background: color-mix(in srgb, var(--bg-base) 90%, transparent); }   /* a bit more solid to make up for the blur */
+    .ch-scrim { background: rgba(0, 0, 0, 0.66); }
+
+    /* keep both screens on their own GPU layer so the slide never has to repaint them */
+    .ch-list, .ch-main { will-change: transform, opacity; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
     /* both screens stay alive so they can slide (the old rule used display:none) */
     .ch-app[data-view="list"] .ch-main,
     .ch-app[data-view="chat"] .ch-list { display: flex !important; }
 
     .ch-list,
     .ch-main {
-        transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.32s ease, visibility 0s linear 0s;
+        transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.26s ease, visibility 0s linear 0s;
     }
 
     /* the screen that is not on top waits off to the side */
@@ -156,14 +169,14 @@ html:not(.ch-appmode) .cha-menu { display: none !important; }
         transform: translate3d(100%, 0, 0);
         visibility: hidden;
         pointer-events: none;
-        transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.32s ease, visibility 0s linear 0.32s;
+        transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.26s ease, visibility 0s linear 0.26s;
     }
     .ch-app[data-view="chat"] .ch-list {
         transform: translate3d(-28%, 0, 0);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
-        transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.32s ease, visibility 0s linear 0.32s;
+        transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.26s ease, visibility 0s linear 0.26s;
     }
 
     /* while a finger is dragging, the screens follow it with no easing (chats-app.js sets the numbers) */
@@ -177,6 +190,9 @@ html:not(.ch-appmode) .cha-menu { display: none !important; }
     .ch-side, .ch-side *, .ch-scrim { touch-action: pan-y; }
     .ch-notes-scroll { touch-action: pan-x pan-y; }                 /* the notes strip keeps its own sideways scroll */
 }
+
+/* the reply arrow when replying is a LEFT swipe (REPLY_DIR = -1 in chats-mobile.js) */
+.ch-swipe-ico.is-right { left: auto; right: -46px; }
 
 @media (prefers-reduced-motion: reduce) {
     .ch-list, .ch-main, .cha-menu, .cha-plus svg { transition: none !important; animation: none !important; }
