@@ -99,17 +99,21 @@
     .ch-jump { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* ---------- composer: the input gets its own full-width line, the buttons sit under it ---------- */
+/* ---------- composer: slim. Idle = text line + one row of tools. Typing = ONE row [emoji] text [send] ---------- */
 @media (max-width: 560px) {
-    .ch-composer { padding: 4px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
-    .ch-compose-row { flex-wrap: wrap; gap: 2px; padding: 6px 6px 6px 6px; border-radius: 22px; }
-    .ch-compose-row .ch-input { order: -1; flex: 1 1 100%; min-height: 44px; max-height: 34dvh; padding: 10px 10px 6px; font-size: 16px; line-height: 1.4; }
-    .ch-compose-row .ch-iconbtn { min-width: 44px; min-height: 44px; }
-    .ch-compose-row .ch-iconbtn svg { width: 22px; height: 22px; }
-    .ch-compose-row .ch-gifbtn { min-width: 50px; }
+    .ch-composer { padding: 2px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .ch-compose-row { flex-wrap: wrap; align-items: center; gap: 0; padding: 3px 6px 3px 6px; border-radius: 22px; }
+    .ch-compose-row .ch-input { order: -1; flex: 1 1 100%; min-height: 40px; max-height: 30dvh; padding: 8px 10px 4px; font-size: 16px; line-height: 1.4; }
+    .ch-compose-row .ch-iconbtn { min-width: 40px; min-height: 40px; }
+    .ch-compose-row .ch-iconbtn svg { width: 21px; height: 21px; }
+    .ch-compose-row .ch-gifbtn { min-width: 44px; }
     .ch-compose-row #chMicBtn { margin-left: auto; }
-    .ch-compose-row .ch-send { width: 46px; height: 46px; margin-left: 4px; }
-    .ch-replybar { margin-bottom: 6px; }
+    .ch-compose-row .ch-send { width: 42px; height: 42px; margin-left: 4px; }
+    .ch-replybar { margin-bottom: 4px; }
+
+    /* while typing everything collapses into a single row (chats.js adds .is-typing, chats.css tucks the other buttons away) */
+    .ch-compose-row.is-typing { flex-wrap: nowrap; align-items: flex-end; }
+    .ch-compose-row.is-typing .ch-input { order: 0; flex: 1 1 auto; min-width: 0; padding: 10px 6px; }
 }
 
 /* ---------- image viewer: pinch / double-tap zoom, drag to pan (chats-mobile.js does the gestures) ---------- */
@@ -131,6 +135,64 @@
     .ch-viewer-btn--icon { width: 40px; }
 }
 
+/* ==========================================================================
+   PHONE LAYOUT (700px and smaller): slim top bar, tighter messages
+   ========================================================================== */
+@media (max-width: 700px) {
+
+    /* ---------- top bar: one slim row, name on top, status / music right under it ---------- */
+    .ch-convo-head { gap: 4px; padding: calc(6px + env(safe-area-inset-top, 0px)) 4px 6px 2px; }
+    .ch-convo-head .ch-iconbtn { min-width: 40px; min-height: 40px; }
+    .ch-room-icon { margin: 0 4px 0 2px; }
+    .ch-room-icon .ch-art { width: 38px; height: 38px; font-size: 19px; border-radius: 12px; }
+    .ch-room-meta h2 { font-size: 16px; line-height: 1.2; }
+    .ch-room-meta p { margin-top: 1px; font-size: 11.5px; line-height: 1.25; }
+    .ch-room-cs { margin-top: 2px; }
+    /* a DM with a status: show the status line instead of the words "Direct message" (one line less) */
+    .ch-room-meta:has(.ch-room-cs:not([hidden])) #chRoomSub { display: none; }
+    .ch-head-cs { flex-wrap: nowrap; gap: 5px; overflow: hidden; font-size: 11.5px; }
+    .ch-head-cs .ch-cs-thumb { width: 20px; height: 20px; border-radius: 6px; }
+    .ch-head-cs .ch-cs-play { width: 24px; height: 24px; border-radius: 7px; }
+    .ch-head-cs .ch-cs-play .ch-cs-play-ico svg { width: 11px; height: 11px; }
+    .ch-head-cs .ch-cs-text { max-width: 42%; }
+    .ch-head-cs .ch-cs-music { font-size: 11px; }
+
+    /* ---------- messages ---------- */
+    .ch-feed { padding: 8px 8px 8px; }
+    .ch-msg--own .ch-msg-av,
+    .ch-msg--own .ch-msg-gap { display: none; }              /* your own picture is not needed next to your own messages */
+    .ch-msg--own .ch-msg-body { max-width: 88%; }
+    .ch-msg-head { flex-wrap: wrap; align-items: center; gap: 0 6px; }
+    .ch-msg-time, .ch-edited { font-size: 9.5px; }
+    .ch-bubble { padding: 8px 12px; font-size: 15px; line-height: 1.45; }
+    .ch-day, .ch-new { margin: 14px 0 8px; }
+    .ch-day span { padding: 4px 12px; font-size: 11px; letter-spacing: 0.06em; }
+    .ch-jump { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .ch-emoji, .ch-emoji-scrim { animation: none !important; }
+}
+
+/* ==========================================================================
+   BATCH A: inside the SPECSOFT app + one back button + no white ring
+   ========================================================================== */
+
+/* The app (WebView) already leaves room for the phone's status bar, but the page was adding that room a second time.
+   chats.html puts "in-app" on <html> when it runs inside the app, so only the app changes. */
+html.in-app .ch-list-head { padding-top: 12px; }
+html.in-app .ch-convo-head { padding-top: 6px; }
+html.in-app .ch-side { padding-top: 18px; }
+html.in-app .ch-notifs { top: 14px; }
+html.in-app .ch-viewer-bar { padding-top: 10px; }
+html.in-app .ch-note-head,
+html.in-app .ch-note-sheet-head { padding-top: 10px; }
+html.in-app .ch-note-msgwrap { top: 62px; }
+
+@media (max-width: 700px) {
+    /* inside a chat there is already a back arrow; the second button (the side menu) lives on the chat list */
+    .ch-convo-head #chMenuBtnConvo { display: none; }
+
+    /* no white ring around the avatars in the notes strip */
+    .ch-note-av.is-new { box-shadow: none; }
 }

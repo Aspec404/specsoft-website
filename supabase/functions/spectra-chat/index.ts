@@ -903,6 +903,8 @@ function cleanMention(raw: string): string {
   return raw.replace(/\r/g, '').replace(/^["'\u201c]+|["'\u201d]+$/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1800);
 }
 
+import { handleScan } from './scan.ts';
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
@@ -1079,6 +1081,14 @@ Deno.serve(async (req) => {
     }
     if (rcounted) await radmin.rpc('spectra_refund', { p_user: user.id, p_cost: 1 });
     return new Response('upstream', { status: 502, headers: cors });
+  }
+
+  // scan mode: Spectra the Bouncer checks a Scheme's files (1 daily credit).
+  if (body.mode === 'scan') {
+    const skey = Deno.env.get('GEMINI_API_KEY');
+    if (!skey) return new Response('no key', { status: 500, headers: cors });
+    const sadmin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    return await handleScan({ id: body.scheme, sb, admin: sadmin, userId: user.id, key: skey, cors, call: callGemini, models: list(Deno.env.get('SPECTRA_MODEL') ?? DEFAULT_CHAT) });
   }
 
   // gift card actions: Accept adds the credits (database checks the offer is real and not expired), Reject cancels it.
