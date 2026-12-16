@@ -139,3 +139,58 @@
     .csx-bgedit > .csx-btnrow:last-child .ch-btn { flex-basis: 100%; }
 }
 
+
+
+/* ==========================================================================
+   SMOOTH, FLUID COMPOSER (phones and the app: html.ch-appmode)
+   Only transform / opacity / width are animated (cheap for the phone), and everything is skipped for people who turned motion off.
+   ========================================================================== */
+
+/* tools fold away by SHRINKING (not vanishing), so the message box glides wider and narrower */
+html.ch-appmode .ch-compose-row:is(.is-typing, .cha-focus):not(.cha-expand) :is(.cha-plus, .cha-tool, #chMicBtn) {
+    display: inline-grid !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0;
+    transform: scale(0.4);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+html:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row { --cha-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
+
+@media (prefers-reduced-motion: no-preference) {
+    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row :is(.cha-plus, .cha-tool, #chMicBtn) {
+        transition: width 0.3s var(--cha-ease), min-width 0.3s var(--cha-ease), opacity 0.22s ease, transform 0.3s var(--cha-ease), background-color 0.15s ease;
+    }
+    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row :is(.cha-chev, .cha-like, #chSend, #chEmojiBtn) {
+        transition: transform 0.14s var(--cha-ease), background-color 0.15s ease;
+    }
+
+    /* the ">" , the thumbs-up and the send arrow pop in each time they appear (display flips on and off, so the animation replays) */
+    @keyframes chaPop {
+        0%   { opacity: 0; transform: scale(0.4) rotate(-25deg); }
+        60%  { opacity: 1; transform: scale(1.12) rotate(4deg); }
+        100% { opacity: 1; transform: none; }
+    }
+    @keyframes chaSlideIn {
+        from { opacity: 0; transform: translateX(-10px) scale(0.7); }
+        to   { opacity: 1; transform: none; }
+    }
+    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .cha-like,
+    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row #chSend:not(:disabled) { animation: chaPop 0.32s var(--cha-ease) both; }
+    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .cha-chev { animation: chaSlideIn 0.26s var(--cha-ease) both; }
+
+    /* the pill: soft focus glow and a gentle colour change */
+    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .ch-input {
+        transition: background-color 0.2s ease, box-shadow 0.2s ease, border-radius 0.2s ease;
+    }
+}
+
+/* a little squish when you press any composer button */
+html.ch-appmode .ch-compose-row :is(.cha-plus, .cha-tool, .cha-chev, #chMicBtn, .cha-like, #chSend, #chEmojiBtn):active { transform: scale(0.86); }
+html.ch-appmode .ch-compose-row .ch-input:focus { box-shadow: 0 0 0 1.5px var(--border-hover); }
+
+/* the emoji sheet's dark backdrop now sits BEHIND the sheet (chats-appfix.js moves it) */
+.ch-emoji-scrim { z-index: 39; }
