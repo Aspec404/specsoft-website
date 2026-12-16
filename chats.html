@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="chats-notes.css">
     <link rel="stylesheet" href="chats-images.css">
     <link rel="stylesheet" href="chats-mobile.css?v=3">
-    <link rel="stylesheet" href="chats-app.css?v=3">
+    <link rel="stylesheet" href="chats-app.css?v=4">
     <link rel="stylesheet" href="cursor.css">
     <link rel="stylesheet" href="chats-appfix.css?v=1">
 
@@ -166,12 +166,16 @@
 
                     <div class="ch-compose-row">
                         <button type="button" class="ch-iconbtn cha-plus" id="chPlusBtn" aria-label="More options" aria-haspopup="menu" aria-expanded="false" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                        <button type="button" class="ch-iconbtn cha-chev" id="chChevBtn" aria-label="Show more actions" title="More actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+                        <button type="button" class="ch-iconbtn cha-tool" id="chFilesBtn" aria-label="Add files" title="Add files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></button>
+                        <button type="button" class="ch-iconbtn cha-tool" id="chImgBtn" aria-label="Add images" title="Add images"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
                         <button type="button" class="ch-iconbtn" id="chAttachBtn" aria-label="Attach image, video or file" title="Attach image, video or file"></button>
                         <button type="button" class="ch-iconbtn" id="chEmojiBtn" aria-label="Emoji" aria-expanded="false" title="Emoji"></button>
                         <button type="button" class="ch-iconbtn ch-gifbtn" id="chGifBtn" aria-label="Send a GIF" aria-expanded="false" title="GIF">GIF</button>
                         <button type="button" class="ch-iconbtn" id="chDevBtn" aria-label="Developer tools" aria-haspopup="menu" aria-expanded="false" title="Developer tools"></button>
                         <div class="ch-input is-empty" id="chInput" role="textbox" aria-multiline="true" aria-label="Message" contenteditable="true" spellcheck="true" data-placeholder="Message..." enterkeyhint="send" tabindex="0"></div>
                         <button type="button" class="ch-iconbtn" id="chMicBtn" aria-label="Record a voice message" title="Voice message"></button>
+                        <button type="button" class="ch-iconbtn cha-like" id="chLikeBtn" aria-label="Send a thumbs up" title="Send a thumbs up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></button>
                         <button type="button" class="ch-send" id="chSend" aria-label="Send message" disabled></button>
                     </div>
                     <div class="ch-rec" id="chRec" hidden role="group" aria-label="Recording a voice message">
@@ -205,8 +209,6 @@
                         <button type="button" class="ch-devitem" id="chDevBug" role="menuitem"><span id="chDevBugIco" aria-hidden="true"></span><span>Bug report<small>Card with severity and status</small></span></button>
                     </div>
                     <div class="cha-menu" id="chPlusMenu" hidden role="menu" aria-label="Add to message">
-                        <button type="button" class="cha-menu-item" data-act="images" role="menuitem"><span class="cha-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span class="cha-menu-txt"><strong>Add Images</strong><small>Photos and videos</small></span></button>
-                        <button type="button" class="cha-menu-item" data-act="files" role="menuitem"><span class="cha-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span><span class="cha-menu-txt"><strong>Add Files</strong><small>Documents, up to 30 MB</small></span></button>
                         <button type="button" class="cha-menu-item" data-act="gif" role="menuitem"><span class="cha-menu-ico" aria-hidden="true"><span class="cha-gif-ico">GIF</span></span><span class="cha-menu-txt"><strong>GIF</strong><small>Search GIPHY</small></span></button>
                         <button type="button" class="cha-menu-item is-soon" data-act="poll" role="menuitem"><span class="cha-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span class="cha-menu-txt"><strong>Polls</strong><small>Ask the chat a question</small></span><span class="cha-soon">Soon</span></button>
                         <button type="button" class="cha-menu-item" data-act="code" role="menuitem"><span class="cha-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span><span class="cha-menu-txt"><strong>Code Block</strong><small>Syntax highlighted, one-click copy</small></span></button>
@@ -708,7 +710,7 @@
     <script src="chats-collapse.js"></script>
     <script src="chats-images.js"></script>
     <script src="chats-mobile.js?v=3"></script>
-    <script src="chats-app.js?v=3"></script>
+    <script src="chats-app.js?v=4"></script>
     <script src="chats-appfix.js?v=1"></script>
     
 </body>

@@ -117,6 +117,63 @@
         new MutationObserver(closePlus).observe(app, { attributes: true, attributeFilter: ["data-view"] });
       }
     }
+    function initComposer() {
+      var _a, _b, _c;
+      const row = document.querySelector(".ch-compose-row");
+      const input = $("chInput");
+      if (!row || !input) return;
+      const attach = $("chAttachBtn");
+      const file = $("chFileInput");
+      const send = $("chSend");
+      const tools = ["chFilesBtn", "chImgBtn", "chLikeBtn"].map((id) => $(id));
+      const pick = (accept) => {
+        if (file) {
+          if (accept) file.accept = accept;
+          else file.removeAttribute("accept");
+        }
+        attach == null ? void 0 : attach.click();
+        file == null ? void 0 : file.removeAttribute("accept");
+      };
+      (_a = $("chFilesBtn")) == null ? void 0 : _a.addEventListener("click", () => pick(null));
+      (_b = $("chImgBtn")) == null ? void 0 : _b.addEventListener("click", () => pick("image/*,video/*"));
+      (_c = $("chLikeBtn")) == null ? void 0 : _c.addEventListener("click", () => {
+        const box = input;
+        if (!send || box.value) return;
+        box.value = "\u{1F44D}";
+        send.disabled = false;
+        send.click();
+        window.setTimeout(() => {
+          if (box.value === "\u{1F44D}") {
+            box.value = "";
+            send.disabled = true;
+            row.classList.remove("is-typing");
+          }
+        }, 2500);
+      });
+      const chev = $("chChevBtn");
+      chev == null ? void 0 : chev.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+      });
+      chev == null ? void 0 : chev.addEventListener("click", () => {
+        row.classList.add("cha-expand");
+      });
+      input.addEventListener("focus", () => {
+        row.classList.add("cha-focus");
+      });
+      input.addEventListener("blur", () => {
+        row.classList.remove("cha-focus", "cha-expand");
+      });
+      input.addEventListener("pointerdown", () => {
+        row.classList.remove("cha-expand");
+      });
+      const syncLock = () => {
+        for (const b of tools) if (b) b.disabled = !!(attach && attach.disabled);
+      };
+      if (attach && window.MutationObserver) {
+        new MutationObserver(syncLock).observe(attach, { attributes: true, attributeFilter: ["disabled"] });
+      }
+      syncLock();
+    }
     function initPager() {
       const appEl = $("chApp"), listEl = $("chList"), mainEl = $("chMain"), sideEl = $("chSide"), scrimEl = $("chScrim");
       if (!appEl || !listEl || !mainEl || !sideEl || !scrimEl) return;
@@ -338,6 +395,7 @@
       if (mqPhone && mqPhone.addEventListener) mqPhone.addEventListener("change", syncMode);
       else if (mqPhone && mqPhone.addListener) mqPhone.addListener(syncMode);
       initPlus();
+      initComposer();
       initPager();
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

@@ -2,77 +2,116 @@
    SPECSOFT® chats-app.css  (make chats feel like a real app)
    Load AFTER chats-mobile.css.   <link rel="stylesheet" href="chats-app.css?v=1">
 
-   1. Composer on phones / in the SPECSOFT app (html.ch-appmode):
-        idle:    [+] [ message box ] [emoji] [mic]
-        typing:  [+] [ message box ] [send]
-      The "+" opens: Add Images, Add Files, GIF, Polls, Code Block, Bug Report.
+   1. Composer on phones / in the SPECSOFT app (html.ch-appmode), Messenger style:
+        idle:    [+] [files] [image] [mic]  ( message box [emoji] )  [thumbs up]
+        typing:  [>]  ( message box [emoji] )  [send]
+      The "+" opens: GIF, Polls, Code Block, Bug Report.
    2. Chat list and open chat become two screens that slide (phones/tablets, 1100px and smaller).
       v2: smooth sliding = NO blur on moving screens, layers kept ready for the GPU, shorter slide.
    The PC layout does not change at all.
    ========================================================================== */
 
-/* ---------- 1. composer ---------- */
-.cha-plus { display: none; }
+/* ---------- 1. composer, Messenger style ----------
+   idle .......... [+] [files] [image] [mic]  ( Message...  [emoji] )  [thumbs up]
+   focused/typing  [>]  ( Type a message...  [emoji] )  [send]          (tap [>] to bring the tools back)
+   .is-typing is set by chats.js, .cha-focus / .cha-expand by chats-app.ts */
+.cha-plus, .cha-tool, .cha-chev, .cha-like { display: none; }
 
 html.ch-appmode .ch-composer { padding: 4px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
-html.ch-appmode .ch-compose-row {
+html.ch-appmode .ch-compose-row,
+html.ch-appmode .ch-compose-row:focus-within {
     display: flex;
     flex-wrap: nowrap;
     align-items: flex-end;
-    gap: 4px;
-    padding: 5px;
-    border-radius: 28px;
+    gap: 2px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 }
 
-/* the old tool buttons live inside the "+" menu now (they stay in the page, the menu clicks them) */
+/* the old tool buttons live in the new buttons / the "+" menu now (they stay in the page, the new buttons click them) */
 html.ch-appmode .ch-compose-row #chAttachBtn,
 html.ch-appmode .ch-compose-row #chGifBtn,
 html.ch-appmode .ch-compose-row #chDevBtn { display: none !important; }
 
-html.ch-appmode .ch-compose-row .cha-plus {
-    order: 0;
-    display: inline-grid;
+/* plain icon buttons, no circles */
+html.ch-appmode .ch-compose-row .cha-plus,
+html.ch-appmode .ch-compose-row .cha-tool,
+html.ch-appmode .ch-compose-row .cha-chev,
+html.ch-appmode .ch-compose-row #chMicBtn {
+    width: 36px; height: 40px; min-width: 36px; min-height: 40px;
+    margin: 0; padding: 0;
+    flex: 0 0 auto;
     place-items: center;
-    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-    border-radius: 50%;
-    background: var(--accent-dim);
+    border-radius: 12px;
+    background: none;
     color: var(--text-primary);
     -webkit-tap-highlight-color: transparent;
 }
-html.ch-appmode .cha-plus svg { width: 22px; height: 22px; transition: transform 0.2s ease; }
+html.ch-appmode .ch-compose-row .cha-plus,
+html.ch-appmode .ch-compose-row .cha-tool,
+html.ch-appmode .ch-compose-row #chMicBtn { display: inline-grid; }
+html.ch-appmode .ch-compose-row .cha-chev { display: none; }
+html.ch-appmode .ch-compose-row .cha-plus  { order: 1; }
+html.ch-appmode .ch-compose-row .cha-chev  { order: 1; }
+html.ch-appmode .ch-compose-row #chFilesBtn { order: 2; }
+html.ch-appmode .ch-compose-row #chImgBtn   { order: 3; }
+html.ch-appmode .ch-compose-row #chMicBtn   { order: 4; }
+html.ch-appmode .ch-compose-row svg { width: 23px; height: 23px; }
+html.ch-appmode .cha-plus svg { transition: transform 0.2s ease; }
 html.ch-appmode .cha-plus[aria-expanded="true"] svg { transform: rotate(45deg); }
-.cha-plus:disabled { opacity: 0.4; }
+.cha-plus:disabled, .cha-tool:disabled, .cha-like:disabled { opacity: 0.4; }
 
+/* focused or typing: the tools fold into one ">" (tap it and they come back) */
+html.ch-appmode .ch-compose-row:is(.is-typing, .cha-focus):not(.cha-expand) :is(.cha-plus, .cha-tool, #chMicBtn) { display: none; }
+html.ch-appmode .ch-compose-row:is(.is-typing, .cha-focus):not(.cha-expand) .cha-chev { display: inline-grid; }
+
+/* the pill: the message box itself, the emoji button sits inside its right end */
 html.ch-appmode .ch-compose-row .ch-input {
-    order: 1;
+    order: 5;
     flex: 1 1 0;
     min-width: 0;
-    min-height: 44px;
+    min-height: 40px;
     max-height: 30dvh;
-    padding: 11px 6px 9px;
+    margin: 0 2px;
+    padding: 10px 40px 10px 16px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-card));
     font-size: 16px;
+    line-height: 1.4;
+}
+html.ch-appmode .ch-compose-row #chEmojiBtn {
+    position: absolute;
+    right: 46px;                 /* = width of the right button (40) + the gaps (2+2) + 2 inside the pill */
+    bottom: 0;
+    z-index: 2;
+    width: 36px; height: 40px; min-width: 36px; min-height: 40px;
+    margin: 0; padding: 0;
+    display: inline-grid;
+    place-items: center;
+    background: none;
 }
 
-html.ch-appmode .ch-compose-row #chEmojiBtn,
-html.ch-appmode .ch-compose-row #chMicBtn {
-    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-    margin: 0;
-}
-html.ch-appmode .ch-compose-row #chEmojiBtn { order: 2; }
-html.ch-appmode .ch-compose-row #chMicBtn  { order: 3; }
-html.ch-appmode .ch-compose-row #chEmojiBtn svg,
-html.ch-appmode .ch-compose-row #chMicBtn svg { width: 23px; height: 23px; }
-
+/* right end: thumbs up when there is nothing to send, send arrow when there is */
+html.ch-appmode .ch-compose-row .cha-like,
 html.ch-appmode .ch-compose-row #chSend {
-    order: 3;
-    width: 44px; height: 44px;
-    margin: 0;
+    order: 6;
+    flex: 0 0 auto;
+    width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+    margin: 0; padding: 0;
+    place-items: center;
 }
-
-/* idle = no send button. typing (or a picture waiting to be sent) = send button, no mic */
+html.ch-appmode .ch-compose-row .cha-like {
+    display: inline-grid;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+}
 html.ch-appmode .ch-compose-row #chSend:disabled { display: none; }
-html.ch-appmode .ch-compose-row:has(#chSend:not(:disabled)) #chMicBtn { display: none; }
-html.ch-appmode .ch-compose-row.is-typing #chEmojiBtn { display: none; }
+html.ch-appmode .ch-compose-row:has(#chSend:not(:disabled)) .cha-like { display: none; }
 
 /* ---------- the "+" menu ---------- */
 .cha-menu {

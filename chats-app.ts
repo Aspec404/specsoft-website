@@ -3,8 +3,11 @@
    Build:  npx esbuild chats-app.ts --outfile=chats-app.js --target=es2018 --format=iife
    Check:  npx tsc --noEmit            (uses tsconfig.json)
 
-   1. The "+" menu next to the message box (phones / the SPECSOFT app).
-      It presses the buttons that already exist (attach, GIF, code, bug), so chats.js is untouched.
+   1. The Messenger-style message box (phones / the SPECSOFT app):
+        idle ........ [+] [files] [image] [mic]  ( message box [emoji] )  [thumbs up]
+        typing ...... [>]  ( message box [emoji] )  [send]
+      [+] opens GIF, Polls, Code Block, Bug Report. The new buttons just press the buttons that already
+      exist (attach, GIF, code, bug, send), so chats.js is untouched.
    2. Swipe navigation (touch only, screens 1100px wide and smaller):
         chat list ......... swipe RIGHT -> side menu follows your finger
         chat list ......... swipe LEFT  -> the open chat slides in (only if a chat is open)
@@ -154,6 +157,55 @@
         if (app && window.MutationObserver) {
             new MutationObserver(closePlus).observe(app, { attributes: true, attributeFilter: ['data-view'] });
         }
+    }
+
+    /* ======================================================================
+       1b. MESSENGER-STYLE BOX: files / image / thumbs up / the ">" that folds the tools
+       ====================================================================== */
+    function initComposer(): void {
+        const row = document.querySelector<HTMLElement>('.ch-compose-row');
+        const input = $('chInput');
+        if (!row || !input) return;
+        const attach = $<HTMLButtonElement>('chAttachBtn');
+        const file = $<HTMLInputElement>('chFileInput');
+        const send = $<HTMLButtonElement>('chSend');
+        const tools = ['chFilesBtn', 'chImgBtn', 'chLikeBtn'].map((id) => $<HTMLButtonElement>(id));
+
+        // pick files / pictures through the old attach button (chats.js handles what comes back)
+        const pick = (accept: string | null): void => {
+            if (file) { if (accept) file.accept = accept; else file.removeAttribute('accept'); }
+            attach?.click();
+            file?.removeAttribute('accept');                                   // the picker has read it; the PC attach button stays unrestricted
+        };
+        $('chFilesBtn')?.addEventListener('click', () => pick(null));
+        $('chImgBtn')?.addEventListener('click', () => pick('image/*,video/*'));
+
+        // thumbs up = send a 👍 straight away (only shown when there is nothing else to send)
+        $('chLikeBtn')?.addEventListener('click', () => {
+            const box = input as HTMLElement & { value: string };
+            if (!send || box.value) return;
+            box.value = '\u{1F44D}';
+            send.disabled = false;
+            send.click();
+            window.setTimeout(() => {                                          // if the send failed the 👍 comes back into the box: clear it
+                if (box.value === '\u{1F44D}') { box.value = ''; send.disabled = true; row.classList.remove('is-typing'); }
+            }, 2500);
+        });
+
+        // focused or typing = tools fold into ">" ; tap ">" to bring them back (keep the keyboard open while doing it)
+        const chev = $('chChevBtn');
+        chev?.addEventListener('pointerdown', (e: PointerEvent) => { e.preventDefault(); });
+        chev?.addEventListener('click', () => { row.classList.add('cha-expand'); });
+        input.addEventListener('focus', () => { row.classList.add('cha-focus'); });
+        input.addEventListener('blur', () => { row.classList.remove('cha-focus', 'cha-expand'); });
+        input.addEventListener('pointerdown', () => { row.classList.remove('cha-expand'); });   // tapping the box folds them again
+
+        // the new buttons lock together with the old attach button (read-only chats)
+        const syncLock = (): void => { for (const b of tools) if (b) b.disabled = !!(attach && attach.disabled); };
+        if (attach && window.MutationObserver) {
+            new MutationObserver(syncLock).observe(attach, { attributes: true, attributeFilter: ['disabled'] });
+        }
+        syncLock();
     }
 
     /* ======================================================================
@@ -354,6 +406,7 @@
         if (mqPhone && mqPhone.addEventListener) mqPhone.addEventListener('change', syncMode);
         else if (mqPhone && mqPhone.addListener) mqPhone.addListener(syncMode);
         initPlus();
+        initComposer();
         initPager();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
