@@ -34,3 +34,29 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 })();
+
+/* ==========================================================================
+   Composer icons hop in one after another every time a chat opens (the CSS does the animating, this only sets the class)
+   ========================================================================== */
+(function () {
+    'use strict';
+    var timer = 0;
+    function init() {
+        var app = document.getElementById('chApp') || document.querySelector('.ch-app');
+        var row = document.querySelector('.ch-compose-row');
+        if (!app || !row || !window.MutationObserver) return;
+        var last = app.dataset.view || 'list';
+        new MutationObserver(function () {
+            var v = app.dataset.view || 'list';
+            if (v === last) return;
+            last = v;
+            if (v !== 'chat') return;
+            row.classList.remove('cha-intro');
+            void row.offsetWidth;                       /* restart the animation if it is still running */
+            row.classList.add('cha-intro');
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () { row.classList.remove('cha-intro'); }, 900);
+        }).observe(app, { attributes: true, attributeFilter: ['data-view'] });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

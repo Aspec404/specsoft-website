@@ -142,55 +142,145 @@
 
 
 /* ==========================================================================
-   SMOOTH, FLUID COMPOSER (phones and the app: html.ch-appmode)
-   Only transform / opacity / width are animated (cheap for the phone), and everything is skipped for people who turned motion off.
+   SMOOTH, FLUID COMPOSER v2 (phones and the app: html.ch-appmode)
+   - Animations no longer wait for the phone's "reduce motion" flag (phones with animations turned off said "reduce", so NOTHING played).
+     They now only stop when the SITE setting turns motion off (.ss-urm / .ss-reduce-motion).
+   - Tools fold with a small stagger and a spin, the ">" grows in at the same time (no more jump), thumbs-up / send pop with a bounce.
+   - The "+" menu pops and its rows slide up one after another.
    ========================================================================== */
 
-/* tools fold away by SHRINKING (not vanishing), so the message box glides wider and narrower */
+html.ch-appmode .ch-compose-row {
+    --cha-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+    --cha-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* little delay per icon = the stagger */
+html.ch-appmode .ch-compose-row .cha-plus   { --d: 0s; }
+html.ch-appmode .ch-compose-row #chFilesBtn { --d: 0.035s; }
+html.ch-appmode .ch-compose-row #chImgBtn   { --d: 0.07s; }
+html.ch-appmode .ch-compose-row #chMicBtn   { --d: 0.105s; }
+
+/* tools fold away by SHRINKING (and the negative margin eats the flex gap so nothing jumps at the end) */
 html.ch-appmode .ch-compose-row:is(.is-typing, .cha-focus):not(.cha-expand) :is(.cha-plus, .cha-tool, #chMicBtn) {
     display: inline-grid !important;
     width: 0 !important;
     min-width: 0 !important;
     padding: 0 !important;
+    margin: 0 -1px !important;
     opacity: 0;
-    transform: scale(0.4);
+    transform: scale(0.3) rotate(-90deg);
     overflow: hidden;
     pointer-events: none;
 }
 
-html:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row { --cha-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
-
-@media (prefers-reduced-motion: no-preference) {
-    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row :is(.cha-plus, .cha-tool, #chMicBtn) {
-        transition: width 0.3s var(--cha-ease), min-width 0.3s var(--cha-ease), opacity 0.22s ease, transform 0.3s var(--cha-ease), background-color 0.15s ease;
-    }
-    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row :is(.cha-chev, .cha-like, #chSend, #chEmojiBtn) {
-        transition: transform 0.14s var(--cha-ease), background-color 0.15s ease;
-    }
-
-    /* the ">" , the thumbs-up and the send arrow pop in each time they appear (display flips on and off, so the animation replays) */
-    @keyframes chaPop {
-        0%   { opacity: 0; transform: scale(0.4) rotate(-25deg); }
-        60%  { opacity: 1; transform: scale(1.12) rotate(4deg); }
-        100% { opacity: 1; transform: none; }
-    }
-    @keyframes chaSlideIn {
-        from { opacity: 0; transform: translateX(-10px) scale(0.7); }
-        to   { opacity: 1; transform: none; }
-    }
-    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .cha-like,
-    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row #chSend:not(:disabled) { animation: chaPop 0.32s var(--cha-ease) both; }
-    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .cha-chev { animation: chaSlideIn 0.26s var(--cha-ease) both; }
-
-    /* the pill: soft focus glow and a gentle colour change */
-    html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .ch-input {
-        transition: background-color 0.2s ease, box-shadow 0.2s ease, border-radius 0.2s ease;
-    }
+/* the ">" is always in the row but 0 wide, then grows while the tools shrink (a real cross-fade) */
+html.ch-appmode .ch-compose-row .cha-chev {
+    display: inline-grid !important;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 0 -1px;
+    opacity: 0;
+    transform: scale(0.3) rotate(90deg);
+    overflow: hidden;
+    pointer-events: none;
+}
+html.ch-appmode .ch-compose-row:is(.is-typing, .cha-focus):not(.cha-expand) .cha-chev {
+    width: 36px;
+    min-width: 36px;
+    margin: 0;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
 }
 
-/* a little squish when you press any composer button */
-html.ch-appmode .ch-compose-row :is(.cha-plus, .cha-tool, .cha-chev, #chMicBtn, .cha-like, #chSend, #chEmojiBtn):active { transform: scale(0.86); }
-html.ch-appmode .ch-compose-row .ch-input:focus { box-shadow: 0 0 0 1.5px var(--border-hover); }
+/* ---- transitions (only the site's own motion switch can turn these off) ---- */
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row :is(.cha-plus, .cha-tool, #chMicBtn, .cha-chev) {
+    transition:
+        width 0.36s var(--cha-ease) var(--d, 0s),
+        min-width 0.36s var(--cha-ease) var(--d, 0s),
+        margin 0.36s var(--cha-ease) var(--d, 0s),
+        opacity 0.24s ease var(--d, 0s),
+        transform 0.42s var(--cha-spring) var(--d, 0s),
+        background-color 0.15s ease;
+}
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row :is(.cha-plus, .cha-tool, #chMicBtn, .cha-chev):active { transition-delay: 0s; }
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row :is(.cha-like, #chSend, #chEmojiBtn) {
+    transition: transform 0.24s var(--cha-spring), background-color 0.15s ease;
+}
+
+/* the "+" spins into an "x" with a bounce (chats-app.css switched this off for phones with animations off) */
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .cha-plus svg { transition: transform 0.38s var(--cha-spring) !important; }
+
+/* thumbs up / send arrow pop in every time they swap (display flips, so this replays) */
+@keyframes chaPop {
+    0%   { opacity: 0; transform: scale(0.2) rotate(-35deg); }
+    55%  { opacity: 1; transform: scale(1.25) rotate(8deg); }
+    80%  { transform: scale(0.94) rotate(-3deg); }
+    100% { opacity: 1; transform: none; }
+}
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .cha-like,
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row #chSend:not(:disabled) { animation: chaPop 0.44s var(--cha-ease) backwards; }
+
+/* the icons hop in one after another when you open a chat (chats-appfix.js adds .cha-intro for a moment) */
+@keyframes chaIntro {
+    from { opacity: 0; transform: translateY(16px) scale(0.5); }
+    to   { opacity: 1; transform: none; }
+}
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row.cha-intro :is(.cha-plus, .cha-tool, #chMicBtn, .cha-like) {
+    animation: chaIntro 0.46s var(--cha-spring) backwards;
+    animation-delay: calc(var(--d, 0.14s) + 0.12s);
+}
+
+/* press feel: squish, and the thumbs-up tilts */
+html.ch-appmode .ch-compose-row :is(.cha-plus, .cha-tool, .cha-chev, #chMicBtn, .cha-like, #chSend, #chEmojiBtn):active { transform: scale(0.84); }
+html.ch-appmode .ch-compose-row .cha-like:active { transform: scale(1.3) rotate(-14deg); }
+
+/* the pill: soft focus glow + a touch lighter */
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-compose-row .ch-input {
+    transition: background-color 0.22s ease, box-shadow 0.25s ease, border-radius 0.2s ease;
+}
+html.ch-appmode .ch-compose-row .ch-input:focus {
+    background: color-mix(in srgb, var(--text-primary) 16%, var(--bg-card));
+    box-shadow: 0 0 0 1.5px var(--border-hover);
+}
+
+/* ---- the "+" menu: pops, and the rows slide up one by one ---- */
+@keyframes chaMenuPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.82); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes chaMenuIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+    to   { opacity: 1; transform: none; }
+}
+html:not(.ss-urm):not(.ss-reduce-motion) .cha-menu:not([hidden]) { animation: chaMenuPop 0.26s var(--cha-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) !important; }
+html:not(.ss-urm):not(.ss-reduce-motion) .cha-menu:not([hidden]) .cha-menu-item { animation: chaMenuIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.cha-menu:not([hidden]) .cha-menu-item:nth-of-type(1) { animation-delay: 0.03s; }
+.cha-menu:not([hidden]) .cha-menu-item:nth-of-type(2) { animation-delay: 0.07s; }
+.cha-menu:not([hidden]) .cha-menu-item:nth-of-type(3) { animation-delay: 0.11s; }
+.cha-menu:not([hidden]) .cha-menu-item:nth-of-type(4) { animation-delay: 0.15s; }
+
+/* ---- the black gap above the chat box ----
+   Cause: the "someone is typing" strip (.ch-typing) always keeps 32px of height, even when nobody is typing.
+   Now it takes NO space until the typing pill really shows up. The composer also loses a little top padding. */
+html.ch-appmode .ch-typing { min-height: 0; padding: 0 14px; }
+html.ch-appmode .ch-typing:has(.ch-typing-pill) { padding: 2px 14px 4px; }
+html.ch-appmode .ch-composer { padding: 0 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+html.ch-appmode .ch-jump { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- chat list <-> chat screen slide: same "reduce motion" problem, chats-app.css switched it off.
+        Brought back (not while a finger is dragging, that stays instant) ---- */
+@media (max-width: 1100px) {
+    html:not(.ss-urm):not(.ss-reduce-motion) .ch-app:not(.is-paging) .ch-list,
+    html:not(.ss-urm):not(.ss-reduce-motion) .ch-app:not(.is-paging) .ch-main {
+        transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.26s ease, visibility 0s linear 0s !important;
+    }
+    html:not(.ss-urm):not(.ss-reduce-motion) .ch-app:not(.is-paging)[data-view="list"] .ch-main,
+    html:not(.ss-urm):not(.ss-reduce-motion) .ch-app:not(.is-paging)[data-view="chat"] .ch-list {
+        transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.26s ease, visibility 0s linear 0.26s !important;
+    }
+}
 
 /* the emoji sheet's dark backdrop now sits BEHIND the sheet (chats-appfix.js moves it) */
 .ch-emoji-scrim { z-index: 39; }
