@@ -17,7 +17,7 @@
     'use strict';
 
     function reduceMotion() {
-        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        return !!(window.matchMedia && (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.matchMedia('(hover: none)').matches));   // phones and tablets never build the 3D scene (it redraws non-stop)
     }
 
     // Settings page switches. The CSS (.ss-no-3d / .ss-reduce-motion / .ss-urm) only HIDES the canvas, and a hidden

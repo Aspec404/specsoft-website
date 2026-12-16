@@ -30,6 +30,9 @@
    ========================================================================== */
 (function () {
     'use strict';
+
+    // Touch screens have no mouse, so the custom cursor is never needed there. Without this it kept a 60-times-a-second loop running forever (heat + battery).
+    if (window.matchMedia && (window.matchMedia('(hover: none)').matches || window.matchMedia('(pointer: coarse)').matches)) return;
     function ssRead() { try { return JSON.parse(localStorage.getItem('specsoft.settings.v1') || '{}') || {}; } catch (e) { return {}; } }
     function ssOff(k) { var o = ssRead(); return o.ultraReduceMotion === true || o[k] === false; }   // Ultra reduce motion = every effect off
     function ssOn(k) { return ssRead()[k] === true; }
