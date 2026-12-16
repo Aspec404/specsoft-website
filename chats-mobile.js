@@ -1,6 +1,6 @@
 /* ==========================================================================
    SPECSOFT® chats-mobile.js  (mobile overhaul)
-   1. Swipe a message to the RIGHT to reply (your own messages too).
+   1. Swipe a message to reply:  SOMEONE ELSE'S message = swipe RIGHT,  YOUR message = swipe LEFT.
    2. Image viewer: pinch to zoom, double-tap to zoom, drag to pan,
       swipe sideways for the next/previous image, swipe down to close.
    3. The emoji "+" picker gets a dark backdrop on phones (tap it to close).
@@ -28,6 +28,10 @@
         var EDGE = 22;              // ignore swipes that start at the very left edge (iPhone "back" gesture)
         var st = null;
 
+        // which way a message is swiped to reply:  1 = RIGHT (someone else's message),  -1 = LEFT (your own message)
+        // (chats-app.ts relies on this: a right swipe on YOUR message is free, so it can mean "back to the chat list")
+        function dirOf(node) { return node.classList.contains('ch-msg--own') ? -1 : 1; }
+
         function pull(dx) { return dx <= TRIGGER ? dx : Math.min(MAX, TRIGGER + (dx - TRIGGER) * 0.25); }
 
         function settle(node, ico) {
@@ -42,16 +46,20 @@
 
         feed.addEventListener('pointerdown', function (e) {
             if (e.pointerType === 'mouse' || !e.isPrimary) return;
-            if (e.clientX < EDGE) return;
             if (e.target.closest && e.target.closest('input, textarea, select, video, audio, pre, [contenteditable="true"]')) return;
             var node = e.target.closest && e.target.closest('.ch-msg');
             if (!node || node.classList.contains('is-pending') || !node.dataset.id) return;
-            st = { id: e.pointerId, x: e.clientX, y: e.clientY, node: node, ico: null, active: false, armed: false, dx: 0 };
+            var dir = dirOf(node);
+            if (dir === 1) {
+                if (e.clientX < EDGE) return;                                                    // the very left edge belongs to "back"
+                if (!e.target.closest('.ch-msg-body, .ch-msg-av')) return;                       // blank space beside someone's message = "back", not reply
+            } else if (e.clientX > window.innerWidth - EDGE) return;
+            st = { id: e.pointerId, x: e.clientX, y: e.clientY, node: node, dir: dir, ico: null, active: false, armed: false, dx: 0 };
         });
 
         feed.addEventListener('pointermove', function (e) {
             if (!st || e.pointerId !== st.id) return;
-            var dx = e.clientX - st.x, dy = e.clientY - st.y;
+            var dx = (e.clientX - st.x) * st.dir, dy = e.clientY - st.y;                      // dx > 0 always means "the reply direction"
 
             if (!st.active) {
                 if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { st = null; return; }          // it is a scroll
@@ -63,6 +71,7 @@
                     st.ico = document.createElement('span');
                     st.ico.className = 'ch-swipe-ico';
                     st.ico.innerHTML = ICON_REPLY;
+                    if (st.dir === -1) st.ico.classList.add('is-right');
                     st.node.appendChild(st.ico);
                     try { feed.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
                 } else return;
@@ -71,7 +80,7 @@
             st.dx = Math.max(0, dx);
             var x = pull(st.dx);
             var p = Math.min(1, x / TRIGGER);
-            st.node.style.transform = 'translate3d(' + x + 'px,0,0)';
+            st.node.style.transform = 'translate3d(' + (x * st.dir) + 'px,0,0)';
             if (st.ico) {
                 st.ico.style.opacity = String(p);
                 st.ico.style.transform = 'scale(' + (0.6 + 0.4 * p) + ')';

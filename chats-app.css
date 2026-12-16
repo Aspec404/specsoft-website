@@ -198,3 +198,30 @@ html:not(.ch-appmode) .cha-menu { display: none !important; }
     .ch-list, .ch-main, .cha-menu, .cha-plus svg { transition: none !important; animation: none !important; }
 }
 .ss-urm .ch-list, .ss-urm .ch-main, .ss-reduce-motion .ch-list, .ss-reduce-motion .ch-main { transition: none !important; }
+
+/* ==========================================================================
+   v3  SLIDE LITE: take things away so the slide stays smooth (phones and tablets only)
+   What is removed / paused, and ONLY while it matters:
+   1. While a screen is moving (finger drag = .is-paging, the 0.35s after = .is-sliding) every animation
+      inside the chat list and the chat is PAUSED (online dots, streak flames and embers, spinners, glows...).
+      They start again by themselves when the slide ends. Nothing is deleted, they just hold still.
+   2. The four decorative page layers behind the app stop animating (they keep their still picture).
+   3. The online dot no longer pulses (a pulsing dot on every row repaints the list all day long).
+   ========================================================================== */
+@media (max-width: 1100px) {
+    .ch-app.is-paging .ch-list *,
+    .ch-app.is-paging .ch-list *::before,
+    .ch-app.is-paging .ch-list *::after,
+    .ch-app.is-paging .ch-main *,
+    .ch-app.is-paging .ch-main *::before,
+    .ch-app.is-paging .ch-main *::after,
+    .ch-app.is-sliding .ch-list *,
+    .ch-app.is-sliding .ch-list *::before,
+    .ch-app.is-sliding .ch-list *::after,
+    .ch-app.is-sliding .ch-main *,
+    .ch-app.is-sliding .ch-main *::before,
+    .ch-app.is-sliding .ch-main *::after { animation-play-state: paused !important; }
+
+    .grid-bg, .scanlines, .vignette, .ambient-glow { animation: none !important; }
+    .ch-online-dot { animation: none !important; }
+}

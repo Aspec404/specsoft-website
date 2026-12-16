@@ -9,16 +9,17 @@
         chat list ......... swipe RIGHT -> side menu follows your finger
         chat list ......... swipe LEFT  -> the open chat slides in (only if a chat is open)
         in a chat ......... swipe RIGHT -> back to the chat list
-                            (top bar, left edge, and blank chat space; see REPLY_DIR below)
         side menu open .... swipe LEFT  -> it follows your finger and closes
 
-   Swipe-to-reply never competes with going back, the starting spot decides:
-     REPLY_DIR =  1 (default)  swipe RIGHT on a message = reply, swipe RIGHT on blank space = back
-     REPLY_DIR = -1            swipe LEFT  on a message = reply, swipe RIGHT ANYWHERE = back
-   REPLY_DIR lives at the top of chats-mobile.js; this file just reads window.chReplyDir.
-   ========================================================================== */
+   Swipe-to-reply (chats-mobile.js) and going back NEVER compete, the message decides:
+     SOMEONE ELSE'S message:  swipe RIGHT = reply.  (a right swipe starting on it is NOT "back")
+     YOUR message:            swipe LEFT  = reply.  (so a right swipe on it is free = back)
+     blank space / top bar / left edge:  swipe RIGHT = back
 
-interface Window { chReplyDir?: number; }
+   Smooth sliding: while a screen is moving (a finger drag, or the 0.3s after the screen changed)
+   <div class="ch-app"> gets .is-paging / .is-sliding and chats-app.css pauses every animation inside
+   the two screens, so the phone only has to move two pictures instead of repainting them every frame.
+   ========================================================================== */
 
 (function (): void {
     'use strict';
@@ -168,7 +169,7 @@ interface Window { chReplyDir?: number; }
         const EDGE = 22;          // px: the very left strip always counts as "back"
         // never steal a swipe from these (typing, code scrolling, video seek bars, the notes strip, pickers...)
         const SKIP = 'input, textarea, select, video, audio, pre, [contenteditable="true"], .ch-notes-scroll, .ch-imgtray-row, .ch-emoji, .ch-gif, .ch-quick, .ch-members, .ch-viewer';
-        // a touch that starts on one of these is "on a message" (swipe-to-reply lives there)
+        // a touch that starts on one of these, inside SOMEONE ELSE'S message, is "reply" (not "back")
         const ON_MESSAGE = '.ch-msg-body, .ch-msg-av';
 
         let G: Gesture | null = null;
@@ -177,7 +178,11 @@ interface Window { chReplyDir?: number; }
         const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
         const view = (): string => app.dataset.view || 'list';
         const convoOpen = (): boolean => { const c = $('chConvo'); return !!c && !c.hidden; };
-        const replyDir = (): number => (window.chReplyDir === -1 ? -1 : 1);
+        // true when the finger landed on the body / avatar of someone else's message (a right swipe there = reply)
+        const onOthersMessage = (t: Element): boolean => {
+            const row = t.closest('.ch-msg');
+            return !!row && !row.classList.contains('ch-msg--own') && !!t.closest(ON_MESSAGE);
+        };
 
         function blocked(): boolean {
             if (!mqPager || !mqPager.matches) return true;                   // PC layout: no swiping
@@ -262,8 +267,8 @@ interface Window { chReplyDir?: number; }
                 if (!atEdge && !inHeader) {
                     if (!t.closest('.ch-main')) return;
                     if (t.closest(SKIP)) return;
-                    // swipe-to-reply owns messages when it is a RIGHT swipe, so the center only counts on blank space then
-                    if (replyDir() === 1 && t.closest(ON_MESSAGE)) return;
+                    // a right swipe on someone else's message is "reply"; everywhere else in the chat it is "back"
+                    if (onOthersMessage(t)) return;
                 }
                 mode = 'back';
             }
@@ -326,6 +331,21 @@ interface Window { chReplyDir?: number; }
         }
         document.addEventListener('pointerup', release);
         document.addEventListener('pointercancel', release);
+
+        // SMOOTH: for 0.35s after the screen (or the side menu) changed, chats-app.css pauses all animations inside the screens
+        let slideTimer: number | undefined;
+        let lastView = view();
+        let lastDrawer = app.classList.contains('is-drawer');
+        if (window.MutationObserver) {
+            new MutationObserver(() => {
+                const v = view(), d = app.classList.contains('is-drawer');
+                if (v === lastView && d === lastDrawer) return;
+                lastView = v; lastDrawer = d;
+                app.classList.add('is-sliding');
+                window.clearTimeout(slideTimer);
+                slideTimer = window.setTimeout(() => { app.classList.remove('is-sliding'); }, 350);
+            }).observe(app, { attributes: true, attributeFilter: ['data-view', 'class'] });
+        }
     }
 
     /* ---------- start ---------- */

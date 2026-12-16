@@ -133,7 +133,10 @@
         const c = $("chConvo");
         return !!c && !c.hidden;
       };
-      const replyDir = () => window.chReplyDir === -1 ? -1 : 1;
+      const onOthersMessage = (t) => {
+        const row = t.closest(".ch-msg");
+        return !!row && !row.classList.contains("ch-msg--own") && !!t.closest(ON_MESSAGE);
+      };
       function blocked() {
         if (!mqPager || !mqPager.matches) return true;
         if (document.querySelector("dialog[open]")) return true;
@@ -228,7 +231,7 @@
           if (!atEdge && !inHeader) {
             if (!t.closest(".ch-main")) return;
             if (t.closest(SKIP)) return;
-            if (replyDir() === 1 && t.closest(ON_MESSAGE)) return;
+            if (onOthersMessage(t)) return;
           }
           mode = "back";
         }
@@ -313,6 +316,22 @@
       }
       document.addEventListener("pointerup", release);
       document.addEventListener("pointercancel", release);
+      let slideTimer;
+      let lastView = view();
+      let lastDrawer = app.classList.contains("is-drawer");
+      if (window.MutationObserver) {
+        new MutationObserver(() => {
+          const v = view(), d = app.classList.contains("is-drawer");
+          if (v === lastView && d === lastDrawer) return;
+          lastView = v;
+          lastDrawer = d;
+          app.classList.add("is-sliding");
+          window.clearTimeout(slideTimer);
+          slideTimer = window.setTimeout(() => {
+            app.classList.remove("is-sliding");
+          }, 350);
+        }).observe(app, { attributes: true, attributeFilter: ["data-view", "class"] });
+      }
     }
     function init() {
       syncMode();
