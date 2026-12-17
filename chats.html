@@ -608,12 +608,14 @@
         <header class="ch-dlg-head"><h2 id="setTitle">Chat settings</h2><button type="button" class="ch-iconbtn" data-close aria-label="Close"></button></header>
         <div class="ch-set">
             <nav class="ch-set-nav" role="tablist" aria-label="Settings sections">
-                <button type="button" role="tab" class="ch-set-tab" id="setTabGeneral" data-tab="general" aria-selected="true">General</button>
-                <button type="button" role="tab" class="ch-set-tab" id="setTabPinned" data-tab="pinned" aria-selected="false">Pinned messages</button>
-                <button type="button" role="tab" class="ch-set-tab" id="setTabMedia" data-tab="media" aria-selected="false">Media &amp; files</button>
+                <button type="button" role="tab" class="ch-set-tab" id="setTabOptions" data-tab="options" aria-selected="true">Options</button>
+                <button type="button" role="tab" class="ch-set-tab" id="setTabGeneral" data-tab="general" aria-selected="false">General</button>
+                <button type="button" role="tab" class="ch-set-tab" id="setTabPinned" data-tab="pinned" aria-selected="false">Chat Pins</button>
+                <button type="button" role="tab" class="ch-set-tab" id="setTabMedia" data-tab="media" aria-selected="false">Gallery</button>
             </nav>
             <div class="ch-set-body">
-                <section id="setPanelGeneral" role="tabpanel" aria-labelledby="setTabGeneral">
+                <section id="setPanelOptions" role="tabpanel" aria-labelledby="setTabOptions"><div id="setOptions"></div></section>
+                <section id="setPanelGeneral" role="tabpanel" aria-labelledby="setTabGeneral" hidden>
                     <form id="setForm" novalidate>
                         <div class="ch-msgbox" id="setMsg" role="alert"></div>
                         <div class="ch-set-row">
@@ -701,7 +703,7 @@
     <script src="chats-channels.js"></script>
     <script src="chats-channels-panels.js"></script>
     <script src="chats-community-settings.js"></script>
-    <script src="chats.js?v=6"></script>
+    <script src="chats.js?v=7"></script>
     <script src="chats-spectra.js?v=4"></script>
     <script src="spec-themes.js?v=2"></script>
     <script src="main.js?v=4"></script>

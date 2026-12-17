@@ -2083,7 +2083,8 @@
         paintSub();
 
         $('chInviteBtn').hidden = r.kind === 'dm' || (r.kind === 'community' && r.role === 'member');
-        $('chMembersBtn').hidden = false;
+        $('chMembersBtn').hidden = r.kind === 'dm';
+        if (r.kind === 'dm' && !$('chMembers').hidden) closeMembers();
         $('chLeaveBtn').hidden = r.kind === 'dm';
         paintOnline();
         paintComposerLock();
@@ -2884,13 +2885,14 @@
         $('setTabGeneral').hidden = dm;
         showBox('setMsg', '');
         paintSettingsGeneral();
-        selectSettingsTab(tab && !(dm && tab === 'general') ? tab : (dm ? 'pinned' : 'general'));
+        paintChatOptions();
+        selectSettingsTab(tab && !(dm && tab === 'general') ? tab : 'options');
         openDlg('settingsDlg');
     }
 
     function selectSettingsTab(tab) {
         SET.tab = tab;
-        ['general', 'pinned', 'media'].forEach(function (t) {
+        ['options', 'general', 'pinned', 'media'].forEach(function (t) {
             const on = t === tab;
             const btn = $('setTab' + t.charAt(0).toUpperCase() + t.slice(1));
             btn.setAttribute('aria-selected', String(on));
@@ -5584,12 +5586,13 @@
         // any other button living in the header (the custom chat image / background one) joins the menu
         Array.from(document.querySelectorAll('.ch-head-actions button')).forEach(function (b) {
             if (own[b.id] || b.hidden) return;
+            if (r.kind !== 'community' && isBgButton(b)) return;      // lives in Chat settings now
             const label = b.getAttribute('aria-label') || b.title || '';
             const isImg = /image|background|wallpaper|photo|picture/i.test(label) || !label;
             list.push({ ico: 'image', label: isImg ? 'Set Custom Image' : label, run: function () { b.click(); } });
         });
         const members = $('chMembers');
-        list.push({ ico: 'users', label: members && !members.hidden ? 'Hide Members' : 'See Members', run: function () { $('chMembersBtn').click(); } });
+        if (r.kind !== 'dm') list.push({ ico: 'users', label: members && !members.hidden ? 'Hide Members' : 'See Members', run: function () { $('chMembersBtn').click(); } });
         if (!$('chInviteBtn').hidden) list.push({ ico: 'userplus', label: 'Invite Someone', run: function () { $('chInviteBtn').click(); } });
         list.push({ ico: 'settings', label: 'Chat Settings', run: function () { $('chSettingsBtn').click(); } });
         if (r.kind === 'dm' && !r.blocked_by_me && !r.blocked_me) {
@@ -7854,6 +7857,112 @@
         $('stInput').addEventListener('input', function () { paintNoteCount(); paintNoteShare(); });
     }
 
+    /* ----- Chat settings > Options ----- */
+    function isBgButton(b) {
+        const label = b.getAttribute('aria-label') || b.title || '';
+        return !label || /image|background|wallpaper|photo|picture/i.test(label);
+    }
+    function bgButton() {
+        const own = { chInviteBtn: 1, chMembersBtn: 1, chSettingsBtn: 1, chHeadMore: 1 };
+        return Array.from(document.querySelectorAll('.ch-head-actions button')).find(function (b) { return !own[b.id] && !b.hidden && isBgButton(b); });
+    }
+    const QR_KEY = 'ch-quick-reaction:';
+    const QR_LIST = ['👍', '❤️', '😂', '🔥', '😭', '🎉', '💀', '😮', '🙏', '💯'];
+    let likeDefault = null;
+    function quickOf(r) {
+        try { return (r && localStorage.getItem(QR_KEY + r.room_id)) || '👍'; } catch (e) { return '👍'; }
+    }
+    function paintLike() {
+        const b = $('chLikeBtn');
+        if (!b) return;
+        if (likeDefault === null) likeDefault = b.innerHTML;
+        const q = quickOf(S.current);
+        if (q === '👍') b.innerHTML = likeDefault;
+        else { b.textContent = q; b.style.fontSize = '24px'; }
+        b.setAttribute('aria-label', 'Send ' + q);
+    }
+    function paintChatOptions() {
+        const r = S.current, box = $('setOptions');
+        if (!r || !box) return;
+        box.textContent = '';
+        function row(ico, label, run) {
+            const b = el('button', { type: 'button', class: 'ch-menu-item', onclick: run }, icon(ico), el('span', { text: label }));
+            b.style.cssText = 'width:100%;min-height:52px';
+            box.appendChild(b);
+            return b;
+        }
+        row('pin', 'Chat Pins', function () { selectSettingsTab('pinned'); });
+        row('image', 'Gallery', function () { selectSettingsTab('media'); });
+        row('image', 'Set Custom Background', function () {
+            const b = bgButton();
+            if (!b) { toast('Backgrounds are not available here.'); return; }
+            closeDlg('settingsDlg');
+            b.click();
+        });
+        const picks = el('div', {});
+        picks.hidden = true;
+        picks.style.cssText = 'display:none;flex-wrap:wrap;gap:6px;padding:4px 8px 10px';
+        const qr = row('flame', 'Set Quick Reaction  ' + quickOf(r), function () {
+            picks.style.display = picks.style.display === 'none' ? 'flex' : 'none';
+            picks.hidden = picks.style.display === 'none';
+        });
+        QR_LIST.forEach(function (e) {
+            const b = el('button', { type: 'button', class: 'ch-btn ch-btn--ghost', 'aria-label': 'Use ' + e, onclick: function () {
+                try { localStorage.setItem(QR_KEY + r.room_id, e); } catch (err) { toast('Could not save that on this device.'); return; }
+                qr.lastChild.textContent = 'Set Quick Reaction  ' + e;
+                picks.style.display = 'none';
+                paintLike();
+            } }, e);
+            b.style.fontSize = '20px';
+            picks.appendChild(b);
+        });
+        box.appendChild(picks);
+
+        const form = el('form', { novalidate: 'novalidate' });
+        form.style.cssText = 'display:none;gap:8px;padding:4px 8px';
+        const input = el('input', { class: 'ch-field', placeholder: '@username', maxlength: '40', autocomplete: 'off', 'aria-label': 'Username to invite' });
+        const go = el('button', { type: 'submit', class: 'ch-btn' }, 'Create');
+        form.appendChild(input);
+        form.appendChild(go);
+        row('userplus', 'Create Group Chat with @username', function () {
+            form.style.display = form.style.display === 'none' ? 'flex' : 'none';
+            if (r.kind === 'dm' && !input.value && r.other_username) input.value = '@' + r.other_username;
+        });
+        box.appendChild(form);
+        form.addEventListener('submit', async function (ev) {
+            ev.preventDefault();
+            const name = input.value.trim().replace(/^@+/, '');
+            if (!name) { toast('Type a username first.'); return; }
+            go.disabled = true;
+            try {
+                const made = await sb.rpc('chat_create_room', { p_kind: 'group', p_name: ('Group with ' + name).slice(0, 40), p_desc: '', p_icon: '👥', p_public: false });
+                if (made.error) throw made.error;
+                const inv = await sb.rpc('chat_invite', { p_room: made.data, p_username: name });
+                await loadRooms();
+                closeDlg('settingsDlg');
+                setNavQuiet('mine');
+                openRoom(made.data);
+                toast(inv.error ? 'Group created, but the invite failed: ' + friendly(inv.error) : 'Group created and invite sent');
+            } catch (err) { toast(friendly(err)); }
+            go.disabled = false;
+        });
+    }
+    function initChatOptions() {
+        const title = $('chRoomName');
+        if (title && window.MutationObserver) new MutationObserver(paintLike).observe(title, { childList: true, characterData: true, subtree: true });
+        // runs before the thumbs-up handler in chats-app.js, only when a different emoji is picked
+        document.addEventListener('click', function (e) {
+            const b = e.target.closest && e.target.closest('#chLikeBtn');
+            const q = quickOf(S.current), box = $('chInput'), send = $('chSend');
+            if (!b || q === '👍' || !box || !send) return;
+            e.stopPropagation();
+            if (box.value) return;
+            box.value = q;
+            send.disabled = false;
+            send.click();
+        }, true);
+    }
+
     async function boot() {
         if (window.SPCH) SPCH.attach({
             S: S, sb: sb, $: $, el: el, toast: toast, friendly: friendly, setLoading: setLoading,
@@ -7865,6 +7974,7 @@
         initTheme();
         initSound();
         installComposer();
+        initChatOptions();
         initFilter();
         initAccountMenu();
         fitViewport();
