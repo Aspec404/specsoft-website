@@ -416,3 +416,33 @@ body.ch-body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     animation: none;
     overflow-y: auto;
 }
+/* ---------- quick reaction log ---------- */
+.ch-log { align-self: center; text-align: center; margin: 8px auto; padding: 0 16px; font-size: 12px; color: var(--text-secondary); }
+
+/* ---------- status card, app style ---------- */
+.ch-notecard-cs { display: grid; grid-template-columns: 48px minmax(0, 1fr); justify-items: center; align-items: center; gap: 12px 0; width: 100%; }
+.ch-notecard-cs > * { grid-column: 1 / -1; }
+.ch-notecard-cs .ch-cs-thumb { width: 160px; height: 160px; border-radius: 28px; object-fit: cover; }
+.ch-notecard-cs .ch-cs-text { padding: 10px 18px; border-radius: 20px; text-align: center; background: color-mix(in srgb, var(--text-primary) 10%, var(--bg-card)); }
+.ch-notecard-cs .ch-cs-play { grid-column: 1; width: 48px; height: 48px; border-radius: 12px 0 0 12px; }
+.ch-notecard-cs .ch-cs-play .ch-cs-play-ico svg { width: 18px; height: 18px; }
+.ch-notecard-cs .ch-cs-music { grid-column: 2; justify-self: stretch; align-self: stretch; display: flex; align-items: center; padding: 6px 12px; border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.ch-notecard-cs .ch-cs-play + .ch-cs-music { margin: 0; }
+.ch-notecard-foot .ch-btn { flex: 1; min-height: 48px; border-radius: 14px; }
+
+/* ---------- create group, app style (phones) ---------- */
+@media (max-width: 700px) {
+    #roomDlg { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+    #roomForm { display: flex; flex-direction: column; height: 100%; max-height: 100dvh; }
+    #roomForm .ch-dlg-head { justify-content: flex-start; gap: 8px; }
+    #roomForm .ch-dlg-head [data-close] { order: -1; }
+    #roomForm .ch-dlg-body { flex: 1; min-height: 0; overflow-y: auto; }
+    #roomForm .ch-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+    #roomForm .ch-kind > span { text-align: center; padding: 10px; border-radius: 11px; }
+    #roomForm .ch-kind small, #roomForm label[for="rmIcon"] { display: none; }
+    #roomForm .ch-row2 { display: flex; flex-direction: column; align-items: stretch; }
+    #roomForm .ch-col-icon { align-self: center; width: auto; }
+    #roomForm .ch-field--icon { width: 96px; height: 96px; border-radius: 50%; font-size: 42px; text-align: center; }
+    #roomForm .ch-dlg-foot [data-close] { display: none; }
+    #roomForm .ch-dlg-foot .ch-btn { flex: 1; min-height: 50px; border-radius: 14px; }
+}

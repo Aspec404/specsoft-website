@@ -280,7 +280,34 @@
     }
 
     // previews (chat list, reply bar, banners) must not leak the words either
+    const QR_RE = /^\[\[qr:(.{1,16})\]\]$/u;
+    const quickMap = new Map();
+    function askUser(text) {
+        return new Promise(function (done) {
+            const parts = String(text).split('\n\n');
+            const d = el('dialog', { class: 'ch-dlg ch-dlg--small', 'aria-label': parts[0] });
+            const box = el('div', {});
+            box.style.cssText = 'padding:22px 18px 16px;text-align:center';
+            box.appendChild(el('strong', { text: parts[0] }));
+            if (parts[1]) box.appendChild(el('p', { class: 'ch-help', text: parts.slice(1).join(' ') }));
+            const row = el('div', {});
+            row.style.cssText = 'display:flex;gap:10px;margin-top:18px';
+            function end(v) { d.close(); d.remove(); done(v); }
+            [['Cancel', false, 'ch-btn ch-btn--ghost'], ['Confirm', true, 'ch-btn']].forEach(function (x) {
+                const b = el('button', { type: 'button', class: x[2], onclick: function () { end(x[1]); } }, x[0]);
+                b.style.cssText = 'flex:1;min-height:46px';
+                row.appendChild(b);
+            });
+            box.appendChild(row);
+            d.appendChild(box);
+            d.addEventListener('cancel', function (e) { e.preventDefault(); end(false); });
+            document.body.appendChild(d);
+            d.showModal();
+        });
+    }
     function safePreview(body, senderId) {
+        const qr = QR_RE.exec(body || '');
+        if (qr) return 'Quick reaction set to ' + qr[1];
         const theirs = !!(senderId && S.me && senderId !== S.me.id);
         if (theirs && S.blocked.has(senderId)) return 'Message from a blocked user';
         if (theirs && S.filterOn && !gifMediaUrl(body) && isSensitive(body)) return 'Sensitive message hidden';
@@ -1731,6 +1758,13 @@
     }
 
     function buildMsg(m, grouped) {
+        const qr = !m.deleted_at && QR_RE.exec(m.body || '');
+        if (qr) {
+            const p = senderOf(m);
+            const who = S.me && m.sender_id === S.me.id ? 'You' : '@' + ((p && p.username) || 'someone');
+            loadQuick(m.room_id);
+            return el('div', { class: 'ch-log', dataset: { id: m.id }, text: who + ' set the quick reaction to ' + qr[1] });
+        }
         const grp = window.chImgHook ? window.chImgHook.group(m) : null;                       // pictures sent together share one collage
         if (grp && grp.hidden) return el('article', { class: 'ch-msg ch-msg--merged', dataset: { id: m.id } });
         const mine = !!(S.me && m.sender_id === S.me.id);
@@ -1824,7 +1858,7 @@
 
     async function setSenderBlock(m, block) {
         const who = nameOf(senderOf(m));
-        if (block && !window.confirm('Block ' + who + '?\n\nTheir messages will be hidden for you, and you will not be able to message each other in DMs until you unblock them.')) return;
+        if (block && !await askUser('Block ' + who + '?\n\nTheir messages will be hidden for you, and you will not be able to message each other in DMs until you unblock them.')) return;
         try {
             const res = await sb.rpc('chat_set_block', { p_user: m.sender_id, p_block: block });
             if (res.error) throw res.error;
@@ -2661,7 +2695,7 @@
     }
 
     async function deleteMessage(m) {
-        if (!window.confirm('Delete this message?')) return;
+        if (!await askUser('Delete this message?')) return;
         try {
             const legacy = !!(S.current && (S.current.role === 'owner' || S.current.role === 'admin'));
             const asMod = !!S.me && m.sender_id !== S.me.id && !legacy && modCan('manage_messages');
@@ -2957,7 +2991,7 @@
     async function regenInvite() {
         const r = S.current;
         if (!r || !canManage(r)) return;
-        if (!window.confirm('Make a new invite code?\n\nThe old code will stop working.')) return;
+        if (!await askUser('Make a new invite code?\n\nThe old code will stop working.')) return;
         try {
             const res = await sb.rpc('chat_regen_invite', { p_room: r.room_id });
             if (res.error) throw res.error;
@@ -5081,7 +5115,7 @@
     }
 
     async function removeMember(mm, p) {
-        if (!window.confirm('Remove ' + nameOf(p) + ' from this chat?')) return;
+        if (!await askUser('Remove ' + nameOf(p) + ' from this chat?')) return;
         try {
             const res = await sb.rpc('chat_remove_member', { p_room: S.current.room_id, p_user: mm.user_id });
             if (res.error) throw res.error;
@@ -5093,7 +5127,7 @@
 
     async function leaveRoom() {
         if (!S.current) return;
-        if (!window.confirm('Leave "' + roomTitle(S.current) + '"?')) return;
+        if (!await askUser('Leave "' + roomTitle(S.current) + '"?')) return;
         const id = S.current.room_id;
         try {
             const res = await sb.rpc('chat_leave', { p_room: id });
@@ -5765,7 +5799,7 @@
 
     async function toggleBlock(r) {
         const block = !r.blocked_by_me;
-        if (block && !window.confirm('Block ' + realName(r) + '?\n\nYou will not be able to message each other until you unblock them.')) return;
+        if (block && !await askUser('Block ' + realName(r) + '?\n\nYou will not be able to message each other until you unblock them.')) return;
         try {
             const res = await sb.rpc('chat_set_block', { p_user: r.other_id, p_block: block });
             if (res.error) throw res.error;
@@ -5802,7 +5836,7 @@
         const ask = dm
             ? 'Delete this chat?\n\nThe history is cleared for you only. ' + realName(r) + ' keeps their copy.'
             : 'Delete "' + roomTitle(r) + '" for EVERYONE?\n\nAll messages are removed. This cannot be undone.';
-        if (!window.confirm(ask)) return;
+        if (!await askUser(ask)) return;
         try {
             const res = await sb.rpc('chat_delete_room', { p_room: r.room_id });
             if (res.error) throw res.error;
@@ -5812,7 +5846,7 @@
     }
 
     async function leaveChat(r) {
-        if (!window.confirm('Leave "' + roomTitle(r) + '"?')) return;
+        if (!await askUser('Leave "' + roomTitle(r) + '"?')) return;
         try {
             const res = await sb.rpc('chat_leave', { p_room: r.room_id });
             if (res.error) throw res.error;
@@ -7866,11 +7900,14 @@
         const own = { chInviteBtn: 1, chMembersBtn: 1, chSettingsBtn: 1, chHeadMore: 1 };
         return Array.from(document.querySelectorAll('.ch-head-actions button')).find(function (b) { return !own[b.id] && !b.hidden && isBgButton(b); });
     }
-    const QR_KEY = 'ch-quick-reaction:';
     const QR_LIST = ['👍', '❤️', '😂', '🔥', '😭', '🎉', '💀', '😮', '🙏', '💯'];
     let likeDefault = null;
-    function quickOf(r) {
-        try { return (r && localStorage.getItem(QR_KEY + r.room_id)) || '👍'; } catch (e) { return '👍'; }
+    function quickOf(r) { return (r && quickMap.get(r.room_id)) || '👍'; }
+    async function loadQuick(id) {
+        const res = await sb.rpc('chat_get_quick', { p_room: id });
+        if (res.error) return;
+        quickMap.set(id, res.data || '👍');
+        if (S.current && S.current.room_id === id) paintLike();
     }
     function paintLike() {
         const b = $('chLikeBtn');
@@ -7907,8 +7944,10 @@
             picks.hidden = picks.style.display === 'none';
         });
         QR_LIST.forEach(function (e) {
-            const b = el('button', { type: 'button', class: 'ch-btn ch-btn--ghost', 'aria-label': 'Use ' + e, onclick: function () {
-                try { localStorage.setItem(QR_KEY + r.room_id, e); } catch (err) { toast('Could not save that on this device.'); return; }
+            const b = el('button', { type: 'button', class: 'ch-btn ch-btn--ghost', 'aria-label': 'Use ' + e, onclick: async function () {
+                const res = await sb.rpc('chat_set_quick', { p_room: r.room_id, p_emoji: e });
+                if (res.error) { toast(friendly(res.error)); return; }
+                quickMap.set(r.room_id, e);
                 qr.lastChild.textContent = 'Set Quick Reaction  ' + e;
                 picks.style.display = 'none';
                 paintLike();
@@ -7949,7 +7988,7 @@
     }
     function initChatOptions() {
         const title = $('chRoomName');
-        if (title && window.MutationObserver) new MutationObserver(paintLike).observe(title, { childList: true, characterData: true, subtree: true });
+        if (title && window.MutationObserver) new MutationObserver(function () { paintLike(); if (S.current) loadQuick(S.current.room_id); }).observe(title, { childList: true, characterData: true, subtree: true });
         // runs before the thumbs-up handler in chats-app.js, only when a different emoji is picked
         document.addEventListener('click', function (e) {
             const b = e.target.closest && e.target.closest('#chLikeBtn');
