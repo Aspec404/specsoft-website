@@ -1402,6 +1402,8 @@
     }
 
     async function setNav(name) {
+        const lb = $('chListBody');   // replay the slide-in only when you switch sections
+        if (lb) { lb.classList.remove('is-swap'); void lb.offsetWidth; lb.classList.add('is-swap'); setTimeout(function () { lb.classList.remove('is-swap'); }, 400); }
         if (window.SPCH) SPCH.leave();
         S.nav = name;
         S.query = '';

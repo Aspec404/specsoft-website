@@ -473,3 +473,9 @@ html:not(.ss-urm):not(.ss-reduce-motion) [role="tabpanel"]:not([hidden]), html:n
 html:not(.ss-urm):not(.ss-reduce-motion) button, html:not(.ss-urm):not(.ss-reduce-motion) [role="button"], html:not(.ss-urm):not(.ss-reduce-motion) .ch-item, html:not(.ss-urm):not(.ss-reduce-motion) .ch-kind > span { transition: scale 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease; }
 html:not(.ss-urm):not(.ss-reduce-motion) button:active, html:not(.ss-urm):not(.ss-reduce-motion) [role="button"]:active, html:not(.ss-urm):not(.ss-reduce-motion) .ch-kind:active > span { scale: 0.95; }
 html:not(.ss-urm):not(.ss-reduce-motion) .ch-item:active { scale: 0.98; }
+
+/* ---------- transitions for panels that still popped in ---------- */
+html:not(.ss-urm):not(.ss-reduce-motion) #chListBody.is-swap, html:not(.ss-urm):not(.ss-reduce-motion) #setOptions > div:not([hidden]), html:not(.ss-urm):not(.ss-reduce-motion) #setOptions > form, html:not(.ss-urm):not(.ss-reduce-motion) #chMembers:not([hidden]), html:not(.ss-urm):not(.ss-reduce-motion) #chEmoji:not([hidden]), html:not(.ss-urm):not(.ss-reduce-motion) #chGif:not([hidden]), html:not(.ss-urm):not(.ss-reduce-motion) #chDevMenu:not([hidden]) { animation: appRise 0.26s cubic-bezier(0.22, 0.8, 0.24, 1); }
+/* popups also fade and slide OUT (newer browsers; older ones just close) */
+html:not(.ss-urm):not(.ss-reduce-motion) dialog.ch-dlg { transition: opacity 0.22s ease, translate 0.22s ease, display 0.22s allow-discrete, overlay 0.22s allow-discrete; }
+html:not(.ss-urm):not(.ss-reduce-motion) dialog.ch-dlg:not([open]) { opacity: 0; translate: 0 40px; }
