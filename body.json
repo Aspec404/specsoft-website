@@ -1,1 +1,1 @@
-{"model":"gemini-3.5-flash-lite","messages":[{"role":"user","content":"hi"}],"stream":false}
+{"type":"INSERT","table":"chat_inbox","record":{"user_id":"52db9357-8b37-495f-a730-66b463e31ead","from_id":"d34da95c-d54f-46df-ab2b-749a538dd113","room_id":"00000000-0000-0000-0000-000000000000","kind":"message","read_at":null,"preview":"test ping bro"}}

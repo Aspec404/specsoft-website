@@ -1,0 +1,169 @@
+/* ==========================================================================
+   SPECSOFT® chats-appfix2.css  (app look, batch 2)
+   Load AFTER chats-appfix.css:  <link rel="stylesheet" href="chats-appfix2.css?v=1">
+   1. Every checkbox becomes an app switch (phones / the app: html.ch-appmode): knob slides with a spring, stretches when pressed.
+   2. Quick reaction: icon in the row, picker is a tile grid that pops open (no more instant show/hide).
+   3. Everything that used to just appear (create-group form, Chats submenu, settings tabs) now eases open.
+   Motion only stops when the SITE motion setting is off (.ss-urm / .ss-reduce-motion), same rule as chats-appfix.css.
+   ========================================================================== */
+
+:root { --cha-spring: cubic-bezier(0.34, 1.56, 0.64, 1); --cha-ease: cubic-bezier(0.22, 0.8, 0.24, 1); }
+
+/* ---------- 1. switches ---------- */
+html.ch-appmode .ch-check { justify-content: space-between; gap: 14px; -webkit-tap-highlight-color: transparent; }
+html.ch-appmode .ch-check .ch-box {
+    order: 2;
+    flex: 0 0 50px;
+    width: 50px;
+    height: 30px;
+    margin-left: auto;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-primary) 22%, var(--bg-base));
+    box-shadow: inset 0 0 0 1px var(--border-hover);
+}
+html.ch-appmode .ch-check .ch-box::after {
+    content: '';
+    left: 3px;
+    top: 3px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--text-primary);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    transform: none;
+}
+html.ch-appmode .ch-check input:checked + .ch-box { background: var(--text-primary); border: 0; box-shadow: none; }
+html.ch-appmode .ch-check input:checked + .ch-box::after { background: var(--bg-base); transform: translateX(20px); }
+/* pressed: the knob stretches like on a phone */
+html.ch-appmode .ch-check:active .ch-box::after { width: 30px; }
+html.ch-appmode .ch-check:active input:checked + .ch-box::after { transform: translateX(14px); }
+html.ch-appmode .ch-check input:disabled + .ch-box { opacity: 0.45; }
+
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-check .ch-box {
+    transition: background-color 0.28s ease, box-shadow 0.28s ease;
+}
+html.ch-appmode:not(.ss-urm):not(.ss-reduce-motion) .ch-check .ch-box::after {
+    transition: transform 0.4s var(--cha-spring), width 0.18s ease, background-color 0.28s ease;
+}
+
+/* ---------- 2. quick reaction ---------- */
+.ch-menu-item.cha-qr-row > span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+.cha-qr-lab { flex: 1; min-width: 0; text-align: left; }
+.ch-menu-item .cha-qr-cur {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 4px;
+    border-radius: 10px;
+    background: var(--accent-dim);
+    font-size: 19px;
+    line-height: 1;
+}
+.ch-menu-item .cha-qr-cur svg { width: 19px; height: 19px; color: var(--text-primary); }
+.ch-menu-item .cha-heart,
+.cha-picks .cha-heart,
+.cha-like-heart svg { color: #ff3b5c !important; }
+.ch-menu-item .cha-qr-chev { display: grid; place-items: center; flex: 0 0 auto; width: 20px; height: 20px; }
+.ch-menu-item .cha-qr-chev svg { width: 16px; height: 16px; }
+.cha-qr-open .cha-qr-chev { transform: rotate(180deg); }
+
+/* the picker: tile grid, closed = no height (display no longer flips, chats.js still flips it, we only watch it) */
+#setOptions .cha-picks {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    padding: 0 8px !important;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+#setOptions .cha-picks.cha-open {
+    max-height: 220px;
+    padding: 6px 8px 12px !important;
+    opacity: 1;
+    visibility: visible;
+}
+#setOptions .cha-picks .ch-btn {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0;
+    border-radius: 16px;
+    font-size: 22px !important;
+    line-height: 1;
+}
+#setOptions .cha-picks .ch-btn svg { width: 24px; height: 24px; }
+#setOptions .cha-picks .ch-btn.is-on { background: var(--accent-dim); box-shadow: inset 0 0 0 1.5px var(--text-primary); }
+#setOptions .cha-picks .ch-btn:active { transform: scale(0.86); }
+
+/* create-group form: same idea */
+#setOptions .cha-form {
+    display: flex !important;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    visibility: hidden;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+#setOptions .cha-form.cha-open { max-height: 90px; opacity: 1; visibility: visible; padding-top: 6px !important; padding-bottom: 8px !important; }
+#setOptions .cha-form .ch-field { flex: 1; min-width: 0; }
+
+/* the like / heart button in the composer */
+html.ch-appmode .ch-compose-row .cha-like.cha-like-heart svg { fill: currentColor; }
+
+/* ---------- 3. motion ---------- */
+@keyframes chaTile { from { opacity: 0; transform: translateY(10px) scale(0.5); } to { opacity: 1; transform: none; } }
+@keyframes chaPanelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+html:not(.ss-urm):not(.ss-reduce-motion) .cha-qr-chev { transition: transform 0.38s var(--cha-spring); }
+html:not(.ss-urm):not(.ss-reduce-motion) #setOptions .cha-picks {
+    transition: max-height 0.38s var(--cha-ease), opacity 0.24s ease, padding 0.3s ease, visibility 0s linear 0.38s;
+}
+html:not(.ss-urm):not(.ss-reduce-motion) #setOptions .cha-picks.cha-open { transition-delay: 0s; }
+html:not(.ss-urm):not(.ss-reduce-motion) #setOptions .cha-picks.cha-open .ch-btn {
+    animation: chaTile 0.4s var(--cha-spring) backwards;
+    animation-delay: calc(var(--i, 0) * 0.03s + 0.05s);
+}
+html:not(.ss-urm):not(.ss-reduce-motion) #setOptions .cha-picks .ch-btn { transition: transform 0.2s var(--cha-spring), background-color 0.15s ease, box-shadow 0.2s ease; }
+html:not(.ss-urm):not(.ss-reduce-motion) #setOptions .cha-form {
+    transition: max-height 0.34s var(--cha-ease), opacity 0.22s ease, padding 0.3s ease, visibility 0s linear 0.34s;
+}
+html:not(.ss-urm):not(.ss-reduce-motion) #setOptions .cha-form.cha-open { transition-delay: 0s; }
+html:not(.ss-urm):not(.ss-reduce-motion) .ch-menu-item { transition: background-color 0.15s ease, transform 0.18s var(--cha-spring); }
+.ch-menu-item:active { transform: scale(0.98); }
+.cha-qr-cur { transition: transform 0.3s var(--cha-spring); }
+
+/* settings tabs: the panel slides in a little when you switch */
+html:not(.ss-urm):not(.ss-reduce-motion) .ch-dlg [role="tabpanel"]:not([hidden]) { animation: chaPanelIn 0.3s var(--cha-ease); }
+
+/* "Chats" submenu in the side drawer: eases open and closed (it used to just vanish) */
+@media (max-width: 1100px) {
+    .ch-nav-sub { overflow: hidden; max-height: 480px; }
+    .ch-nav-sub[hidden] {
+        display: flex !important;
+        max-height: 0;
+        opacity: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        visibility: hidden;
+    }
+    html:not(.ss-urm):not(.ss-reduce-motion) .ch-nav-sub {
+        transition: max-height 0.34s var(--cha-ease), opacity 0.24s ease, margin 0.3s ease, visibility 0s linear 0s;
+    }
+    html:not(.ss-urm):not(.ss-reduce-motion) .ch-nav-sub[hidden] {
+        transition: max-height 0.34s var(--cha-ease), opacity 0.2s ease, margin 0.3s ease, visibility 0s linear 0.34s;
+    }
+}
