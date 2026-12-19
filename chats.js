@@ -111,6 +111,16 @@
         return '[[bug:' + JSON.stringify({ t: b.t, s: b.s, l: b.l || undefined, d: b.d || undefined, c: b.c || undefined }) + ']]';
     }
 
+    // ----- poll cards: a message whose body is  [[poll:{json}]]  (chats-poll.js draws the card, supabase-chat-polls.sql keeps the votes)
+    function parsePoll(body) {
+        if (typeof body !== 'string' || body.slice(0, 7) !== '[[poll:' || body.slice(-2) !== ']]') return null;
+        try {
+            const o = JSON.parse(body.slice(7, -2));
+            if (!o || typeof o.q !== 'string' || !o.q.trim() || !Array.isArray(o.o) || o.o.length < 2 || o.o.length > 10) return null;
+            return { q: o.q.slice(0, 120), o: o.o.map(function (x) { return String(x).slice(0, 60); }), m: o.m ? 1 : 0, a: o.a ? 1 : 0 };
+        } catch (e) { return null; }
+    }
+
     // link helpers for the rich previews
     function snippetIdFromUrl(url) {
         try {
@@ -194,6 +204,7 @@
         if (gifMediaUrl(body)) return 'GIF';
         if (/^Attachment:\s*voice-\S+\.(webm|m4a|mp4|ogg)$/i.test(String(body || '').trim())) return '\uD83C\uDFA4 Voice message';
         if (isStreakInvite(body)) return '\uD83D\uDD25 Streak invite';
+        if (String(body || '').slice(0, 7) === '[[poll:') { const pl = parsePoll(body); return '\uD83D\uDCCA Poll' + (pl ? ': ' + pl.q : ''); }
         if (String(body || '').slice(0, 6) === '[[bug:') { const b = parseBug(body); return '\uD83D\uDC1B Bug' + (b ? ': ' + b.t : ' report'); }
         return String(body || '').replace(/```[\s\S]*?```/g, '[code]').replace(/:([a-z0-9_+-]{1,32}):/gi, flShortcodeToChar).replace(/\s+/g, ' ').trim().slice(0, 90);
     }
@@ -270,7 +281,7 @@
     const sensCache = new Map();
     function isSensitive(text) {
         const s = String(text || '');
-        if (!s || s.slice(0, 6) === '[[bug:') return false;
+        if (!s || s.slice(0, 6) === '[[bug:' || s.slice(0, 7) === '[[poll:') return false;
         if (sensCache.has(s)) return sensCache.get(s);
         const n = filterNormalize(s);
         const hit = FILTER_RES.some(function (re) { return re.test(n); });
@@ -1774,14 +1785,14 @@
         const deleted = !!m.deleted_at;
         const mentioned = !deleted && !mine && mentionsUser(m.body, S.profile && S.profile.username);
 
-        const bug = deleted ? null : (parseBug(m.body) || (isStreakInvite(m.body) ? { streak: true } : null));
+        const bug = deleted ? null : (parseBug(m.body) || (isStreakInvite(m.body) ? { streak: true } : (parsePoll(m.body) ? { poll: true } : null)));
         const jumboEmoji = !deleted && !bug && !m.attachment_path && !m.reply_to && !m.edited_at && !m.deleted_at && getJumboEmojiCount(m.body) > 0 && getJumboEmojiCount(m.body) <= 6;
         const hideKind = hideKindFor(m, mine, deleted, bug);
         const hidden = !!hideKind && !S.revealed.has(m.id);
         const imageAttachment = !deleted && !hidden && !!m.attachment_path && /^(image|video|audio)\//i.test(m.attachment_type || '');      // images AND videos sit under the bubble as their own card
         const imageOnlyAttachment = imageAttachment && (!String(m.body || '').trim() || /^Attachment:\s*/i.test(m.body));
         const gifUrl = (!deleted && !bug && !m.attachment_path) ? gifMediaUrl(m.body) : null;
-        const bubble = el('div', { class: 'ch-bubble' + (gifUrl && !hidden ? ' ch-bubble--image-only ch-bubble--gif' : '') + (bug ? ' ch-bubble--card' + (bug.streak ? ' ch-bubble--streak' : '') : '') + (jumboEmoji && !hidden ? ' ch-bubble--emoji-only' : '') + (imageOnlyAttachment ? ' ch-bubble--image-only' : '') + (hidden ? ' ch-bubble--sensitive' : '') }, deleted ? el('em', { class: 'ch-deleted', text: 'Message deleted' }) : (hidden ? buildSensitiveCard(m, hideKind) : (bug ? (bug.streak ? buildStreakCard(m) : buildBugCard(m, bug)) : (imageOnlyAttachment ? null : (gifUrl ? makeGifView(gifUrl) : renderRich(m.body, mine, jumboEmoji))))));
+        const bubble = el('div', { class: 'ch-bubble' + (gifUrl && !hidden ? ' ch-bubble--image-only ch-bubble--gif' : '') + (bug ? ' ch-bubble--card' + (bug.streak ? ' ch-bubble--streak' : '') + (bug.poll ? ' ch-bubble--poll' : '') : '') + (jumboEmoji && !hidden ? ' ch-bubble--emoji-only' : '') + (imageOnlyAttachment ? ' ch-bubble--image-only' : '') + (hidden ? ' ch-bubble--sensitive' : '') }, deleted ? el('em', { class: 'ch-deleted', text: 'Message deleted' }) : (hidden ? buildSensitiveCard(m, hideKind) : (bug ? (bug.streak ? buildStreakCard(m) : (bug.poll ? buildPollCard(m) : buildBugCard(m, bug))) : (imageOnlyAttachment ? null : (gifUrl ? makeGifView(gifUrl) : renderRich(m.body, mine, jumboEmoji))))));
         const imageAttachmentView = imageAttachment ? el('div', { class: 'ch-attachment ch-attachment--standalone' }) : null;
         if (imageAttachmentView) { if (grp && grp.head) grp.render(imageAttachmentView); else renderAttachment(m, imageAttachmentView); }
         else if (!deleted && m.attachment_path && !hidden) renderAttachment(m, bubble);
@@ -5380,6 +5391,13 @@
             el('pre', { class: 'ch-codeblock' }, codeEl));
     }
 
+    // ----- poll cards (drawn by chats-poll.js; without that file you still see the question) -----
+    function buildPollCard(m) {
+        if (window.chPoll && window.chPoll.card) return window.chPoll.card(m);
+        const pl = parsePoll(m.body);
+        return el('p', { text: '\uD83D\uDCCA Poll: ' + (pl ? pl.q : '') });
+    }
+
     // ----- bug report cards -----
     function buildBugCard(m, bug) {
         const status = BUG_STATUS[m.bugStatus] ? m.bugStatus : 'open';
@@ -5873,7 +5891,7 @@
 
     function messageSheetItems(m) {
         const mine = !!(S.me && m.sender_id === S.me.id);
-        const bug = !!parseBug(m.body) || isStreakInvite(m.body);
+        const bug = !!parseBug(m.body) || isStreakInvite(m.body) || !!parsePoll(m.body);
         const list = [];
 
         list.push({ ico: 'reply', label: 'Reply', run: function () { startReply(m); } });
