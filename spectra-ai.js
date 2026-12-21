@@ -459,7 +459,7 @@ async function ask(h, onTok, signal, onMeta) {
   if (window.SpectraBond && window.SpectraBond.takeThanks && window.SpectraBond.takeThanks()) body.thanks = true;   // reply to a gift just sent to Spectra
   const r = await fetch(url, { method: 'POST', headers: hd, signal, body: JSON.stringify(body) });
   const lf = r.headers.get('X-Spectra-Left'), lm = r.headers.get('X-Spectra-Limit');
-  if (lf !== null && lm !== null && !isNaN(+lf) && +lm > 0) SS('sa.left', { left: +lf, limit: +lm, day: new Date().toISOString().slice(0, 10) });
+  if (lf !== null && lm !== null && !isNaN(+lf) && +lm > 0) { SS('sa.left', { left: +lf, limit: +lm, day: new Date().toISOString().slice(0, 10) }); paintCredits(); }
   const go = +r.headers.get('X-Spectra-Offer'); if (go > 0 && onMeta) { let nt = ''; try { nt = decodeURIComponent(r.headers.get('X-Spectra-Offer-Note') || ''); } catch (e) { } onMeta({ offer: { amount: go, note: nt.slice(0, 90) } }); }
   const gerr = r.headers.get('X-Spectra-Gift-Error'); if (gerr) console.warn('Spectra could not gift credits. Error code:', gerr, '(open the spectra-chat function logs in Supabase for the full message)');
   if (!r.ok || !r.body) { const tx = await r.text().catch(() => ''); throw new Error(errCode(r.status, tx, !!body.images)); }
@@ -1167,10 +1167,28 @@ addEventListener('touchend', e => {
   else if (dx < 0 && app.classList.contains('drawer')) closeDrawer();
 }, { passive: true });
 
+/* ---- live credits chip in the top bar: grows after every reply, tap it to open the Usage tab ---- */
+function paintCredits() {
+  const top = document.querySelector('.sa-top'); if (!top) return;
+  let c = document.getElementById('saCredits');
+  if (!c) {
+    c = document.createElement('button'); c.type = 'button'; c.id = 'saCredits'; c.className = 'sa-credits'; c.hidden = true;
+    c.innerHTML = '<span class="sa-cr-t"></span><span class="sa-cr-b"><i></i></span>';
+    c.addEventListener('click', () => openSettings('usage')); top.appendChild(c);
+  }
+  const u = LS('sa.left', null), day = new Date().toISOString().slice(0, 10);
+  if (!u || u.day !== day || !(u.limit > 0)) { c.hidden = true; return; }
+  const used = Math.max(u.limit - u.left, 0), pct = Math.min(100, Math.round(used / u.limit * 100));
+  c.hidden = false; c.title = u.left + ' of ' + u.limit + ' credits left today';
+  c.querySelector('.sa-cr-t').textContent = (SUPER ? '\uD83D\uDC51 ' : '') + u.left + ' / ' + u.limit;
+  c.querySelector('i').style.width = pct + '%'; c.classList.toggle('low', u.left <= Math.ceil(u.limit * 0.15));
+}
+paintCredits();
+
 (async function () {   // ask once if this person is Superior, then refresh the Usage tab if it is open
   try {
     const sb = window.getSupabaseClient && window.getSupabaseClient(); const s = sb && (await sb.auth.getSession()).data.session; if (!s) return;
-    const x = await sb.rpc('is_superior', { p_user: s.user.id }); SUPER = x.data === true;
+    const x = await sb.rpc('is_superior', { p_user: s.user.id }); SUPER = x.data === true; paintCredits();
     if (SUPER && sxTab === 'usage' && setM.classList.contains('on')) drawSx(false);
   } catch (e) { }
 })();

@@ -1221,12 +1221,16 @@ Deno.serve(async (req) => {
   } else if (!q?.ok) {
     return new Response('daily:' + LIMIT, { status: 429, headers: { ...cors, 'X-Spectra-Left': '0', 'X-Spectra-Limit': String(LIMIT) } });
   } else {
-    counted = !thanks; left = thanks ? null : Math.max(LIMIT - q.used, 0);
+    const usedNow = Number(q?.used), leftNow = Number(q?.left);
+    counted = !thanks;
+    left = thanks ? null : Number.isFinite(usedNow) ? Math.max(LIMIT - usedNow, 0) : Number.isFinite(leftNow) ? Math.max(leftNow, 0) : null;
+    console.log('SPECTRA usage', JSON.stringify({ superior: SUP, limit: LIMIT, cost, db: q, left }));
   }
 
   const supBoost = SUP && !/^(2\.5|3|lumen4|lumen4\.5)$/.test(String(body.model ?? ''));
   const supModels = supBoost ? list(Deno.env.get('SPECTRA_MODEL_SUPERIOR') ?? Deno.env.get('SPECTRA_MODEL_LUMEN4') ?? 'gemini-4-hydrogen') : [];
   const models = lead(lead(tierModels(body.model), supModels), list(think ? (Deno.env.get('SPECTRA_THINK_MODEL') ?? DEFAULT_THINK) : (Deno.env.get('SPECTRA_MODEL') ?? DEFAULT_CHAT)));
+  console.log('SPECTRA request', JSON.stringify({ superior: SUP, tier: body.model ?? null, think, search, research, readUrl, models: models.slice(0, 3) }));
   // 5a) gifts (see isBeg): Spectra OFFERS a gift card. Credits are only added when the person taps Accept (mode 'gift' below).
   // The database enforces the cooldown (starts on Accept) and keeps ONE pending offer (with its note) so the card can be shown again.
   let giftNote = '', giftOffer: GiftOffer | null = null;
@@ -1301,7 +1305,7 @@ Deno.serve(async (req) => {
       for (const tools of toolSets) {
         const tl = tools.map((x) => Object.keys(x)[0]).join('+');
         try {
-          const up = await callNative(key, model, { ...nativePayload, tools }, research ? 30000 : readUrl ? 25000 : 20000);
+          const up = await callNative(key, model, { ...nativePayload, tools }, research ? 55000 : 25000);
           if (up.ok && up.body) return nativeStream(up, left, LIMIT, giftHdr, giftOffer, bondData, readUrl && !research && !search ? 'reading' : 'searching');
           const t = await up.text().catch(() => '');
           console.log('SPECTRA search failed', { status: up.status, model, tools: tl, response: t.slice(0, 800) });
@@ -1330,7 +1334,7 @@ Deno.serve(async (req) => {
     if (think) attempts.unshift({ ...basePayload, model, reasoning_effort: 'high' });
     for (const payload of attempts) {
       try {
-        const up = await callGemini(key, payload, (body.model === 'lumen4' || body.model === 'lumen4.5' || supBoost) && model === models[0] ? 15000 : TIMEOUT_MS); // Lumen 4 / 4.5 get more time before falling back
+        const up = await callGemini(key, payload, think ? 45000 : (body.model === 'lumen4' || body.model === 'lumen4.5' || supBoost) && model === models[0] ? 15000 : TIMEOUT_MS); // Lumen 4 / 4.5 get more time before falling back
         if (up.ok && up.body) {
           const h: Record<string, string> = { ...cors, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' };
           if (left !== null) h['X-Spectra-Left'] = String(left);
