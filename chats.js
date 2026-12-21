@@ -479,6 +479,8 @@
     };
 
     const ERR = {
+        upload_cancelled: 'Upload cancelled.',
+        superior_only: 'Big files (over 35 MB) are for Superior members.',
         not_authenticated: 'Please log in again.',
         no_profile: 'Set up your profile first (open your profile page once).',
         bad_kind: 'That chat type is not valid.',
@@ -531,6 +533,8 @@
 
     function friendly(err) {
         const msg = String(err && err.message || '');
+        if (/exceeded the maximum|payload too large|object too large|entity too large|response code: 413/i.test(msg)) return S.superior ? 'That file is over the 500 MB limit.' : 'That file is over the 35 MB limit. Superior members can send up to 500 MB.';
+        if (/response code: 403|chat-attachments-big/i.test(msg)) return 'Big files (over 35 MB) are for Superior members.';
         if (/attachment_path|chat-attachments|bucket not found/i.test(msg)) return 'Run the updated supabase-chats.sql in Supabase SQL Editor to enable attachments.';
         if (/chat_set_pref|chat_prefs|chat_set_block|chat_blocks|chat_delete_room|other_id|pinned/i.test(msg) && isSetupMissing(err)) return 'Run supabase-chats-v3.sql in your Supabase SQL Editor to turn this on.';
         const keys = Object.keys(ERR);
@@ -1615,10 +1619,17 @@
             el('strong', { text: who }), el('span', { text: txt }));
     }
 
+    // an attachment path that starts with "big:" is a Superior big file (bucket chat-attachments-big); everything else is the normal bucket
+    function splitAttPath(p) {
+        p = String(p || '');
+        return p.slice(0, 4) === 'big:' ? { bucket: 'chat-attachments-big', key: p.slice(4) } : { bucket: 'chat-attachments', key: p };
+    }
+
     async function signedFileUrl(path) {
         const cached = S.fileUrls.get(path);
         if (cached && cached.expires > Date.now()) return cached.url;
-        const res = await sb.storage.from('chat-attachments').createSignedUrl(path, 3600);
+        const sp = splitAttPath(path);
+        const res = await sb.storage.from(sp.bucket).createSignedUrl(sp.key, 3600);
         if (res.error) throw res.error;
         const url = res.data.signedUrl;
         S.fileUrls.set(path, { url: url, expires: Date.now() + 55 * 60 * 1000 });
@@ -2491,8 +2502,7 @@
 
     function chooseFile(file) {
         if (!file) return;
-        const video = isVideoFile(file);
-        if (file.size > (video ? MAX_VIDEO_BYTES : MAX_FILE_BYTES)) { toast(video ? 'Videos must be 50 MB or smaller.' : 'Files must be 30 MB or smaller.'); $('chFileInput').value = ''; return; }
+        if (file.size > maxUploadBytes()) { toast(S.superior ? 'Files must be 500 MB or smaller.' : 'Files must be 35 MB or smaller. Superior members can send up to 500 MB.'); $('chFileInput').value = ''; return; }
         S.pendingFile = file;
         $('chFileInput').value = '';
         paintPendingFile();
@@ -2547,7 +2557,40 @@
         if (S.pendingFile) paintPendingFile();
     }
 
+    // Superior big files: resumable (tus) upload in 6 MB pieces. A dropped connection continues where it stopped, and Cancel works.
+    const TUS_URL = 'https://cdn.jsdelivr.net/npm/tus-js-client@4.2.3/dist/tus.min.js';
+    async function uploadResumable(bucket, key, file, onProgress) {
+        let tus = window.tus;
+        if (!tus) { try { await loadScript(TUS_URL); tus = window.tus; } catch (e) { tus = null; } }
+        if (!tus) return { error: new Error('Could not load the big file uploader. Check your connection and try again.') };
+        const root = ((sb.storage && sb.storage.url) || (CFG && CFG.SUPABASE_URL ? CFG.SUPABASE_URL + '/storage/v1' : '')).replace(/\/storage\/v1.*$/, '');
+        const key0 = sb.supabaseKey || (CFG && CFG.SUPABASE_ANON_KEY);
+        if (!root) return { error: new Error('Uploads are not set up.') };
+        const freshToken = async function () { const ss = await sb.auth.getSession(); return ss && ss.data && ss.data.session ? ss.data.session.access_token : ''; };
+        return new Promise(function (resolve) {
+            let finished = false;
+            const finish = function (r) { if (finished) return; finished = true; S.uploadAbort = null; resolve(r); };
+            const up = new tus.Upload(file, {
+                endpoint: root + '/storage/v1/upload/resumable',
+                retryDelays: [0, 3000, 5000, 10000, 20000, 30000],
+                chunkSize: 6 * 1024 * 1024,
+                uploadDataDuringCreation: true,
+                removeFingerprintOnSuccess: true,
+                headers: { 'x-upsert': 'false', apikey: key0 || '' },
+                metadata: { bucketName: bucket, objectName: key, contentType: fileMime(file), cacheControl: '3600' },
+                onBeforeRequest: async function (req) { const t = await freshToken(); if (t) req.setHeader('Authorization', 'Bearer ' + t); },
+                onProgress: function (sent, total) { onProgress(total ? (sent / total) * 100 : 0); },
+                onError: function (err) { finish({ error: err }); },
+                onSuccess: function () { finish({ error: null }); }
+            });
+            S.uploadAbort = function () { finish({ error: new Error('upload_cancelled') }); try { up.abort(true); } catch (e) { /* already stopped */ } };
+            up.start();
+        });
+    }
+
     async function uploadWithProgress(path, file, onProgress) {
+        const sp = splitAttPath(path);
+        if (sp.bucket === 'chat-attachments-big') return uploadResumable(sp.bucket, sp.key, file, onProgress);
         const plain = function () {
             return sb.storage.from('chat-attachments').upload(path, file, { cacheControl: '3600', upsert: false, contentType: fileMime(file) });
         };
@@ -2628,7 +2671,7 @@
                 const uniqueId = window.crypto && typeof window.crypto.randomUUID === 'function'
                     ? window.crypto.randomUUID()
                     : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-                uploadedPath = room.room_id + '/' + S.me.id + '/' + uniqueId + '-' + safeName;
+                uploadedPath = (file.size > NORMAL_MAX_BYTES ? 'big:' : '') + room.room_id + '/' + S.me.id + '/' + uniqueId + '-' + safeName;
                 setUploadProgress(0);
                 const uploaded = await uploadWithProgress(uploadedPath, file, setUploadProgress);
                 if (uploaded.error) throw uploaded.error;
@@ -2682,7 +2725,7 @@
                 if (createdMessageId) {
                     try { await sb.rpc('chat_delete', { p_id: createdMessageId }); } catch (e) { /* best effort rollback */ }
                 }
-                try { await sb.storage.from('chat-attachments').remove([uploadedPath]); } catch (e) { /* best effort cleanup */ }
+                try { const sp = splitAttPath(uploadedPath); await sb.storage.from(sp.bucket).remove([sp.key]); } catch (e) { /* best effort cleanup */ }
             }
             if (!$('chInput').value) { $('chInput').value = raw; autosize(); }
             if (/\bblocked\b/.test(String(err && err.message || ''))) {
@@ -5982,7 +6025,7 @@
         if (!feed) return;
         window.SpecChats = {                                         // used by chats-images.js
             S: S, el: el, toast: toast, signedFileUrl: signedFileUrl, rebuildNode: rebuildNode, openImageViewer: openImageViewer,
-            guardImage: guardImage, sendMessage: sendMessage, autosize: autosize, fileMime: fileMime, maxBytes: MAX_FILE_BYTES
+            guardImage: guardImage, sendMessage: sendMessage, autosize: autosize, fileMime: fileMime, get maxBytes() { return maxUploadBytes(); }
         };
         window.chReplyToMessage = function (id) {                  // used by chats-mobile.js (swipe a message to reply)
             const m = S.messages.find(function (x) { return String(x.id) === String(id); });
@@ -6058,8 +6101,15 @@
             Videos go through the same private "chat-attachments" bucket as every file.
             They play right inside the chat (renderVideoCard) instead of being a download link.
        ---------------------------------------------------------------------- */
-    const MAX_FILE_BYTES = 30 * 1024 * 1024;
-    const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+    const NORMAL_MAX_BYTES = 35 * 1024 * 1024;        // everybody
+    const SUPERIOR_MAX_BYTES = 500 * 1024 * 1024;     // Superior members: stored in the "chat-attachments-big" bucket
+    function maxUploadBytes() { return S.superior ? SUPERIOR_MAX_BYTES : NORMAL_MAX_BYTES; }
+
+    // is the signed-in member Superior right now? (public.is_superior in supabase-membership.sql)
+    async function refreshSuperior() {
+        if (!sb || !S.me) return;
+        try { const r = await sb.rpc('is_superior', { p_user: S.me.id }); if (!r.error) S.superior = r.data === true; } catch (e) { /* keeps the last answer */ }
+    }
     const VIDEO_EXT = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', ogv: 'video/ogg', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac' };
 
     // some phones / browsers send a video with an empty type: fall back to the file ending
@@ -6342,7 +6392,7 @@
         const base = (mime.split(';')[0] || 'audio/webm').toLowerCase();
         const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
         const file = new File([new Blob(chunks, { type: base })], 'voice-' + stamp + '-' + secs + 's.' + vmExt(base), { type: base });
-        if (file.size > MAX_FILE_BYTES) { toast('That voice message is too big.'); return; }
+        if (file.size > maxUploadBytes()) { toast('That voice message is too big.'); return; }
         S.pendingFile = file;
         paintPendingFile();
         await sendMessage();         // normal send: reply, receipts and failure messages all work; if it fails the file stays attached so you can press send again
@@ -6772,7 +6822,7 @@
             if (imgs.length && window.chImgHook) { window.chImgHook.add(imgs); $('chFileInput').value = ''; return; }
             chooseFile(all[0]);
         });
-        $('chFileClear').addEventListener('click', function () { S.pendingFile = null; paintPendingFile(); });
+        $('chFileClear').addEventListener('click', function () { if (S.uploadAbort) { S.uploadAbort(); S.pendingFile = null; paintPendingFile(); return; } S.pendingFile = null; paintPendingFile(); });
         $('chReplyCancel').addEventListener('click', function () { cancelCompose(); });
         $('chEmojiBtn').addEventListener('click', function () { toggleEmoji(null); });
         buildPicker();
@@ -8049,6 +8099,8 @@
         try { session = (await sb.auth.getSession()).data.session; } catch (e) { session = null; }
         if (!session || !session.user) { gate('login'); return; }
         S.me = session.user;
+        refreshSuperior();
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshSuperior(); });
 
         try {
             S.profile = await ensureProfile(S.me);

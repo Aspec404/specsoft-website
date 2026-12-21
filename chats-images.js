@@ -146,7 +146,7 @@
             images.push({ file: f, url: URL.createObjectURL(f), veil: false, sens: false });
             added++;
         }
-        if (tooBig) toast(tooBig + ' picture' + (tooBig > 1 ? 's were' : ' was') + ' over 30 MB and skipped.');
+        if (tooBig) toast(tooBig + ' picture' + (tooBig > 1 ? 's were' : ' was') + ' over ' + Math.round(c.maxBytes / 1048576) + ' MB and skipped.');
         syncPending();
         paintTray();
         if (added && !(window.matchMedia && matchMedia('(pointer: coarse)').matches)) { try { document.getElementById('chInput').focus(); } catch (e) { /* ignore */ } }
