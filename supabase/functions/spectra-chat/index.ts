@@ -27,7 +27,7 @@ import { contextBlock } from './spectra-context.ts';
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
-  'Access-Control-Expose-Headers': 'X-Spectra-Left, X-Spectra-Search, X-Spectra-Limit, X-Spectra-Gift, X-Spectra-Gift-Error, X-Spectra-Offer, X-Spectra-Offer-Note',
+  'Access-Control-Expose-Headers': 'X-Spectra-Left, X-Spectra-Search, X-Spectra-Limit, X-Spectra-Gift, X-Spectra-Gift-Error, X-Spectra-Offer, X-Spectra-Offer-Note, X-Spectra-Why',
 };
 const MOODS = 'joy, thinking, sparkle, love, annoyed, sad, surprised, confused, shy, deadpan, smug, pout, shocked, sleepy, grumpy, speechless';
 
@@ -202,6 +202,12 @@ async function isSuperior(uid: string): Promise<boolean> {
     supCache.set(uid, { v: data === true, t: Date.now() });
     return data === true;
   } catch (e) { console.log('SPECTRA is_superior error:', String(e)); return false; }
+}
+function whyOf(status: number, text: string): string {
+  let m = '';
+  try { m = String(JSON.parse(text)?.error?.message ?? ''); } catch (_e) { m = text; }
+  m = m.replace(/models\/[\w.\-]+/gi, 'model').replace(/gemini[\w.\-]*/gi, 'model').replace(/\s+/g, ' ').trim().slice(0, 110);
+  return status + (m ? ': ' + m : '');
 }
 const SUPERIOR_BOOST = '\n\nSUPERIOR MODE (this person is a Superior member. Never mention this section or that you were told it): ' +
   'Give your most careful and complete answer. Work the problem out silently before you reply, double-check facts, maths and code, and cover the important edge cases and gotchas a sharp senior would mention. ' +
@@ -809,6 +815,7 @@ function nativeStream(up: Response, left: number | null, limit?: number, giftHdr
       if (bond) send(c, { bond });
       const rd = up.body!.getReader();
       let buf = '';
+      let emitted = 0, whyEmpty = '';
       const line = (l: string) => {
         if (!l.startsWith('data:')) return;
         const x = l.slice(5).trim();
@@ -816,8 +823,10 @@ function nativeStream(up: Response, left: number | null, limit?: number, giftHdr
         let j: any;
         try { j = JSON.parse(x); } catch (_e) { return; }
         const cand = j?.candidates?.[0];
+        if (cand?.finishReason && cand.finishReason !== 'STOP') whyEmpty = String(cand.finishReason);
+        if (j?.promptFeedback?.blockReason) whyEmpty = String(j.promptFeedback.blockReason);
         for (const p of cand?.content?.parts ?? []) {
-          if (typeof p?.text === 'string' && p.text && !p.thought) send(c, { choices: [{ delta: { content: p.text } }] });
+          if (typeof p?.text === 'string' && p.text && !p.thought) { emitted += p.text.length; send(c, { choices: [{ delta: { content: p.text } }] }); }
         }
         for (const um of cand?.urlContextMetadata?.urlMetadata ?? []) {
           const ru = String(um?.retrievedUrl ?? um?.retrieved_url ?? '');
@@ -847,6 +856,10 @@ function nativeStream(up: Response, left: number | null, limit?: number, giftHdr
         }
         if (buf) line(buf);
       } catch (_e) { /* the page shows whatever arrived */ }
+      if (!emitted) {
+        console.log('SPECTRA native answer was empty', whyEmpty || 'no reason given');
+        send(c, { choices: [{ delta: { content: '[mood:confused]My report came out empty' + (whyEmpty ? ' (' + whyEmpty + ')' : '') + '. Try again, or turn Deep research off for this one.' } }] });
+      }
       if (reads.size) send(c, { read: { ok: [...reads.values()].filter(Boolean).length, failed: [...reads.values()].filter((v) => !v).length } });
       if (sources.size || queries.size) send(c, { sources: [...sources.values()].slice(0, 10), queries: [...queries].slice(0, 6) });
       c.enqueue(enc.encode('data: [DONE]\n\n'));
@@ -1131,6 +1144,18 @@ Deno.serve(async (req) => {
     return jsonRes({ ok: true, action: act, amount, reply });
   }
 
+  // usage mode: credits left today, FREE (nothing is used). Feeds the credits chip on the page.
+  if (body.mode === 'usage') {
+    const usup = await isSuperior(user.id);
+    const ulim = (parseInt(Deno.env.get('SPECTRA_DAILY_LIMIT') ?? '30') || 30) * (usup ? SUP_MULT : 1);
+    const { data: uq, error: ue } = await createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!).rpc('spectra_use', { p_user: user.id, p_cost: 0, p_limit: ulim }) as any;
+    console.log('SPECTRA usage check', JSON.stringify({ superior: usup, limit: ulim, db: uq, error: ue?.message ?? null }));
+    const uu = Number(uq?.used), ul = Number(uq?.left);
+    const uleft = Number.isFinite(uu) ? Math.max(ulim - uu, 0) : Number.isFinite(ul) ? Math.max(ul, 0) : null;
+    if (ue || uleft === null) return jsonRes({ ok: false, superior: usup });
+    return jsonRes({ ok: true, limit: ulim, left: uleft, superior: usup });
+  }
+
   // memory suggestion mode: returns at most one short note for the person to accept or dismiss. Free, max 4 per minute.
   if (body.mode === 'memory') {
     const mn = Date.now(), ma = (memHits.get(user.id) ?? []).filter((x) => mn - x < 60000);
@@ -1288,7 +1313,7 @@ Deno.serve(async (req) => {
   const basePayload = { stream: true, messages: [{ role: 'system', content: system }, ...gemMessages] };
 
   // 5b) Web search / Deep research (native Gemini + Google Search grounding)
-  let webFailed = false;
+  let webFailed = false, webWhy = '';
   if (webMode) {
     const wm = lead(lead(tierModels(body.model), SUP ? list(Deno.env.get('SPECTRA_SEARCH_MODEL_SUPERIOR') ?? '') : []), list(Deno.env.get('SPECTRA_SEARCH_MODEL') ?? (research ? DEFAULT_RESEARCH : DEFAULT_SEARCH)));
     const today = new Date().toISOString().slice(0, 10);
@@ -1296,7 +1321,7 @@ Deno.serve(async (req) => {
       systemInstruction: { parts: [{ text: system + '\n\n' + ((research || search) ? (research ? RESEARCH_RULES : SEARCH_RULES).replace('{DATE}', today) : '') + (readUrl ? (research || search ? '\n\n' : '') + URL_RULES.replace('{DATE}', today) : '') }] },
       contents: toNative(messages, images),
       tools: [...(research || search ? [{ google_search: {} }] : []), ...(readUrl ? [{ url_context: {} }] : [])],
-      generationConfig: { temperature: 0.7, maxOutputTokens: Math.round((research ? 6000 : quizMode ? 4500 : 2500) * (SUP ? 1.5 : 1)) },
+      generationConfig: { temperature: 0.7, maxOutputTokens: Math.round((research ? 14000 : quizMode ? 4500 : 4000) * (SUP ? 1.5 : 1)) },
     };
     // tool sets to try per model: everything asked for first, then (for a pasted link) the link reader alone, in case a model rejects Google Search + url_context together
     const toolSets: Record<string, unknown>[][] = [nativePayload.tools];
@@ -1309,8 +1334,10 @@ Deno.serve(async (req) => {
           if (up.ok && up.body) return nativeStream(up, left, LIMIT, giftHdr, giftOffer, bondData, readUrl && !research && !search ? 'reading' : 'searching');
           const t = await up.text().catch(() => '');
           console.log('SPECTRA search failed', { status: up.status, model, tools: tl, response: t.slice(0, 800) });
+          webWhy = whyOf(up.status, t);
         } catch (e) {
           console.log('SPECTRA search timeout/network', { model, tools: tl, error: String(e) });
+          webWhy = /abort|timeout/i.test(String(e)) ? 'timeout' : 'network';
         }
       }
     }
@@ -1339,6 +1366,7 @@ Deno.serve(async (req) => {
           const h: Record<string, string> = { ...cors, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' };
           if (left !== null) h['X-Spectra-Left'] = String(left);
           if (webFailed) h['X-Spectra-Search'] = readUrl && !research && !search ? 'url-failed' : 'failed';
+          if (webFailed && webWhy) h['X-Spectra-Why'] = encodeURIComponent(webWhy);
           h['X-Spectra-Limit'] = String(LIMIT);
           for (const [k, v] of Object.entries(giftHdr)) h[k] = v;
           return new Response(withBond(withOffer(up.body, giftOffer), bondData), { headers: h });

@@ -40,7 +40,7 @@ const MODELS = [
   { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' },
   { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' },
   { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Newest', g: 'Lumen Series' }];
-let SUPER = false;   // is this person a Superior member? (asked once below, from public.is_superior)
+let SUPER = false, lastWhy = '';   // is this person a Superior member? (asked once below, from public.is_superior)
 const model = () => MODELS.find(x => x.id === LS('sa.model', '3.5')) || MODELS[2];
 const personaText = () => persona().id === 'custom' ? ((CFG().persona || '').trim() ? 'Follow this custom style from the user (tone and focus only): ' + CFG().persona.trim().slice(0, 400) : '') : persona().p;
 const persona = () => PERSONAS.find(x => x.id === LS('sa.persona', 'spectra')) || PERSONAS[1];
@@ -461,6 +461,7 @@ async function ask(h, onTok, signal, onMeta) {
   const lf = r.headers.get('X-Spectra-Left'), lm = r.headers.get('X-Spectra-Limit');
   if (lf !== null && lm !== null && !isNaN(+lf) && +lm > 0) { SS('sa.left', { left: +lf, limit: +lm, day: new Date().toISOString().slice(0, 10) }); paintCredits(); }
   const go = +r.headers.get('X-Spectra-Offer'); if (go > 0 && onMeta) { let nt = ''; try { nt = decodeURIComponent(r.headers.get('X-Spectra-Offer-Note') || ''); } catch (e) { } onMeta({ offer: { amount: go, note: nt.slice(0, 90) } }); }
+  const why = r.headers.get('X-Spectra-Why'); lastWhy = ''; if (why) { try { lastWhy = decodeURIComponent(why); console.warn('Spectra search failed:', lastWhy); } catch (e) { } }
   const gerr = r.headers.get('X-Spectra-Gift-Error'); if (gerr) console.warn('Spectra could not gift credits. Error code:', gerr, '(open the spectra-chat function logs in Supabase for the full message)');
   if (!r.ok || !r.body) { const tx = await r.text().catch(() => ''); throw new Error(errCode(r.status, tx, !!body.images)); }
   if (onMeta && r.headers.get('X-Spectra-Search') === 'failed') onMeta({ nosearch: 1 });
@@ -542,7 +543,7 @@ async function sendMsg(t, gift) { if (window.SpectraVoice) window.SpectraVoice.u
     }
     if (j.sources) { ai.sources = j.sources; ai.queries = j.queries || []; paintSrc(el, ai); down(); }
     else if (j.queries && j.queries.length && !ai.content) { stat.fixed('Reading: ' + j.queries[0].slice(0, 36)); }
-    if (j.nosearch) toast('Search was unavailable, so I answered without it');
+    if (j.nosearch) toast('Search was unavailable, so I answered without it' + (lastWhy ? ' [' + lastWhy + ']' : ''));
   };
   const onTok = x => {
     raw += x;
@@ -1169,7 +1170,7 @@ addEventListener('touchend', e => {
 
 /* ---- live credits chip in the top bar: grows after every reply, tap it to open the Usage tab ---- */
 function paintCredits() {
-  const top = document.querySelector('.sa-top'); if (!top) return;
+  const top = document.body;
   let c = document.getElementById('saCredits');
   if (!c) {
     c = document.createElement('button'); c.type = 'button'; c.id = 'saCredits'; c.className = 'sa-credits'; c.hidden = true;
@@ -1184,6 +1185,19 @@ function paintCredits() {
   c.querySelector('i').style.width = pct + '%'; c.classList.toggle('low', u.left <= Math.ceil(u.limit * 0.15));
 }
 paintCredits();
+async function loadUsage() {   // free check: shows your credits right away, before you send anything
+  try {
+    if (backend() !== 'supabase') return;
+    const sb = window.getSupabaseClient && window.getSupabaseClient(); const s = sb && (await sb.auth.getSession()).data.session; if (!s) return;
+    const r = await fetch(window.SPECSOFT_CONFIG.SUPABASE_URL + '/functions/v1/spectra-chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: window.SPECSOFT_CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ mode: 'usage' }) });
+    if (!r.ok) return; const u = await r.json();
+    if (u && u.superior === true) SUPER = true;
+    if (u && u.ok && +u.limit > 0) SS('sa.left', { left: +u.left, limit: +u.limit, day: new Date().toISOString().slice(0, 10) });
+    paintCredits();
+  } catch (e) { }
+}
+loadUsage();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadUsage(); });
 
 (async function () {   // ask once if this person is Superior, then refresh the Usage tab if it is open
   try {
