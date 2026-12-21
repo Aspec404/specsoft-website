@@ -50,6 +50,17 @@
     }
   }
 
+  /* ---------- 2b. CREDITS CHIP: lives in the top bar on phones, back on <body> on desktop ---------- */
+  function placeChip() {
+    var c = doc.getElementById('saCredits'), top = doc.querySelector('.sa-top');
+    if (!c || !top) return;
+    if (isMob()) {
+      if (c.parentNode !== top) { var n = doc.getElementById('saMNew'); top.insertBefore(c, n || null); }
+    } else if (c.parentNode !== doc.body) doc.body.appendChild(c);
+  }
+  new MutationObserver(placeChip).observe(doc.body, { childList: true });
+  window.addEventListener('resize', placeChip);
+
   /* ---------- 3. KEYBOARD / VIEWPORT FIT ---------- */
   var vv = window.visualViewport;
   function fit() {
@@ -226,6 +237,6 @@
   window.SpectraImageViewer = { open: open, close: close };
 
   /* ---------- go ---------- */
-  function init() { topBar(); kbd(); theme(); haptics(); fit(); }
+  function init() { topBar(); placeChip(); kbd(); theme(); haptics(); fit(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

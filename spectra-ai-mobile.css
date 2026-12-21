@@ -68,26 +68,33 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
   /* iOS zooms the page when an input is under 16px; we never want that */
   .sa-page input,.sa-page textarea,.sa-page select,.sa-page .sx-in,.sa-page .sx-ta,.sa-page .sx-sel{font-size:16px!important}
 
-  /* ---- top app bar ---- */
+  /* ---- top app bar: slim, single line (title only), safe-area aware ---- */
   .sa-page .sa-app .sa-top,.sa-page .sa-app.chatting .sa-top{
-    position:relative;z-index:20;min-height:calc(56px + env(safe-area-inset-top,0px));
-    padding:calc(7px + env(safe-area-inset-top,0px)) 10px 7px;gap:4px;
-    background:color-mix(in srgb,var(--sa-bg,#0a0a0a) 86%,transparent);
+    box-sizing:border-box;flex:0 0 auto;position:relative;z-index:20;height:auto;min-height:0;
+    padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;gap:4px;
+    background:color-mix(in srgb,var(--sa-bg,#0a0a0a) 90%,transparent);
     -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
-  .sa-page .sa-menu-btn,.sa-page .sa-m-new{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border:0;border-radius:14px;
+  .sa-page .sa-menu-btn,.sa-page .sa-m-new{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:12px;
     background:none;color:var(--sa-ink,#f5f5f5);font-size:0;cursor:pointer;transition:background .15s,transform .15s}
-  .sa-page .sa-m-new{margin-left:auto}
   .sa-page .sa-menu-btn:active,.sa-page .sa-m-new:active{background:var(--sa-acc-dim,rgba(255,255,255,.08));transform:scale(.9)}
-  .sa-page .sa-top-w{flex:1;min-width:0}
-  .sa-page .sa-top-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  /* credits chip sits in the bar, left of the new-chat button */
-  .sa-page .sa-credits{top:calc(13px + env(safe-area-inset-top,0px));right:58px;min-height:30px;padding:0 10px;font-size:11.5px;z-index:25}
+  .sa-page .sa-top-w{flex:1;min-width:0;display:block}
+  .sa-page .sa-top-t{display:block;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sa-page .sa-top-s{display:none}
+  /* credits chip lives INSIDE the bar on phones (spectra-mobile.js moves it there) */
+  .sa-page .sa-top .sa-credits{position:static;inset:auto;flex:none;margin:0 2px 0 auto;min-height:28px;padding:0 10px;font-size:11.5px;z-index:auto}
+  .sa-page .sa-top .sa-credits[hidden]{display:none}
 
   /* ---- scroll area ---- */
-  .sa-page .sa-scroll{padding:8px 14px 6px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:12px}
+  .sa-page .sa-scroll{padding:8px 14px 6px;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:12px}
+  /* wide replies never push the page sideways: the wide thing scrolls INSIDE its own box */
+  .sa-page #saMsgs,.sa-page .sa-msg,.sa-page .sa-col,.sa-page .sa-b{min-width:0;max-width:100%}
+  .sa-page .sa-b{overflow-wrap:anywhere;word-break:normal}
+  .sa-page .sa-b img:not(.sa-emo),.sa-page .sa-b svg,.sa-page .sa-b video,.sa-page .sa-b canvas,.sa-page .sa-b iframe{max-width:100%;height:auto}
+  .sa-page .sa-b pre,.sa-page .sa-code pre{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+  .sa-page .sa-tbl,.sa-page .sa-math,.sa-page .sa-b .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
   .sa-page .sa-msg{margin-bottom:22px}
   .sa-page .sa-msg.user .sa-b{max-width:88%}
-  .sa-page .sa-code{margin:12px -6px;border-radius:12px}
+  .sa-page .sa-code{margin:12px 0;border-radius:12px;max-width:100%}
   .sa-page .sa-code pre{overscroll-behavior-x:contain}
 
   /* ---- hero: tighter, and it shrinks when the keyboard is up ---- */
