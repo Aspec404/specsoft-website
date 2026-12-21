@@ -666,3 +666,4 @@ kbd.sx-k{display:inline-block;min-width:26px;padding:4px 8px;margin-left:4px;bor
 .sa-pmenu[data-shut~="tools"]>[data-cat="tools"]:not(.sa-ch),
 .sa-pmenu[data-shut~="inter"]>[data-cat="inter"]:not(.sa-ch),
 .sa-pmenu[data-shut~="persona"]>[data-cat="persona"]:not(.sa-ch){display:none}
+.sx-n.sx-gold{color:#d9a528;font-weight:700;letter-spacing:.6px}

@@ -40,6 +40,7 @@ const MODELS = [
   { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' },
   { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' },
   { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Newest', g: 'Lumen Series' }];
+let SUPER = false;   // is this person a Superior member? (asked once below, from public.is_superior)
 const model = () => MODELS.find(x => x.id === LS('sa.model', '3.5')) || MODELS[2];
 const personaText = () => persona().id === 'custom' ? ((CFG().persona || '').trim() ? 'Follow this custom style from the user (tone and focus only): ' + CFG().persona.trim().slice(0, 400) : '') : persona().p;
 const persona = () => PERSONAS.find(x => x.id === LS('sa.persona', 'spectra')) || PERSONAS[1];
@@ -415,7 +416,7 @@ const demo = q => (DEMOS.find(d => d[0].test(q)) || [0, "[mood:sparkle]Demo mode
 /* ---- Error messages: first person, funny, and they say what actually broke ---- */
 const ERR = {
   LOGIN: "**Login required** 🔐 I don't talk to strangers, and you're a stranger rn. **Log in** and we're best friends again.",
-  DAILY: "**Usage limit reached** 😭 you used up all your messages for today. My energy refills at midnight UTC. Come back tomorrow, I'll miss you!",
+  get DAILY() { return "**Usage limit reached** 😭 you used up all your messages for today. My energy refills at midnight UTC. Come back tomorrow, I'll miss you!" + (SUPER ? "" : " 👑 **Superior** members get **2x credits** and a smarter me."); },
   RATE: "**Slow down, speedy** 🏎️ you're sending messages faster than I can blink. Give me a minute to catch my breath.",
   TRAFFIC: "**System traffic** 🚦 my brain is stuck in rush hour, everyone's talking to the robots at once. Try again in a sec!",
   BADGW: "**502 Bad Gateway** 💀 the server I rely on just ghosted me mid-sentence. Not you, not me, the pipes. Try again in a moment.",
@@ -983,6 +984,7 @@ const PANES = {
     const u = LS('sa.left', null), day = new Date().toISOString().slice(0, 10), ok = u && u.day === day && u.limit > 0;
     const pct = ok ? Math.min(100, Math.round(Math.max(u.limit - u.left, 0) / u.limit * 100)) : 0;
     return sec('Today') +
+      r('Superior', SUPER ? '2x daily credits and a smarter Spectra are on for you.' : 'Superior members get 2x daily credits and a smarter Spectra.', SUPER ? '<span class="sx-n sx-gold">ACTIVE</span>' : '<span class="sx-n">Not active</span>') +
       '<div class="sx-r col"><div class="sx-t"><b>' + (ok ? u.left + ' of ' + u.limit + ' credits left' : 'Send a message to see your count') + '</b><span id="sxReset"></span></div><div class="sx-bar"><i style="width:' + pct + '%"></i></div></div>' +
       sec('What things cost') +
       r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">2 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Deep research', '', '<span class="sx-n">5 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
@@ -1164,6 +1166,14 @@ addEventListener('touchend', e => {
   if (dx > 0 && tx0 < 28 && !app.classList.contains('drawer')) app.classList.add('drawer');
   else if (dx < 0 && app.classList.contains('drawer')) closeDrawer();
 }, { passive: true });
+
+(async function () {   // ask once if this person is Superior, then refresh the Usage tab if it is open
+  try {
+    const sb = window.getSupabaseClient && window.getSupabaseClient(); const s = sb && (await sb.auth.getSession()).data.session; if (!s) return;
+    const x = await sb.rpc('is_superior', { p_user: s.user.id }); SUPER = x.data === true;
+    if (SUPER && sxTab === 'usage' && setM.classList.contains('on')) drawSx(false);
+  } catch (e) { }
+})();
 
 window.SpectraChat = { send: (t, gift) => sendMsg(t, gift), busy: () => busy };   // lets spectra-bond.js send the gift message (this file is wrapped, so sendMsg is private)
 renderList(); renderChat(); setTimeout(showGreeting, 700);
