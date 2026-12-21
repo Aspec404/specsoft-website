@@ -1,0 +1,160 @@
+/* ==========================================================================
+   SPECSOFT® Spectra AI — MOBILE APP SHELL (spectra-ai-mobile.css)
+   Load LAST (after spectra-ai-modern.css). Works with spectra-mobile.js.
+   Goal: on phones the page behaves like a native app:
+     - no blue tap flash, no text-select on UI chrome, no long-press menus
+     - no pinch / double-tap zoom (except inside the image viewer)
+     - no rubber-band / pull-to-refresh, fixed shell, safe-area aware
+     - slick drawer, sheets, press feedback, keyboard-aware hero
+   ========================================================================== */
+
+/* ---------------- 1. EVERYWHERE: kill the blue flash + focus boxes ---------------- */
+html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
+.sa-page button,.sa-page a,.sa-page [role=button],.sa-page .sa-item,.sa-page .sa-nav,.sa-page .sa-sug{
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation}
+.sa-page button:focus,.sa-page a:focus,.sa-page [role=button]:focus{outline:0}
+@media (hover:none){
+  .sa-page :focus,.sa-page :focus-visible{outline:0!important}
+  .sa-page .sa-box:focus-within{box-shadow:none}
+}
+
+/* ---------------- 2. NEW HEADER BUTTONS (hidden on desktop) ---------------- */
+.sa-m-new{display:none}
+.sa-m-ico{width:22px;height:22px;display:block;pointer-events:none}
+
+/* ---------------- 3. IMAGE VIEWER (the ONLY place zoom is allowed) ---------------- */
+.sa-msg .sa-b img:not(.sa-emo):not(.sa-av):not(.sa-face),.sa-msg .sa-imgs img{cursor:zoom-in;-webkit-touch-callout:none}
+.sa-lb{position:fixed;inset:0;z-index:600;display:none;background:rgba(0,0,0,.96);
+  touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sa-lb.on{display:block;animation:saLbIn .22s ease both}
+@keyframes saLbIn{from{opacity:0}to{opacity:1}}
+.sa-lb-stage{position:absolute;inset:0;overflow:hidden;display:grid;place-items:center;touch-action:none}
+.sa-lb-img{max-width:100vw;max-height:100vh;max-height:100dvh;object-fit:contain;display:block;
+  transform-origin:50% 50%;will-change:transform;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;
+  cursor:grab;touch-action:none}
+.sa-lb-img.anim{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sa-lb-x,.sa-lb-hint{position:absolute;z-index:2}
+.sa-lb-x{top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;display:grid;place-items:center;
+  border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sa-lb-x:active{transform:scale(.92);background:rgba(255,255,255,.24)}
+.sa-lb-hint{left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:8px 16px;border-radius:999px;
+  background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);font:500 12px 'Inter',system-ui,sans-serif;white-space:nowrap;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none;opacity:1;transition:opacity .5s}
+.sa-lb-hint.off{opacity:0}
+@media (prefers-reduced-motion:reduce){.sa-lb.on{animation:none}.sa-lb-img.anim{transition:none}}
+
+/* ======================================================================
+   4. PHONE / SMALL TABLET LAYOUT
+   ====================================================================== */
+@media (max-width:850px){
+
+  /* ---- fixed app shell: nothing scrolls except the chat + lists ---- */
+  html,body.sa-page{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body.sa-page{position:fixed;inset:0;width:100%;background:var(--sa-bg,#0a0a0a)}
+  .sa-page .sa-app{height:var(--sa-vh,100dvh);background:var(--sa-bg,#0a0a0a)}
+
+  /* old desktop decoration layers cost battery and fight the app look */
+  .sa-page .grid-bg,.sa-page .scanlines,.sa-page .vignette,.sa-page .ambient-glow,
+  .sa-page .sa-main::before,.sa-page .sa-main::after{display:none!important}
+
+  /* chrome is not selectable (no blue selection handles on buttons/labels). Real text stays selectable. */
+  .sa-page .sa-app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .sa-page .sa-b,.sa-page .sa-ut,.sa-page .sa-code pre,.sa-page .sa-tbl,
+  .sa-page textarea,.sa-page input,.sa-page [contenteditable]{
+    -webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  .sa-page img{-webkit-user-drag:none}
+  /* iOS zooms the page when an input is under 16px; we never want that */
+  .sa-page input,.sa-page textarea,.sa-page select,.sa-page .sx-in,.sa-page .sx-ta,.sa-page .sx-sel{font-size:16px!important}
+
+  /* ---- top app bar ---- */
+  .sa-page .sa-app .sa-top,.sa-page .sa-app.chatting .sa-top{
+    position:relative;z-index:20;min-height:calc(56px + env(safe-area-inset-top,0px));
+    padding:calc(7px + env(safe-area-inset-top,0px)) 10px 7px;gap:4px;
+    background:color-mix(in srgb,var(--sa-bg,#0a0a0a) 86%,transparent);
+    -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+  .sa-page .sa-menu-btn,.sa-page .sa-m-new{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border:0;border-radius:14px;
+    background:none;color:var(--sa-ink,#f5f5f5);font-size:0;cursor:pointer;transition:background .15s,transform .15s}
+  .sa-page .sa-m-new{margin-left:auto}
+  .sa-page .sa-menu-btn:active,.sa-page .sa-m-new:active{background:var(--sa-acc-dim,rgba(255,255,255,.08));transform:scale(.9)}
+  .sa-page .sa-top-w{flex:1;min-width:0}
+  .sa-page .sa-top-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* credits chip sits in the bar, left of the new-chat button */
+  .sa-page .sa-credits{top:calc(13px + env(safe-area-inset-top,0px));right:58px;min-height:30px;padding:0 10px;font-size:11.5px;z-index:25}
+
+  /* ---- scroll area ---- */
+  .sa-page .sa-scroll{padding:8px 14px 6px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:12px}
+  .sa-page .sa-msg{margin-bottom:22px}
+  .sa-page .sa-msg.user .sa-b{max-width:88%}
+  .sa-page .sa-code{margin:12px -6px;border-radius:12px}
+  .sa-page .sa-code pre{overscroll-behavior-x:contain}
+
+  /* ---- hero: tighter, and it shrinks when the keyboard is up ---- */
+  .sa-page .sa-hero{padding:0 0 12px}
+  .sa-page .sa-hero-pfp{width:92px;height:92px;transition:width .25s,height .25s,margin .25s}
+  .sa-page .sa-title{margin-top:16px;font-size:32px;transition:font-size .25s,margin .25s}
+  .sa-kbd .sa-hero-pfp{width:56px;height:56px}
+  .sa-kbd .sa-title{margin-top:10px;font-size:24px}
+  .sa-kbd .sa-by,.sa-kbd .sa-hero .sa-bubble{display:none}
+  @media (max-height:520px){
+    .sa-page .sa-hero-pfp,.sa-page .sa-by,.sa-page .sa-hero .sa-bubble{display:none}
+    .sa-page .sa-title{margin-top:0;font-size:24px}
+  }
+
+  /* ---- suggestion pills: bigger tap targets, edge-to-edge swipe row ---- */
+  .sa-page .sa-sug{height:44px;border-radius:999px;background:var(--sa-surface,#131313)}
+  .sa-page .sa-sug:active{transform:scale(.95)!important;background:var(--sa-acc-dim,rgba(255,255,255,.08))}
+
+  /* ---- composer = floating dock above the keyboard / home bar ---- */
+  .sa-page .sa-composer{position:relative;z-index:15;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(to top,var(--sa-bg,#0a0a0a) 62%,transparent)}
+  .sa-kbd .sa-composer{padding-bottom:8px}
+  .sa-page .sa-box{border-radius:26px;box-shadow:0 8px 30px -10px rgba(0,0,0,.6)}
+  .sa-page .sa-box textarea{max-height:30dvh}
+  .sa-page .sa-persona,.sa-page .sa-clip,.sa-page .sa-mic,.sa-page .sa-send{width:42px;height:42px}
+  .sa-page .sa-persona:active,.sa-page .sa-clip:active,.sa-page .sa-mic:active,.sa-page .sa-model:active{background:var(--sa-acc-dim,rgba(255,255,255,.08))}
+  .sa-page .sa-send:active{transform:scale(.88)}
+  .sa-page .sa-hint{display:none}
+
+  /* ---- popups above the composer ---- */
+  .sa-page .sa-pmenu{left:0;right:0;border-radius:20px;max-height:62dvh;overscroll-behavior:contain}
+  .sa-page .sa-pmenu button{min-height:46px}
+  .sa-page .sa-mpop{border-radius:20px;overscroll-behavior:contain}
+  .sa-page .sa-toast{bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+
+  /* ---- sidebar drawer: springy, rounded, dimmed + blurred backdrop ---- */
+  .sa-page .sa-side{width:min(320px,86vw);height:var(--sa-vh,100dvh);border-radius:0 26px 26px 0;transform:translateX(-105%);
+    transition:transform .38s cubic-bezier(.32,.72,0,1);will-change:transform;
+    box-shadow:none;overscroll-behavior:contain}
+  .sa-page .sa-app.drawer .sa-side{transform:none;box-shadow:0 0 60px rgba(0,0,0,.65)}
+  .sa-page .sa-back{display:block;opacity:0;visibility:hidden;pointer-events:none;background:rgba(0,0,0,.55);
+    -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);transition:opacity .3s,visibility .3s}
+  .sa-page .sa-app.drawer .sa-back{opacity:1;visibility:visible;pointer-events:auto}
+  .sa-page .sa-list{overscroll-behavior:contain}
+  .sa-page .sa-item{min-height:46px;padding:11px 12px;border-radius:12px}
+  .sa-page .sa-item:active,.sa-page .sa-nav:active{background:var(--sa-acc-dim,rgba(255,255,255,.08))}
+  .sa-page .sa-nav{height:48px;border-radius:14px}
+  .sa-page .sa-x{border:0;background:var(--sa-acc-dim,rgba(255,255,255,.08))}
+
+  /* ---- bottom sheets (settings) + search card ---- */
+  .sa-page #saSet{padding:0;align-items:flex-end}
+  .sa-page .sa-card.sx{width:100%;height:calc(var(--sa-vh,100dvh) - 28px - env(safe-area-inset-top,0px));border-radius:24px 24px 0 0;border-bottom:0}
+  .sa-page .sa-card.sx::before{content:'';display:block;flex:none;width:40px;height:4px;margin:8px auto 0;border-radius:4px;background:var(--sa-line2,rgba(255,255,255,.2))}
+  .sa-page #saSet.on .sa-card.sx{animation:saSheet .38s cubic-bezier(.32,.72,0,1) both}
+  .sa-page #saModal{padding:calc(10px + env(safe-area-inset-top,0px)) 10px 0;align-items:flex-start}
+  .sa-page #saModal .sa-card{width:100%;max-height:calc(var(--sa-vh,100dvh) - 24px);border-radius:20px;overflow:auto;overscroll-behavior:contain}
+  .sa-page #saModal.on .sa-card{animation:saPopIn .26s cubic-bezier(.2,.9,.3,1.1) both}
+  @keyframes saSheet{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes saPopIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+  .sa-page .sx-pane,.sa-page .sx-nav{overscroll-behavior:contain}
+
+  /* ---- tap feedback on everything pressable ---- */
+  .sa-page .sa-act button:active{transform:scale(.85)}
+  .sa-page .sa-code-h button:active{transform:scale(.93)}
+}
+
+@media (max-width:850px) and (prefers-reduced-motion:reduce){
+  .sa-page .sa-side,.sa-page .sa-back{transition:none}
+  .sa-page #saSet.on .sa-card.sx,.sa-page #saModal.on .sa-card{animation:none}
+}
