@@ -11,6 +11,7 @@ const LS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); retu
 const SS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
 const N = { joy: 1, thinking: 2, sparkle: 3, love: 4, annoyed: 5, sad: 6, surprised: 7, confused: 8, shy: 9, deadpan: 10, smug: 11, pout: 12, shocked: 13, sleepy: 14, grumpy: 15, speechless: 16 };
 const PFP = 'assets/spectra/spectra-pfp.jpg';
+const CROWN = '<svg class="sa-crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7zM5 19.5h14V21H5z"/></svg>';
 const ico = n => '<i class="sa-fi" data-i="' + n + '"><svg><use href="#i-' + n + '"/></svg></i>';
 const faceSrc = m => 'assets/spectra/expressions/spectra-exp-' + String(N[m]).padStart(2, '0') + '-' + m + '.png';
 const CANONICAL_SPECSOFT_SITE = 'https://specsoftdev.netlify.app';
@@ -40,7 +41,7 @@ const MODELS = [
   { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' },
   { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' },
   { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Reliable+', g: 'Lumen Series' },
-  { id: 'lumen5', n: 'Lumen 5 \uD83D\uDC51', d: 'Early Access for Superior', g: 'Lumen Series', sup: true }];
+  { id: 'lumen5', n: 'Lumen 5', d: 'Early Access for Superior', g: 'Lumen Series', sup: true }];
 let SUPER = false, lastWhy = '';   // is this person a Superior member? (asked once below, from public.is_superior)
 const model = () => MODELS.find(x => x.id === LS('sa.model', '3.5')) || MODELS[2];
 const personaText = () => persona().id === 'custom' ? ((CFG().persona || '').trim() ? 'Follow this custom style from the user (tone and focus only): ' + CFG().persona.trim().slice(0, 400) : '') : persona().p;
@@ -419,10 +420,10 @@ const ERR = {
   LOGIN: "**Login required** 🔐 I don't talk to strangers, and you're a stranger rn. **Log in** and we're best friends again.",
   get DAILY() {
     const u = LS('sa.left', null), w = u && u.reset ? new Date(u.reset).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    return "**Not enough credits** 😭 " + (u && u.left > 0 ? "you have " + u.left + " left, which is too few for that one. " : "you used them all up. ") + "They refill " + (w ? "at **" + w + "**" : "every 7 hours") + "." + (SUPER ? "" : " 👑 **Superior** members get **2x credits**, Deep research and Lumen 5 early access.");
+    return "**Not enough credits** 😭 " + (u && u.left > 0 ? "you have " + u.left + " left, which is too few for that one. " : "you used them all up. ") + "They refill " + (w ? "at **" + w + "**" : "every 7 hours") + "." + (SUPER ? "" : " **Superior** members get **500 credits every 7 hours**, Deep research and Lumen 5 early access.");
   },
-  SUPMODEL: "**Lumen 5 is in Early Access** 👑 only **Superior** members can use it for now. Pick another model or check the Store.",
-  SUPRESEARCH: "**Deep research is Superior only** 👑 turn it off in the Tools menu, or use Web search instead.",
+  SUPMODEL: "**Lumen 5 is in Early Access** only **Superior** members can use it for now. Pick another model or check the Store.",
+  SUPRESEARCH: "**Deep research is Superior only**: turn it off in the Tools menu, or use Web search instead.",
   RATE: "**Slow down, speedy** 🏎️ you're sending messages faster than I can blink. Give me a minute to catch my breath.",
   TRAFFIC: "**System traffic** 🚦 my brain is stuck in rush hour, everyone's talking to the robots at once. Try again in a sec!",
   BADGW: "**502 Bad Gateway** 💀 the server I rely on just ghosted me mid-sentence. Not you, not me, the pipes. Try again in a moment.",
@@ -627,28 +628,60 @@ function fill() {
     chats.filter(c => !q || c.title.toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q))).slice(0, 20).forEach(c => {
       const d = document.createElement('div'); d.className = 'sa-res'; d.textContent = c.title; d.onclick = () => { modal.classList.remove('on'); openChat(c); }; res.appendChild(d);
     });
-  } else if (modal.dataset.k === 'l') {
-    const m = c => !q || c.title.toLowerCase().includes(q);
-    const grp = (name, list, kind) => { if (!list.length) return; res.insertAdjacentHTML('beforeend', '<div class="sa-label">' + name + '</div>'); list.forEach(c => { const d = document.createElement('div'); d.className = 'sa-res'; d.innerHTML = '<button data-lb="' + kind + '">' + (kind === 'arch' ? 'UNARCHIVE' : 'REMOVE') + '</button><span></span>'; d.lastChild.textContent = c.title; d._c = c; res.appendChild(d); }); };
-    grp('Saved', chats.filter(c => c.lib && !c.arch && m(c)), 'lib'); grp('Archived', chats.filter(c => c.arch && m(c)), 'arch');
-  } else {
-    LS('sa.assets', []).forEach((a, i) => {
-      if (q && !(a.lang + a.code).toLowerCase().includes(q)) return;
-      const d = document.createElement('div'); d.className = 'sa-res';
-      d.innerHTML = '<button data-x="' + i + '">DELETE</button><button data-c="' + i + '">COPY</button>' + esc(a.lang) + '<pre>' + esc(a.code.slice(0, 220)) + '</pre>'; res.appendChild(d);
-    });
-  }
+  } else return lxFill(q);
   if (!res.children.length) res.innerHTML = '<div class="sa-empty">Nothing here yet.</div>';
 }
-function openModal(k) { modal.dataset.k = k; modal.classList.add('on'); qEl.value = ''; qEl.placeholder = k === 's' ? 'Search your chats...' : k === 'l' ? 'Search your library...' : 'Saved code (use SAVE on any code block)'; fill(); qEl.focus(); }
+/* ---- Library + Assets: tabs, categories, sorting ---- */
+const lx = { cat: 'all', az: false };
+const lxHead = document.createElement('div'); lxHead.className = 'lx-head';
+qEl.before(lxHead);
+const lxDay = t => { if (!t) return 'Older'; const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? 'This week' : 'Older'; };
+function lxFill(q) {
+  const lib = modal.dataset.k === 'l';
+  const all = lib ? chats.filter(c => c.lib || c.pin || c.arch) : LS('sa.assets', []).map((a, i) => ({ ...a, i }));
+  const inCat = (x, k) => k === 'all' ? (!lib || !x.arch) : !lib ? (x.lang || 'text') === k : k === 'arch' ? x.arch : x[k] && !x.arch;
+  const cats = lib ? [['all', 'All'], ['pin', 'Pinned'], ['lib', 'Saved'], ['arch', 'Archived']] : [['all', 'All'], ...[...new Set(all.map(a => a.lang || 'text'))].sort().map(l => [l, l])];
+  if (!cats.some(c => c[0] === lx.cat)) lx.cat = 'all';
+  const name = x => lib ? x.title : (x.lang || 'text');
+  const list = all.filter(x => inCat(x, lx.cat) && (!q || (lib ? x.title : x.lang + x.code).toLowerCase().includes(q)));
+  list.sort((a, b) => lx.az ? name(a).localeCompare(name(b)) : (b.t || 0) - (a.t || 0));
+  lxHead.innerHTML = '<div class="lx-top"><div class="lx-tabs"><button type="button" data-k="l" class="' + (lib ? 'on' : '') + '">Library</button><button type="button" data-k="a" class="' + (lib ? '' : 'on') + '">Assets</button></div><button type="button" class="lx-x" data-close aria-label="Close">×</button></div>' +
+    '<div class="lx-chips">' + cats.map(c => '<button type="button" data-cat="' + esc(c[0]) + '" class="' + (c[0] === lx.cat ? 'on' : '') + '">' + esc(c[1]) + ' <small>' + all.filter(x => inCat(x, c[0])).length + '</small></button>').join('') + '<button type="button" class="lx-sort" data-sort>' + (lx.az ? 'A to Z' : 'Newest') + '</button></div>';
+  let group = '';
+  list.forEach(x => {
+    const g = lx.az ? '' : lxDay(x.t);
+    if (g !== group) { group = g; res.insertAdjacentHTML('beforeend', '<div class="lx-group">' + g + '</div>'); }
+    const d = document.createElement('div'); d.className = 'sa-res lx-item';
+    if (lib) {
+      const n = (x.messages || []).length;
+      d.innerHTML = '<b></b><span class="lx-meta">' + n + (n === 1 ? ' message' : ' messages') + (x.arch ? ' · archived' : '') + '</span><div class="lx-acts"><button data-lb="pin">' + (x.pin ? 'Unpin' : 'Pin') + '</button><button data-lb="lib">' + (x.lib ? 'Unsave' : 'Save') + '</button><button data-lb="arch">' + (x.arch ? 'Unarchive' : 'Archive') + '</button></div>';
+      d.firstChild.textContent = x.title; d._c = x;
+    } else {
+      d.innerHTML = '<b>' + esc(x.lang || 'text') + '</b><span class="lx-meta">' + x.code.split('\n').length + ' lines</span><pre>' + esc(x.code.slice(0, 4000)) + '</pre><div class="lx-acts"><button data-c="' + x.i + '">Copy</button><button data-o>Expand</button><button data-d="' + x.i + '">Download</button><button data-x="' + x.i + '">Delete</button></div>';
+    }
+    res.appendChild(d);
+  });
+  if (!list.length) res.innerHTML = '<div class="sa-empty">' + (q ? 'No matches. Try another word.' : lib ? 'Nothing here yet. Open a chat’s ⋯ menu and choose Add to Library.' : 'No saved code yet. Tap Save on any code block.') + '</div>';
+}
+lxHead.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+  if (b.hasAttribute('data-close')) return modal.classList.remove('on');
+  if (b.dataset.k) { lx.cat = 'all'; modal.dataset.pick = ''; return openModal(b.dataset.k); }
+  if (b.dataset.cat) lx.cat = b.dataset.cat; else lx.az = !lx.az;
+  fill();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('on'); });
+function openModal(k) { modal.classList.toggle('sa-lx', k !== 's'); modal.dataset.k = k; modal.classList.add('on'); qEl.value = ''; qEl.placeholder = k === 's' ? 'Search your chats...' : k === 'l' ? 'Search your library...' : 'Search saved code...'; fill(); if (!matchMedia('(pointer:coarse)').matches) qEl.focus(); }
 res.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const a = LS('sa.assets', []);
-  if (b.dataset.c) copy(a[b.dataset.c].code); if (b.dataset.x) { a.splice(b.dataset.x, 1); SS('sa.assets', a); fill(); }
+  if (b.dataset.c) copy(a[b.dataset.c].code); if (b.hasAttribute('data-o')) b.textContent = b.closest('.sa-res').classList.toggle('open') ? 'Collapse' : 'Expand';
+  if (b.dataset.d) { const x = a[b.dataset.d], l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([x.code], { type: 'text/plain' })); l.download = 'snippet-' + (+b.dataset.d + 1) + '.txt'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); }
+  if (b.dataset.x) { if (b.textContent !== 'Tap to confirm') { b.textContent = 'Tap to confirm'; return; } a.splice(b.dataset.x, 1); SS('sa.assets', a); fill(); }
 });
 qEl.addEventListener('input', fill);
 res.addEventListener('click', e => {
   if (modal.dataset.k !== 'l') return; const row = e.target.closest('.sa-res'); if (!row || !row._c) return; const c = row._c, b = e.target.closest('button[data-lb]');
-  if (b) { if (b.dataset.lb === 'arch') c.arch = false; else c.lib = false; save(); renderList(); fill(); return; }
+  if (b) { const k = b.dataset.lb; c[k] = !c[k]; if (k === 'arch' && c.arch && cur === c) { if (busy) stop(); cur = null; renderChat(); showGreeting(); } save(); renderList(); fill(); return; }
   modal.classList.remove('on'); if (!busy) openChat(c);
 });
 modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('on'); });
@@ -735,15 +768,15 @@ document.addEventListener('keydown', e => {
 const pBtn = $('#saPersona'), pMenu = $('#saPMenu');
 const drawP = () => { pBtn.title = 'Tools · ' + persona().n + ' · ' + model().n; pBtn.setAttribute('aria-label', 'Tools and persona: ' + persona().n); pBtn.classList.toggle('alt', persona().id !== 'spectra' || model().id !== '3.5'); };
 const attEl = $('#saAtt'), fileIn = $('#saFile');
-const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['research', 'search', 'Deep research \uD83D\uDC51'], ['law', 'search', 'Law search (US)'], ['think', 'brain', 'Deep reasoning']];
+const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['research', 'search', 'Deep research'], ['law', 'search', 'Law search (US)'], ['think', 'brain', 'Deep reasoning']];
 function drawMenu(sub) {
   const m = modes(), back = '<button type="button" data-back="1"><span>\u2039 Back</span></button>';
   if (sub === 'persona') {
     pMenu.innerHTML = back + '<div class="sa-h">Persona</div>' + PERSONAS.map(x => '<button type="button" data-p="' + x.id + '"' + (x.id === persona().id ? ' class="cur"' : '') + '>' + ico(x.i) + '<span>' + x.n + (x.id === 'custom' && !(CFG().persona || '').trim() ? '<small>Write it in Settings</small>' : '') + '</span>' + (x.id === persona().id ? '<em class="on">On</em>' : '') + '</button>').join('');
   } else if (sub === 'model') {
-    let g0 = ''; pMenu.innerHTML = back + MODELS.map(x => (x.g !== g0 ? '<div class="sa-h">' + (g0 = x.g) + '</div>' : '') + '<button type="button" data-mdl="' + x.id + '"' + (x.id === model().id ? ' class="cur"' : '') + '>' + ico('cube') + '<span>' + x.n + '<small>' + x.d + '</small></span>' + (x.id === model().id ? '<em class="on">On</em>' : '') + '</button>').join('');
+    let g0 = ''; pMenu.innerHTML = back + MODELS.map(x => (x.g !== g0 ? '<div class="sa-h">' + (g0 = x.g) + '</div>' : '') + '<button type="button" data-mdl="' + x.id + '" class="' + (x.id === model().id ? 'cur' : '') + (x.sup ? ' sa-gold' : '') + '">' + ico('cube') + '<span>' + x.n + (x.sup ? CROWN : '') + '<small>' + x.d + '</small></span>' + (x.id === model().id ? '<em class="on">On</em>' : '') + '</button>').join('');
   } else {
-    pMenu.innerHTML = TOOLS.map(t => '<button type="button" data-t="' + t[0] + '">' + ico(t[1]) + '<span>' + t[2] + '</span>' + (m[t[0]] ? '<em class="on">On</em>' : '') + '</button>').join('') +
+    pMenu.innerHTML = TOOLS.map(t => '<button type="button" data-t="' + t[0] + '"' + (t[0] === 'research' ? ' class="sa-gold"' : '') + '>' + ico(t[1]) + '<span>' + t[2] + (t[0] === 'research' ? CROWN : '') + '</span>' + (m[t[0]] ? '<em class="on">On</em>' : '') + '</button>').join('') +
       '<div class="sa-sep"></div><button type="button" data-persona="1">' + ico('spark') + '<span>Persona: ' + persona().n + '</span><em>\u203a</em></button>';   /* the Model row was removed: the message box has its own model selector now */
   }
 }
@@ -956,7 +989,7 @@ const PANES = {
       r('Persona', 'How Spectra shows up for you.', seg('persona', PERSONAS.map(p => [p.id, p.n]), persona().id), 1) +
       '<div class="sx-r col"><div class="sx-t"><b>Custom persona</b><span>Used when "Use my custom one" is picked. It changes tone and focus only, never her rules.</span></div><textarea class="sx-ta" data-txt="persona" maxlength="400" rows="4" placeholder="e.g. short answers, hype energy, explain things like I\'m new to coding.">' + esc(c.persona) + '</textarea></div>' +
       sec('Model and style') +
-      r('Model', 'Faster or smarter, your call.', seg('model', MODELS.map(m => [m.id, m.n]), model().id), 1) +
+      r('Model', 'Faster or smarter, your call.', seg('model', MODELS.map(m => [m.id, m.sup ? m.n + ' ' + CROWN : m.n]), model().id), 1) +
       r('Reply length', 'How much she writes by default.', seg('len', [['short', 'Short'], ['normal', 'Normal'], ['detailed', 'Detailed']], c.len), 1) +
       r('Emojis', 'How many she sprinkles in.', seg('emo', [['few', 'Less'], ['normal', 'Normal'], ['lots', 'More']], c.emo), 1);
   },
@@ -997,7 +1030,7 @@ const PANES = {
     const u = freshLeft(), ok = !!u;
     const pct = ok ? Math.min(100, Math.round(Math.max(u.limit - u.left, 0) / u.limit * 100)) : 0;
     return sec('This window') +
-      r('Superior', SUPER ? '2x credits, Deep research and Lumen 5 early access are on for you.' : 'Superior members get 2x credits, Deep research and Lumen 5 early access.', SUPER ? '<span class="sx-n sx-gold">ACTIVE</span>' : '<span class="sx-n">Not active</span>') +
+      r('Superior', SUPER ? '500 credits every 7 hours, Deep research and Lumen 5 early access are on for you.' : 'Superior members get 500 credits every 7 hours, Deep research and Lumen 5 early access.', SUPER ? '<span class="sx-n sx-gold">ACTIVE</span>' : '<span class="sx-n">Not active</span>') +
       '<div class="sx-r col"><div class="sx-t"><b>' + (ok ? u.left + ' of ' + u.limit + ' credits left' : 'Send a message to see your count') + '</b><span id="sxReset"></span></div><div class="sx-bar"><i style="width:' + pct + '%"></i></div></div>' +
       sec('What things cost') +
       r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">10 credits</span>') + r('Law search', 'US laws only.', '<span class="sx-n">10 credits</span>') + r('Deep research', 'Superior only.', '<span class="sx-n">10 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
@@ -1198,7 +1231,7 @@ function paintCredits() {
   if (!u) { c.hidden = true; return; }
   const used = Math.max(u.limit - u.left, 0), pct = Math.min(100, Math.round(used / u.limit * 100));
   c.hidden = false; c.title = u.left + ' of ' + u.limit + ' credits left';
-  c.querySelector('.sa-cr-t').textContent = (SUPER ? '\uD83D\uDC51 ' : '') + u.left + ' / ' + u.limit;
+  c.querySelector('.sa-cr-t').innerHTML = (SUPER ? CROWN + ' ' : '') + (+u.left) + ' / ' + (+u.limit);
   c.querySelector('i').style.width = pct + '%'; c.classList.toggle('low', u.left <= Math.ceil(u.limit * 0.15));
 }
 paintCredits();

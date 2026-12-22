@@ -63,7 +63,7 @@
   /* ---- 4) model selector ---- */
   var mb = document.getElementById('saModel'), mp = document.getElementById('saMPop'), mn = document.getElementById('saModelName');
   if (mb && mp && mn) {
-    var FALL = [{ id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' }, { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' }, { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' }, { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Reliable+', g: 'Lumen Series' }, { id: 'lumen5', n: 'Lumen 5 \uD83D\uDC51', d: 'Early Access', g: 'Lumen Series', sup: true }];
+    var FALL = [{ id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' }, { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' }, { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' }, { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Reliable+', g: 'Lumen Series' }, { id: 'lumen5', n: 'Lumen 5', d: 'Early Access', g: 'Lumen Series', sup: true }];
     var models = function () { try { if (typeof MODELS !== 'undefined' && MODELS && MODELS.length) return MODELS; } catch (e) { } return FALL; };
     var curId = function () { try { var v = JSON.parse(localStorage.getItem('sa.model')); return v == null ? '3.5' : String(v); } catch (e) { return '3.5'; } };
     var cur = function () { var L = models(); return L.filter(function (m) { return m.id === curId(); })[0] || L.filter(function (m) { return m.id === '3.5'; })[0] || L[0]; };
@@ -73,7 +73,7 @@
       mn.textContent = now.n;
       models().forEach(function (m) {
         if (m.g !== g) { g = m.g; h += '<b>' + esc(g) + '</b>'; }
-        h += '<button type="button" data-m="' + esc(m.id) + '" class="' + (m.id === now.id ? 'on' : '') + '"><span>' + esc(m.n) + '</span><small>' + esc(m.d) + '</small></button>';
+        h += '<button type="button" data-m="' + esc(m.id) + '" class="' + (m.id === now.id ? 'on' : '') + (m.sup ? ' sa-gold' : '') + '"><span>' + esc(m.n) + (m.sup ? '<svg class="sa-crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7zM5 19.5h14V21H5z"/></svg>' : '') + '</span><small>' + esc(m.d) + '</small></button>';
       });
       mp.innerHTML = h;
     };

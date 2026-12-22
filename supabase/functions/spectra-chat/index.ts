@@ -20,7 +20,7 @@
 //   SPECTRA_MODEL_LUMEN45 = models behind the Lumen 4.5 picker (defaults to the Lumen 4 setting, so still gemini-4-hydrogen)
 //   SPECTRA_SEARCH_MODEL=model1,model2   (models for Web search / Deep research; must support Google Search grounding)
 //   SUPERIOR members (public.is_superior, supabase-membership.sql):
-//   SPECTRA_SUPERIOR_MULT=2             (daily credits multiplier for Superior, default 2 = 2x)
+//   SPECTRA_SUPERIOR_LIMIT=500        (credits per 7-hour window for Superior, default 500)
 //   SPECTRA_MODEL_SUPERIOR=model1,model2   (the smarter models Superior gets on the default / Smartest tier; default = the Lumen 4 models)
 //   SPECTRA_SEARCH_MODEL_SUPERIOR=model1,model2   (optional: smarter models tried first for Superior Web search / Deep research)
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';   // pinned: the unpinned esm.sh @2 resolved to a fresh release whose dependency was not built yet (deploy error 400)
@@ -193,8 +193,8 @@ const noteAiHits = new Map<string, number[]>();   // notes_ai mode (Spectra acti
 const mentionHits = new Map<string, number[]>();  // chatmention mode (@spectra in Chats): free, 6 per minute per user
 const bugHits = new Map<string, number[]>();
 const memHits = new Map<string, number[]>();
-/* ---------- SUPERIOR: 2x daily credits + a smarter Spectra (public.is_superior comes from supabase-membership.sql) ---------- */
-const SUP_MULT = Math.min(Math.max(Number(Deno.env.get('SPECTRA_SUPERIOR_MULT') ?? 2) || 2, 1), 10);
+/* ---------- SUPERIOR: 500 credits per window + a smarter Spectra (public.is_superior comes from supabase-membership.sql) ---------- */
+const SUPERIOR_LIMIT = Math.max(parseInt(Deno.env.get('SPECTRA_SUPERIOR_LIMIT') ?? '500') || 500, 1);   // Superior credits per 7-hour window
 const supCache = new Map<string, { v: boolean; t: number }>();
 async function isSuperior(uid: string): Promise<boolean> {
   const hit = supCache.get(uid);
@@ -1190,7 +1190,7 @@ Deno.serve(async (req) => {
     if (!quick && guard(ins)) return new Response('refused', { status: 422, headers: cors });
     const rkey = Deno.env.get('GEMINI_API_KEY');
     if (!rkey) { console.log('SPECTRA: GEMINI_API_KEY secret is missing'); return new Response('no key', { status: 500, headers: cors }); }
-    const RLIMIT = CREDIT_LIMIT * ((await isSuperior(user.id)) ? SUP_MULT : 1);
+    const RLIMIT = ((await isSuperior(user.id)) ? SUPERIOR_LIMIT : CREDIT_LIMIT);
     if (body.model === 'lumen5' && !(await isSuperior(user.id))) return new Response('superior-model', { status: 403, headers: cors });
     const radmin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     let rcounted = false, rleft: number | null = null;
@@ -1247,7 +1247,7 @@ Deno.serve(async (req) => {
   // usage mode: credits left today, FREE (nothing is used). Feeds the credits chip on the page.
   if (body.mode === 'usage') {
     const usup = await isSuperior(user.id);
-    const ulim = CREDIT_LIMIT * (usup ? SUP_MULT : 1);
+    const ulim = (usup ? SUPERIOR_LIMIT : CREDIT_LIMIT);
     const { data: uq, error: ue } = await createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!).rpc('spectra_window_use', { p_user: user.id, p_cost: 0, p_limit: ulim }) as any;
     console.log('SPECTRA usage check', JSON.stringify({ superior: usup, limit: ulim, db: uq, error: ue?.message ?? null }));
     const uu = Number(uq?.used), ul = Number(uq?.left);
@@ -1341,7 +1341,7 @@ Deno.serve(async (req) => {
   const imgCost = images.length ? 1 : 0, baseCost = (think ? 3 : lessonMode ? 2 : 1) + imgCost;
   // credits: normal 1, Deep reasoning 3, Web search 10 (+2 with Deep reasoning), Live URL Reader +1, Deep research 10, images +1
   const cost = research ? SEARCH_COST + imgCost : (search || law) ? SEARCH_COST + baseCost - 1 : readUrl ? baseCost + 1 : baseCost;
-  const LIMIT = CREDIT_LIMIT * (SUP ? SUP_MULT : 1);
+  const LIMIT = (SUP ? SUPERIOR_LIMIT : CREDIT_LIMIT);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   let counted = false, left: number | null = null, charged = cost, resetAt = '';
   const { data: q, error: qe } = (thanks ? { data: { ok: true, used: 0 }, error: null } : await admin.rpc('spectra_window_use', { p_user: user.id, p_cost: cost, p_limit: LIMIT })) as any;

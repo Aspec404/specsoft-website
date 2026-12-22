@@ -672,3 +672,40 @@ kbd.sx-k{display:inline-block;min-width:26px;padding:4px 8px;margin-left:4px;bor
 .sa-cr-b{width:42px;height:5px;border-radius:99px;background:var(--sa-acc-dim,var(--accent-dim));overflow:hidden}
 .sa-cr-b i{display:block;height:100%;width:0;border-radius:inherit;background:var(--sa-ink,var(--text-primary));transition:width .5s}
 .sa-credits.low .sa-cr-b i{background:#e5484d}
+
+/* ---------------- Superior only: gold cards + crown icon (everything else stays normal) ---------------- */
+.sa-crown{width:14px;height:14px;margin-left:6px;vertical-align:-2px;color:#f5c542;flex:none}
+.sa-cr-t .sa-crown{margin-left:0}
+#saPMenu button.sa-gold,#saMPop button.sa-gold{margin:3px 0;border:1px solid rgba(245,197,66,.55);border-radius:12px;
+  background:linear-gradient(135deg,#2a1d06,#171004 60%,#2a1d06);color:#ffe9a3;box-shadow:inset 0 1px 0 rgba(255,241,184,.18)}
+#saPMenu button.sa-gold:hover,#saMPop button.sa-gold:hover{border-color:#f5c542;background:linear-gradient(135deg,#382708,#1f1605 60%,#382708);color:#fff1b8}
+#saPMenu button.sa-gold :is(span,small,.sa-fi,svg),#saMPop button.sa-gold :is(span,small,svg){color:#ffe9a3}
+#saPMenu button.sa-gold small,#saMPop button.sa-gold small{opacity:.75}
+
+/* ---- Library + Assets ---- */
+html body #saModal.sa-lx{padding:8vh 12px 0;align-items:flex-start}
+html body #saModal.sa-lx .sa-card{display:flex;flex-direction:column;width:min(640px,100%);height:min(640px,82vh);max-height:none;overflow:hidden;border-radius:18px}
+#saModal:not(.sa-lx) .lx-head{display:none}
+.lx-head{flex:none;padding:12px 12px 4px}
+.lx-top,.lx-tabs,.lx-chips,.lx-acts{display:flex;gap:6px;align-items:center}
+.lx-top{justify-content:space-between}
+#saModal .lx-head button,#saModal .lx-acts button{float:none;margin:0;min-height:32px;padding:4px 12px;border:1px solid var(--sa-line,var(--border-subtle));border-radius:99px;background:none;color:var(--sa-ink2,var(--text-secondary));font:500 12px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+#saModal .lx-head button.on{background:var(--sa-ink,var(--text-primary));color:var(--bg-primary,#000);border-color:transparent}
+#saModal .lx-tabs button{font-size:14px;font-weight:600}
+#saModal .lx-x{font-size:20px;min-width:36px}
+.lx-chips{overflow-x:auto;padding:10px 0 4px}
+#saModal .lx-sort{margin-left:auto}
+.sa-lx #saQ{flex:none}
+.sa-lx #saRes{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:4px 10px 14px}
+.lx-group{padding:12px 6px 6px;font-size:12px;font-weight:600;color:var(--sa-ink3,var(--text-tertiary))}
+.sa-res.lx-item{margin-bottom:8px;padding:12px;border:1px solid var(--sa-line,var(--border-subtle));border-radius:12px;overflow-wrap:anywhere}
+.lx-item b{display:block;font-size:14px;color:var(--sa-ink,var(--text-primary))}
+.lx-meta{font-size:11px;color:var(--sa-ink3,var(--text-tertiary))}
+.lx-acts{flex-wrap:wrap;margin-top:8px}
+.sa-res.lx-item.open pre{max-height:320px;overflow:auto}
+@media (max-width:850px){
+  html body #saModal.sa-lx{padding:0;align-items:flex-end}
+  html body #saModal.sa-lx .sa-card{width:100%;height:calc(var(--sa-vh,100dvh) - 40px);border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #saModal .lx-head button,#saModal .lx-acts button{min-height:40px}
+  .sa-lx #saQ{font-size:16px}
+}
