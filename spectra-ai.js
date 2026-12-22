@@ -26,7 +26,7 @@ const sanitizeSpecsoftLinks = text => {
 };
 const SYS = "You are Spectra, the official AI assistant and mascot of SPECSOFT, an independent software and game development brand. Be friendly, concise and helpful; put code in markdown code blocks. ALWAYS use the canonical SPECSOFT website URL exactly as https://specsoftdev.netlify.app when you mention the website. Never invent, guess, or paraphrase it. Start EVERY reply with one hidden mood tag, exactly like [mood:joy], chosen from: " + Object.keys(N).join(', ') + ".";
 let atts = [], pendingImgs = [];
-const modes = () => ({ think: false, search: false, research: false, ...LS('sa.modes', {}) });
+const modes = () => ({ think: false, search: false, ...LS('sa.modes', {}), research: false });   // Deep research was removed; it is always off, even if an old saved setting says otherwise
 const THINK = 'Think through the problem step by step, double-check your work, then give a clear final answer.';
 const backend = () => LS('sa.dev', null) ? 'direct' : LAUNCH;
 const CFG = () => ({ nick: '', expr: true, typing: true, persona: '', enter: true, enterM: false, autotitle: true, memOn: true, recall: true, automem: true, notif: false, sound: false, shortcuts: true, len: 'normal', emo: 'normal', fs: 1, art: true, grid: true, calm: false, legacy: false, ...LS('sa.cfg', {}) });
@@ -543,7 +543,7 @@ async function sendMsg(t, gift) { if (window.SpectraVoice) window.SpectraVoice.u
     }
     if (j.sources) { ai.sources = j.sources; ai.queries = j.queries || []; paintSrc(el, ai); down(); }
     else if (j.queries && j.queries.length && !ai.content) { stat.fixed('Reading: ' + j.queries[0].slice(0, 36)); }
-    if (j.nosearch) toast('Search was unavailable, so I answered without it' + (lastWhy ? ' [' + lastWhy + ']' : ''));
+    if (j.nosearch) toast(/429|quota|exceeded|rate/i.test(lastWhy) ? 'Search is out of quota right now, so I answered without it' : 'Search was unavailable, so I answered without it');
   };
   const onTok = x => {
     raw += x;
@@ -725,7 +725,7 @@ document.addEventListener('keydown', e => {
 const pBtn = $('#saPersona'), pMenu = $('#saPMenu');
 const drawP = () => { pBtn.title = 'Tools · ' + persona().n + ' · ' + model().n; pBtn.setAttribute('aria-label', 'Tools and persona: ' + persona().n); pBtn.classList.toggle('alt', persona().id !== 'spectra' || model().id !== '3.5'); };
 const attEl = $('#saAtt'), fileIn = $('#saFile');
-const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['think', 'brain', 'Deep reasoning'], ['research', 'radar', 'Deep research']];
+const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['think', 'brain', 'Deep reasoning']];
 function drawMenu(sub) {
   const m = modes(), back = '<button type="button" data-back="1"><span>\u2039 Back</span></button>';
   if (sub === 'persona') {
@@ -737,7 +737,7 @@ function drawMenu(sub) {
       '<div class="sa-sep"></div><button type="button" data-persona="1">' + ico('spark') + '<span>Persona: ' + persona().n + '</span><em>\u203a</em></button>';   /* the Model row was removed: the message box has its own model selector now */
   }
 }
-const MODE_META = { think: ['brain', 'Deep reasoning'], search: ['globe', 'Web search'], research: ['radar', 'Deep research'] };
+const MODE_META = { think: ['brain', 'Deep reasoning'], search: ['globe', 'Web search'] };
 const modeChips = () => Object.keys(MODE_META).filter(k => modes()[k]).map(k => '<span class="sa-ac mode">' + ico(MODE_META[k][0]) + '<span>' + MODE_META[k][1] + '</span><button data-m="' + k + '" aria-label="Turn off">\u00d7</button></span>').join('');
 function drawAtt() {
   attEl.innerHTML = modeChips() +
@@ -988,7 +988,7 @@ const PANES = {
       r('Superior', SUPER ? '2x daily credits and a smarter Spectra are on for you.' : 'Superior members get 2x daily credits and a smarter Spectra.', SUPER ? '<span class="sx-n sx-gold">ACTIVE</span>' : '<span class="sx-n">Not active</span>') +
       '<div class="sx-r col"><div class="sx-t"><b>' + (ok ? u.left + ' of ' + u.limit + ' credits left' : 'Send a message to see your count') + '</b><span id="sxReset"></span></div><div class="sx-bar"><i style="width:' + pct + '%"></i></div></div>' +
       sec('What things cost') +
-      r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">2 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Deep research', '', '<span class="sx-n">5 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
+      r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">2 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
       '<div class="sx-empty">Your count refreshes after every message. Limits reset at midnight UTC.</div>';
   },
   data() {

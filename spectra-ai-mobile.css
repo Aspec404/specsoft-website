@@ -207,3 +207,15 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
 .sa-al[data-t=warn] .sa-al-b button.ok,.sa-al[data-t=warn] .sa-al-ic{color:#1a1200}
 .sa-al-b button:active{transform:scale(.96)}
 @keyframes saPopIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ======================================================================
+   6. PHONE: banners drop from the TOP (never cover the composer) + bond meter lives in the bar
+   ====================================================================== */
+@media (max-width:850px){
+  .sa-page .sa-toast{bottom:auto;top:60px;transform:translate(-50%,-14px)}
+  .sa-page .sa-toast.on{transform:translate(-50%,0)}
+  /* bond pill (Lv ..) is moved into the top bar by spectra-mobile.js */
+  .sa-page .sa-top .sa-m-bond{position:static!important;inset:auto!important;transform:none!important;flex:none;
+    margin:0 2px 0 auto!important;z-index:auto!important;max-width:150px;min-height:30px;font-size:12px}
+  .sa-page .sa-top .sa-credits+.sa-m-bond{margin-left:0!important}
+}

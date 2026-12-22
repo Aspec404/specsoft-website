@@ -61,6 +61,38 @@
   new MutationObserver(placeChip).observe(doc.body, { childList: true });
   window.addEventListener('resize', placeChip);
 
+  /* ---------- 2c. BOND METER ("Lv 16"): pulled into the top bar on phones so the header can't cut it ---------- */
+  var bondEl = null, bondHome = null;
+  function findBond() {
+    var all = doc.querySelectorAll('.sa-app *, body > *'), leaf = null;
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (e.children.length === 0 && /^\s*Lv\.?\s*\d+/i.test(e.textContent) && !(e.closest && e.closest('.sa-msg,.sa-side,.sa-card'))) { leaf = e; break; }
+    }
+    if (!leaf) return null;
+    var n = leaf, root = null;
+    for (var k = 0; k < 6 && n && n !== doc.body; k++, n = n.parentElement) {
+      var pos = getComputedStyle(n).position;
+      if (pos === 'fixed' || pos === 'absolute' || pos === 'sticky') { root = n; break; }
+    }
+    if (!root) root = leaf.closest('button,[role=button]') || leaf.parentElement;
+    if (!root || root.classList.contains('sa-app') || root.classList.contains('sa-top') || root.querySelector('textarea') || (root.textContent || '').length > 60) return null;
+    return root;
+  }
+  function placeBond() {
+    var top = doc.querySelector('.sa-top'); if (!top) return;
+    if (!bondEl || !bondEl.isConnected) { bondEl = findBond(); bondHome = bondEl ? { p: bondEl.parentNode, n: bondEl.nextSibling } : null; }
+    if (!bondEl) return;
+    if (isMob()) {
+      if (bondEl.parentNode !== top) { bondEl.classList.add('sa-m-bond'); top.insertBefore(bondEl, doc.getElementById('saMNew')); }
+    } else if (bondHome && bondEl.parentNode === top) {
+      bondEl.classList.remove('sa-m-bond'); bondHome.p.insertBefore(bondEl, bondHome.n && bondHome.n.parentNode === bondHome.p ? bondHome.n : null);
+    }
+  }
+  var bondT = 0;
+  new MutationObserver(function () { clearTimeout(bondT); bondT = setTimeout(placeBond, 200); }).observe(doc.body, { childList: true, subtree: true });
+  window.addEventListener('resize', placeBond);
+
   /* ---------- 3. KEYBOARD / VIEWPORT FIT ---------- */
   var vv = window.visualViewport;
   function fit() {
@@ -239,7 +271,7 @@
   /* ---------- 7. COLOUR-CODED NOTICES (red = failed, yellow = warning, green = success) ---------- */
   var RULES = [
     ['error', /fail|error|couldn.?t|could not|can.?t |cannot|unable|denied|not available|expired|invalid|wrong|went wrong|rejected|blocked|missing|not found/i],
-    ['warn', /uses (extra|the most) credits|warning|careful|low\b|slow|busy|offline|almost|retry|try again|limit|max \d|too big|unsupported|use jpg|high demand|traffic|come back/i],
+    ['warn', /unavailable|out of quota|quota|uses (extra|the most) credits|warning|careful|low\b|slow|busy|offline|almost|retry|try again|limit|max \d|too big|unsupported|use jpg|high demand|traffic|come back/i],
     ['success', /saved|copied|done|success|sent|added|accepted|complete|renamed|deleted|pinned|restored|cleared|updated|unlocked|thank|gifted|received|welcome back/i]
   ];
   function kind(t) { for (var i = 0; i < RULES.length; i++) if (RULES[i][1].test(t || '')) return RULES[i][0]; return ''; }
@@ -292,6 +324,6 @@
 
 
   /* ---------- go ---------- */
-  function init() { topBar(); placeChip(); toastColours(); errCards(); kbd(); theme(); haptics(); fit(); }
+  function init() { topBar(); placeChip(); placeBond(); setTimeout(placeBond, 800); setTimeout(placeBond, 2500); toastColours(); errCards(); kbd(); theme(); haptics(); fit(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();
