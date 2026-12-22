@@ -424,6 +424,10 @@ function withBond(src: ReadableStream<Uint8Array>, bond: unknown): ReadableStrea
   });
 }
 const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
+const configuredModels = (name: string, fallback: string) => {
+  const configured = list(Deno.env.get(name) ?? '');
+  return [...new Set([...configured, ...list(fallback)])];
+};
 
 /* ---------- Model picker: the page shows Spectrum 2.5 / 3 / 3.5, these are the real models behind them (never shown to users) ----------
    Override per tier with secrets SPECTRA_MODEL_25, SPECTRA_MODEL_3, SPECTRA_MODEL_35 (comma list, first = preferred, rest = fallbacks).
@@ -1254,7 +1258,9 @@ Deno.serve(async (req) => {
 
   const supBoost = SUP && !/^(2\.5|3|lumen4|lumen4\.5)$/.test(String(body.model ?? ''));
   const supModels = supBoost ? list(Deno.env.get('SPECTRA_MODEL_SUPERIOR') ?? Deno.env.get('SPECTRA_MODEL_LUMEN4') ?? 'gemini-4-hydrogen') : [];
-  const models = lead(lead(tierModels(body.model), supModels), list(think ? (Deno.env.get('SPECTRA_THINK_MODEL') ?? DEFAULT_THINK) : (Deno.env.get('SPECTRA_MODEL') ?? DEFAULT_CHAT)));
+  const models = lead(lead(tierModels(body.model), supModels), think
+    ? configuredModels('SPECTRA_THINK_MODEL', DEFAULT_THINK)
+    : configuredModels('SPECTRA_MODEL', DEFAULT_CHAT));
   console.log('SPECTRA request', JSON.stringify({ superior: SUP, tier: body.model ?? null, think, search, research, readUrl, models: models.slice(0, 3) }));
   // 5a) gifts (see isBeg): Spectra OFFERS a gift card. Credits are only added when the person taps Accept (mode 'gift' below).
   // The database enforces the cooldown (starts on Accept) and keeps ONE pending offer (with its note) so the card can be shown again.
@@ -1315,7 +1321,9 @@ Deno.serve(async (req) => {
   // 5b) Web search / Deep research (native Gemini + Google Search grounding)
   let webFailed = false, webWhy = '';
   if (webMode) {
-    const wm = lead(lead(tierModels(body.model), SUP ? list(Deno.env.get('SPECTRA_SEARCH_MODEL_SUPERIOR') ?? '') : []), list(Deno.env.get('SPECTRA_SEARCH_MODEL') ?? (research ? DEFAULT_RESEARCH : DEFAULT_SEARCH)));
+    const searchDefaults = research ? DEFAULT_RESEARCH : DEFAULT_SEARCH;
+    const searchModels = lead(lead(tierModels(body.model), SUP ? configuredModels('SPECTRA_SEARCH_MODEL_SUPERIOR', '') : []), configuredModels('SPECTRA_SEARCH_MODEL', searchDefaults));
+    const wm = searchModels.length ? searchModels : list(searchDefaults);
     const today = new Date().toISOString().slice(0, 10);
     const nativePayload = {
       systemInstruction: { parts: [{ text: system + '\n\n' + ((research || search) ? (research ? RESEARCH_RULES : SEARCH_RULES).replace('{DATE}', today) : '') + (readUrl ? (research || search ? '\n\n' : '') + URL_RULES.replace('{DATE}', today) : '') }] },
@@ -1330,7 +1338,7 @@ Deno.serve(async (req) => {
       for (const tools of toolSets) {
         const tl = tools.map((x) => Object.keys(x)[0]).join('+');
         try {
-          const up = await callNative(key, model, { ...nativePayload, tools }, research ? 55000 : 25000);
+          const up = await callNative(key, model, { ...nativePayload, tools }, research ? 40000 : 25000);
           if (up.ok && up.body) return nativeStream(up, left, LIMIT, giftHdr, giftOffer, bondData, readUrl && !research && !search ? 'reading' : 'searching');
           const t = await up.text().catch(() => '');
           console.log('SPECTRA search failed', { status: up.status, model, tools: tl, response: t.slice(0, 800) });
@@ -1374,11 +1382,15 @@ Deno.serve(async (req) => {
         const t = await up.text().catch(() => '');
         lastErr = `${model} -> ${up.status}: ${t.slice(0, 500)}`;
         console.log('SPECTRA Gemini failed', { status: up.status, model, effort: payload.reasoning_effort ?? null, response: t.slice(0, 1000) });
-        if (up.status === 400 && payload.reasoning_effort) continue;
+        // Gemini may reject or transiently fail the optional reasoning_effort field.
+        // Retry this same model once without it before moving to the next fallback.
+        if (payload.reasoning_effort) continue;
         break;
       } catch (e) {
         lastErr = `${model} -> timeout or network error`;
         console.log('SPECTRA Gemini timeout/network', { model, error: String(e) });
+        // A failed high-effort request should not prevent the plain request for this model.
+        if (payload.reasoning_effort) continue;
         break;
       }
     }
