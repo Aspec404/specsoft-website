@@ -268,6 +268,22 @@
 
   window.SpectraImageViewer = { open: open, close: close };
 
+
+  /* ---------- 7b. "..." menu opens upward when there is no room below it ---------- */
+  function flipPops() {
+    var sc = doc.getElementById('saScroll'), lim = sc ? sc.getBoundingClientRect().bottom : window.innerHeight;
+    doc.querySelectorAll('.sa-pop.open').forEach(function (p) {
+      p.classList.remove('up');
+      if (p.getBoundingClientRect().bottom > lim - 8) p.classList.add('up');
+    });
+  }
+  function popFlip() {
+    /* click-driven (NOT an observer: changing the class we watch re-triggered itself and froze the page) */
+    doc.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-a=more]')) setTimeout(flipPops, 0);
+    });
+  }
+
   /* ---------- 7. COLOUR-CODED NOTICES (red = failed, yellow = warning, green = success) ---------- */
   var RULES = [
     ['error', /fail|error|couldn.?t|could not|can.?t |cannot|unable|denied|not available|expired|invalid|wrong|went wrong|rejected|blocked|missing|not found/i],
@@ -324,6 +340,6 @@
 
 
   /* ---------- go ---------- */
-  function init() { topBar(); placeChip(); placeBond(); setTimeout(placeBond, 800); setTimeout(placeBond, 2500); toastColours(); errCards(); kbd(); theme(); haptics(); fit(); }
+  function init() { topBar(); placeChip(); placeBond(); setTimeout(placeBond, 800); setTimeout(placeBond, 2500); toastColours(); errCards(); popFlip(); kbd(); theme(); haptics(); fit(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

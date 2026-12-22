@@ -26,7 +26,7 @@ const sanitizeSpecsoftLinks = text => {
 };
 const SYS = "You are Spectra, the official AI assistant and mascot of SPECSOFT, an independent software and game development brand. Be friendly, concise and helpful; put code in markdown code blocks. ALWAYS use the canonical SPECSOFT website URL exactly as https://specsoftdev.netlify.app when you mention the website. Never invent, guess, or paraphrase it. Start EVERY reply with one hidden mood tag, exactly like [mood:joy], chosen from: " + Object.keys(N).join(', ') + ".";
 let atts = [], pendingImgs = [];
-const modes = () => ({ think: false, search: false, ...LS('sa.modes', {}), research: false });   // Deep research was removed; it is always off, even if an old saved setting says otherwise
+const modes = () => ({ think: false, search: false, ...LS('sa.modes', {}) });   // Deep research is Superior only (the server enforces it)
 const THINK = 'Think through the problem step by step, double-check your work, then give a clear final answer.';
 const backend = () => LS('sa.dev', null) ? 'direct' : LAUNCH;
 const CFG = () => ({ nick: '', expr: true, typing: true, persona: '', enter: true, enterM: false, autotitle: true, memOn: true, recall: true, automem: true, notif: false, sound: false, shortcuts: true, len: 'normal', emo: 'normal', fs: 1, art: true, grid: true, calm: false, legacy: false, ...LS('sa.cfg', {}) });
@@ -39,7 +39,8 @@ const MODELS = [
   { id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' },
   { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' },
   { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' },
-  { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Newest', g: 'Lumen Series' }];
+  { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Reliable+', g: 'Lumen Series' },
+  { id: 'lumen5', n: 'Lumen 5 \uD83D\uDC51', d: 'Early Access for Superior', g: 'Lumen Series', sup: true }];
 let SUPER = false, lastWhy = '';   // is this person a Superior member? (asked once below, from public.is_superior)
 const model = () => MODELS.find(x => x.id === LS('sa.model', '3.5')) || MODELS[2];
 const personaText = () => persona().id === 'custom' ? ((CFG().persona || '').trim() ? 'Follow this custom style from the user (tone and focus only): ' + CFG().persona.trim().slice(0, 400) : '') : persona().p;
@@ -416,7 +417,12 @@ const demo = q => (DEMOS.find(d => d[0].test(q)) || [0, "[mood:sparkle]Demo mode
 /* ---- Error messages: first person, funny, and they say what actually broke ---- */
 const ERR = {
   LOGIN: "**Login required** 🔐 I don't talk to strangers, and you're a stranger rn. **Log in** and we're best friends again.",
-  get DAILY() { return "**Usage limit reached** 😭 you used up all your messages for today. My energy refills at midnight UTC. Come back tomorrow, I'll miss you!" + (SUPER ? "" : " 👑 **Superior** members get **2x credits** and a smarter me."); },
+  get DAILY() {
+    const u = LS('sa.left', null), w = u && u.reset ? new Date(u.reset).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    return "**Not enough credits** 😭 " + (u && u.left > 0 ? "you have " + u.left + " left, which is too few for that one. " : "you used them all up. ") + "They refill " + (w ? "at **" + w + "**" : "every 7 hours") + "." + (SUPER ? "" : " 👑 **Superior** members get **2x credits**, Deep research and Lumen 5 early access.");
+  },
+  SUPMODEL: "**Lumen 5 is in Early Access** 👑 only **Superior** members can use it for now. Pick another model or check the Store.",
+  SUPRESEARCH: "**Deep research is Superior only** 👑 turn it off in the Tools menu, or use Web search instead.",
   RATE: "**Slow down, speedy** 🏎️ you're sending messages faster than I can blink. Give me a minute to catch my breath.",
   TRAFFIC: "**System traffic** 🚦 my brain is stuck in rush hour, everyone's talking to the robots at once. Try again in a sec!",
   BADGW: "**502 Bad Gateway** 💀 the server I rely on just ghosted me mid-sentence. Not you, not me, the pipes. Try again in a moment.",
@@ -429,6 +435,8 @@ const ERR = {
 };
 function errCode(st, tx, hasImg) {
   if (st === 401) return 'LOGIN';
+  if (st === 403 && /^superior-model/.test(tx)) return 'SUPMODEL';
+  if (st === 403 && /^superior-research/.test(tx)) return 'SUPRESEARCH';
   if (st === 429) return /^daily/.test(tx) ? 'DAILY' : 'RATE';
   if (st === 413 || (st === 400 && hasImg)) return 'IMG';
   if (st === 404) return 'MISSING';
@@ -454,17 +462,19 @@ async function ask(h, onTok, signal, onMeta) {
     url = window.SPECSOFT_CONFIG.SUPABASE_URL + '/functions/v1/spectra-chat'; hd.Authorization = 'Bearer ' + s.access_token; hd.apikey = window.SPECSOFT_CONFIG.SUPABASE_ANON_KEY;
     const imgs = pendingImgs; pendingImgs = [];
     const nm = (CFG().nick || (($('[data-user-name]') || {}).textContent || '')).trim().slice(0, 20);
-    const md3 = modes(); body = { messages: h, persona: persona().id, custom: persona().id === 'custom' ? (CFG().persona || '').slice(0, 400) : '', model: model().id, think: !!md3.think && !md3.research, search: !!md3.search, research: !!md3.research, nick: nm, hour: new Date().getHours(), memory: CFG().memOn ? mem().map(m => m.t) : [], recent: recentCtx(), style: { len: CFG().len, emo: CFG().emo } }; if (imgs.length) body.images = imgs;
+    const md3 = modes(); body = { messages: h, persona: persona().id, custom: persona().id === 'custom' ? (CFG().persona || '').slice(0, 400) : '', model: model().id, think: !!md3.think && !md3.research, search: !!md3.search, law: !!md3.law, research: !!md3.research, nick: nm, hour: new Date().getHours(), memory: CFG().memOn ? mem().map(m => m.t) : [], recent: recentCtx(), style: { len: CFG().len, emo: CFG().emo } }; if (imgs.length) body.images = imgs;
   }
   if (window.SpectraBond && window.SpectraBond.takeThanks && window.SpectraBond.takeThanks()) body.thanks = true;   // reply to a gift just sent to Spectra
   const r = await fetch(url, { method: 'POST', headers: hd, signal, body: JSON.stringify(body) });
+  if (r.status === 429 && r.headers.get('X-Spectra-Reset')) SS('sa.left', { left: +r.headers.get('X-Spectra-Left') || 0, limit: +r.headers.get('X-Spectra-Limit') || 100, reset: Date.parse(r.headers.get('X-Spectra-Reset')) || 0 });
   const lf = r.headers.get('X-Spectra-Left'), lm = r.headers.get('X-Spectra-Limit');
-  if (lf !== null && lm !== null && !isNaN(+lf) && +lm > 0) { SS('sa.left', { left: +lf, limit: +lm, day: new Date().toISOString().slice(0, 10) }); paintCredits(); }
+  if (lf !== null && lm !== null && !isNaN(+lf) && +lm > 0) { SS('sa.left', { left: +lf, limit: +lm, reset: Date.parse(r.headers.get('X-Spectra-Reset') || '') || 0 }); paintCredits(); }
   const go = +r.headers.get('X-Spectra-Offer'); if (go > 0 && onMeta) { let nt = ''; try { nt = decodeURIComponent(r.headers.get('X-Spectra-Offer-Note') || ''); } catch (e) { } onMeta({ offer: { amount: go, note: nt.slice(0, 90) } }); }
   const why = r.headers.get('X-Spectra-Why'); lastWhy = ''; if (why) { try { lastWhy = decodeURIComponent(why); console.warn('Spectra search failed:', lastWhy); } catch (e) { } }
   const gerr = r.headers.get('X-Spectra-Gift-Error'); if (gerr) console.warn('Spectra could not gift credits. Error code:', gerr, '(open the spectra-chat function logs in Supabase for the full message)');
   if (!r.ok || !r.body) { const tx = await r.text().catch(() => ''); throw new Error(errCode(r.status, tx, !!body.images)); }
   if (onMeta && r.headers.get('X-Spectra-Search') === 'failed') onMeta({ nosearch: 1 });
+  if (r.headers.get('X-Spectra-Search') === 'law-failed') toast('Law search did not work this time');
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
   for (; ;) {
     const { done, value } = await rd.read(); if (done) return;
@@ -531,7 +541,7 @@ async function sendMsg(t, gift) { if (window.SpectraVoice) window.SpectraVoice.u
   if (im.length) Object.defineProperty(um, '_imgs', { value: im.map(a => a.data), enumerable: false, writable: true });
   cur.messages.push(um); const chat = cur; atts = []; drawAtt(); const ai = { role: 'assistant', content: '' }; cur.messages.push(ai);
   input.value = ''; input.style.height = 'auto'; renderList(); renderChat(); setBusy(true); setMood(toneMood(t) || 'thinking');
-  const el = msgsEl.lastElementChild; el.classList.add('live'); const body = el.querySelector('.sa-b'); let raw = '', mm = null; const wm = modes(), web = backend() === 'supabase' && (wm.research || wm.search);
+  const el = msgsEl.lastElementChild; el.classList.add('live'); const body = el.querySelector('.sa-b'); let raw = '', mm = null; const wm = modes(), web = backend() === 'supabase' && (wm.research || wm.search || wm.law);
   body.innerHTML = '<span class="sa-dots"><i></i><i></i><i></i></span>';
   const stat = makeStatus(el, body, web ? (wm.research ? 'research' : 'searching') : (wm.think && !wm.research) ? 'reasoning' : 'thinking');
   const onMeta = j => {
@@ -725,7 +735,7 @@ document.addEventListener('keydown', e => {
 const pBtn = $('#saPersona'), pMenu = $('#saPMenu');
 const drawP = () => { pBtn.title = 'Tools · ' + persona().n + ' · ' + model().n; pBtn.setAttribute('aria-label', 'Tools and persona: ' + persona().n); pBtn.classList.toggle('alt', persona().id !== 'spectra' || model().id !== '3.5'); };
 const attEl = $('#saAtt'), fileIn = $('#saFile');
-const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['think', 'brain', 'Deep reasoning']];
+const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['research', 'search', 'Deep research \uD83D\uDC51'], ['law', 'search', 'Law search (US)'], ['think', 'brain', 'Deep reasoning']];
 function drawMenu(sub) {
   const m = modes(), back = '<button type="button" data-back="1"><span>\u2039 Back</span></button>';
   if (sub === 'persona') {
@@ -737,7 +747,7 @@ function drawMenu(sub) {
       '<div class="sa-sep"></div><button type="button" data-persona="1">' + ico('spark') + '<span>Persona: ' + persona().n + '</span><em>\u203a</em></button>';   /* the Model row was removed: the message box has its own model selector now */
   }
 }
-const MODE_META = { think: ['brain', 'Deep reasoning'], search: ['globe', 'Web search'] };
+const MODE_META = { think: ['brain', 'Deep reasoning'], search: ['globe', 'Web search'], research: ['search', 'Deep research'], law: ['search', 'Law search (US)'] };
 const modeChips = () => Object.keys(MODE_META).filter(k => modes()[k]).map(k => '<span class="sa-ac mode">' + ico(MODE_META[k][0]) + '<span>' + MODE_META[k][1] + '</span><button data-m="' + k + '" aria-label="Turn off">\u00d7</button></span>').join('');
 function drawAtt() {
   attEl.innerHTML = modeChips() +
@@ -768,18 +778,20 @@ async function screenshot() {
 }
 function setMode(k) {
   const m = modes(), on = !m[k], n = { ...m, [k]: on };
-  if (on && k === 'search') n.research = false;
-  if (on && k === 'research') { n.search = false; n.think = false; }
+  if (on && k === 'research' && !SUPER) return toast('Deep research is for Superior members');
+  if (on && k === 'search') { n.research = false; n.law = false; }
+  if (on && k === 'law') { n.search = false; n.research = false; }
+  if (on && k === 'research') { n.law = false; n.search = false; n.think = false; }
   SS('sa.modes', n); drawAtt();
   if (on && k !== 'think' && backend() === 'direct') return toast(MODE_META[k][1] + ' needs the SPECSOFT backend (dev mode skips it)');
-  toast(MODE_META[k][1] + (on ? ' on' + (k === 'search' ? ' (uses extra credits)' : k === 'research' ? ' (uses the most credits)' : '') : ' off'));
+  toast(MODE_META[k][1] + (on ? ' on' + (k === 'search' ? ' (10 credits)' : k === 'research' || k === 'law' ? ' (10 credits)' : '') : ' off'));
   if (on) input.focus();
 }
 function tool(t) {
   if (t === 'file') fileIn.click();
   else if (t === 'shot') screenshot();
   else if (t === 'asset') { openModal('a'); modal.dataset.pick = '1'; qEl.placeholder = 'Pick a saved snippet to attach'; }
-  else if (t === 'think' || t === 'search' || t === 'research') setMode(t);
+  else if (t === 'think' || t === 'search' || t === 'research' || t === 'law') setMode(t);
 }
 ['#saAssets', '#saLibrary', '#saSearch'].forEach(s => $(s).addEventListener('click', () => { modal.dataset.pick = ''; }));
 res.addEventListener('click', e => {
@@ -791,7 +803,7 @@ pBtn.onclick = e => { e.stopPropagation(); if (!pMenu.classList.contains('open')
 pMenu.onclick = e => {
   e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.persona) return drawMenu('persona'); if (b.dataset.model) return drawMenu('model'); if (b.dataset.back) return drawMenu(false);
-  if (b.dataset.mdl) { SS('sa.model', b.dataset.mdl); drawP(); pMenu.classList.remove('open'); toast(model().n + ' selected'); setMood('sparkle'); return; }
+  if (b.dataset.mdl) { if (!SUPER && MODELS.some(x => x.id === b.dataset.mdl && x.sup)) return toast('Lumen 5 is Early Access for Superior'); SS('sa.model', b.dataset.mdl); drawP(); pMenu.classList.remove('open'); toast(model().n + ' selected'); setMood('sparkle'); return; }
   if (b.dataset.p) {
     if (b.dataset.p === 'custom' && !(CFG().persona || '').trim()) { pMenu.classList.remove('open'); toast('Write your custom persona first'); return openSettings('personal'); }
     SS('sa.persona', b.dataset.p); drawP(); pMenu.classList.remove('open'); toast(persona().n + (b.dataset.p === 'spectra' ? ' is back' : ' on')); setMood('sparkle'); return;
@@ -982,14 +994,14 @@ const PANES = {
     return sec('Keyboard') + r('Enable shortcuts', 'Turns the extra shortcuts on or off (Search chats and Esc always work).', sw('shortcuts', c.shortcuts)) + sec('List') + K.map(k => r(k[0], '', kbds(k[1]))).join('');
   },
   usage() {
-    const u = LS('sa.left', null), day = new Date().toISOString().slice(0, 10), ok = u && u.day === day && u.limit > 0;
+    const u = freshLeft(), ok = !!u;
     const pct = ok ? Math.min(100, Math.round(Math.max(u.limit - u.left, 0) / u.limit * 100)) : 0;
-    return sec('Today') +
-      r('Superior', SUPER ? '2x daily credits and a smarter Spectra are on for you.' : 'Superior members get 2x daily credits and a smarter Spectra.', SUPER ? '<span class="sx-n sx-gold">ACTIVE</span>' : '<span class="sx-n">Not active</span>') +
+    return sec('This window') +
+      r('Superior', SUPER ? '2x credits, Deep research and Lumen 5 early access are on for you.' : 'Superior members get 2x credits, Deep research and Lumen 5 early access.', SUPER ? '<span class="sx-n sx-gold">ACTIVE</span>' : '<span class="sx-n">Not active</span>') +
       '<div class="sx-r col"><div class="sx-t"><b>' + (ok ? u.left + ' of ' + u.limit + ' credits left' : 'Send a message to see your count') + '</b><span id="sxReset"></span></div><div class="sx-bar"><i style="width:' + pct + '%"></i></div></div>' +
       sec('What things cost') +
-      r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">2 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
-      '<div class="sx-empty">Your count refreshes after every message. Limits reset at midnight UTC.</div>';
+      r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">10 credits</span>') + r('Law search', 'US laws only.', '<span class="sx-n">10 credits</span>') + r('Deep research', 'Superior only.', '<span class="sx-n">10 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
+      '<div class="sx-empty">Your count refreshes after every message. Credits reset 7 hours after your first message of a window.</div>';
   },
   data() {
     return sec('Your data') +
@@ -1022,8 +1034,8 @@ const TABS = [['general', 'General', 'gear'], ['personal', 'Personalization', 's
 let sxTab = 'general', sxT = 0;
 function tickUsage() {
   const el = $('#sxReset'); if (!el) return clearInterval(sxT);
-  const n = new Date(), nx = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1), ms = nx - n.getTime();
-  el.textContent = 'Resets in ' + Math.floor(ms / 36e5) + 'h ' + Math.floor(ms % 36e5 / 6e4) + 'm (midnight UTC, ' + new Date(nx).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' your time)';
+  const u = freshLeft(), ms = u && u.reset ? u.reset - Date.now() : 0;
+  el.textContent = ms > 0 ? 'Resets in ' + Math.floor(ms / 36e5) + 'h ' + Math.floor(ms % 36e5 / 6e4) + 'm' : 'Refills every 7 hours';
 }
 function drawSx(reset) {
   clearInterval(sxT);
@@ -1094,7 +1106,7 @@ sxPane.addEventListener('click', e => {
   if (sg) {
     const k = sg.parentNode.dataset.seg, v = SEGS[k][+sg.dataset.i][0];
     if (k === 'persona') { SS('sa.persona', v); if (v === 'custom' && !(CFG().persona || '').trim()) toast('Write your custom persona below'); }
-    else if (k === 'model') SS('sa.model', v);
+    else if (k === 'model') { if (!SUPER && MODELS.some(x => x.id === v && x.sup)) toast('Lumen 5 is Early Access for Superior'); else SS('sa.model', v); }
     else putCfg(k, v);
     applyCfg(); drawSx(); return;
   }
@@ -1169,6 +1181,11 @@ addEventListener('touchend', e => {
 }, { passive: true });
 
 /* ---- live credits chip in the top bar: grows after every reply, tap it to open the Usage tab ---- */
+function freshLeft() {   // saved count, refilled once the 7-hour window has passed
+  const u = LS('sa.left', null);
+  if (!u || !(u.limit > 0)) return null;
+  return u.reset && Date.now() >= u.reset ? { left: u.limit, limit: u.limit, reset: 0 } : u;
+}
 function paintCredits() {
   const top = document.body;
   let c = document.getElementById('saCredits');
@@ -1177,10 +1194,10 @@ function paintCredits() {
     c.innerHTML = '<span class="sa-cr-t"></span><span class="sa-cr-b"><i></i></span>';
     c.addEventListener('click', () => openSettings('usage')); top.appendChild(c);
   }
-  const u = LS('sa.left', null), day = new Date().toISOString().slice(0, 10);
-  if (!u || u.day !== day || !(u.limit > 0)) { c.hidden = true; return; }
+  const u = freshLeft();
+  if (!u) { c.hidden = true; return; }
   const used = Math.max(u.limit - u.left, 0), pct = Math.min(100, Math.round(used / u.limit * 100));
-  c.hidden = false; c.title = u.left + ' of ' + u.limit + ' credits left today';
+  c.hidden = false; c.title = u.left + ' of ' + u.limit + ' credits left';
   c.querySelector('.sa-cr-t').textContent = (SUPER ? '\uD83D\uDC51 ' : '') + u.left + ' / ' + u.limit;
   c.querySelector('i').style.width = pct + '%'; c.classList.toggle('low', u.left <= Math.ceil(u.limit * 0.15));
 }
@@ -1192,7 +1209,7 @@ async function loadUsage() {   // free check: shows your credits right away, bef
     const r = await fetch(window.SPECSOFT_CONFIG.SUPABASE_URL + '/functions/v1/spectra-chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: window.SPECSOFT_CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify({ mode: 'usage' }) });
     if (!r.ok) return; const u = await r.json();
     if (u && u.superior === true) SUPER = true;
-    if (u && u.ok && +u.limit > 0) SS('sa.left', { left: +u.left, limit: +u.limit, day: new Date().toISOString().slice(0, 10) });
+    if (u && u.ok && +u.limit > 0) SS('sa.left', { left: +u.left, limit: +u.limit, reset: Date.parse(u.resets_at || '') || 0 });
     paintCredits();
   } catch (e) { }
 }

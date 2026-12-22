@@ -219,3 +219,31 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
     margin:0 2px 0 auto!important;z-index:auto!important;max-width:150px;min-height:30px;font-size:12px}
   .sa-page .sa-top .sa-credits+.sa-m-bond{margin-left:0!important}
 }
+
+/* ======================================================================
+   7. MESSAGE "..." MENU (Branch / Share / Report) + action row
+   Bug: ".sa-page .sa-act button{width:32px}" was also hitting the menu's buttons, squishing them.
+   ====================================================================== */
+.sa-page .sa-act .sa-pop{width:max-content;min-width:220px;max-width:min(300px,calc(100vw - 40px));padding:6px;border-radius:14px;
+  background:color-mix(in srgb,var(--sa-bg,#0a0a0a) 96%,transparent);z-index:30}
+.sa-page .sa-act .sa-pop.up{top:auto;bottom:calc(100% + 6px)}
+.sa-page .sa-act .sa-pop button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;height:auto;min-height:46px;
+  padding:10px 12px;border-radius:10px;text-align:left;white-space:nowrap;font:500 14px 'Inter',system-ui,sans-serif;color:var(--sa-ink2,#bbb)}
+.sa-page .sa-act .sa-pop button span{white-space:nowrap}
+.sa-page .sa-act .sa-pop button:hover,.sa-page .sa-act .sa-pop button:active{background:var(--sa-acc-dim,rgba(255,255,255,.08));color:var(--sa-ink,#f5f5f5)}
+@media (max-width:850px){
+  /* action row: a tidy card-ish bar with real touch targets, not a pill */
+  .sa-page .sa-act{border-radius:14px;padding:3px;gap:0}
+  .sa-page .sa-act>button{width:40px;height:38px;border-radius:10px}
+}
+
+/* ---- phones: Credits sits on the right, just below the top bar ---- */
+@media (max-width:850px){
+  .sa-page .sa-app .sa-top,.sa-page .sa-app.chatting .sa-top{position:relative;z-index:6}
+  .sa-page .sa-app .sa-top .sa-credits{position:absolute;top:calc(100% + 6px);right:12px;left:auto;bottom:auto;margin:0;white-space:nowrap;
+    z-index:1;background:var(--sa-bg,#0a0a0a)}
+  .sa-page .sa-app .sa-top .sa-credits[hidden]{display:none}
+  .sa-page .sa-app .sa-top .sa-m-bond{margin:0 2px 0 auto!important;white-space:nowrap}
+  /* room so the first message never hides under the pill */
+  .sa-page .sa-app .sa-top:has(.sa-credits:not([hidden]))~.sa-scroll{padding-top:44px}
+}

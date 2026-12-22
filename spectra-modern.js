@@ -63,7 +63,7 @@
   /* ---- 4) model selector ---- */
   var mb = document.getElementById('saModel'), mp = document.getElementById('saMPop'), mn = document.getElementById('saModelName');
   if (mb && mp && mn) {
-    var FALL = [{ id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' }, { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' }, { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' }, { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Newest', g: 'Lumen Series' }];
+    var FALL = [{ id: '2.5', n: 'Spectrum 2.5', d: 'Fastest', g: 'Spectrum Series' }, { id: '3', n: 'Spectrum 3', d: 'Balanced', g: 'Spectrum Series' }, { id: '3.5', n: 'Spectrum 3.5', d: 'Smartest', g: 'Spectrum Series' }, { id: 'lumen4', n: 'Lumen 4', d: 'Reliable', g: 'Lumen Series' }, { id: 'lumen4.5', n: 'Lumen 4.5', d: 'Reliable+', g: 'Lumen Series' }, { id: 'lumen5', n: 'Lumen 5 \uD83D\uDC51', d: 'Early Access', g: 'Lumen Series', sup: true }];
     var models = function () { try { if (typeof MODELS !== 'undefined' && MODELS && MODELS.length) return MODELS; } catch (e) { } return FALL; };
     var curId = function () { try { var v = JSON.parse(localStorage.getItem('sa.model')); return v == null ? '3.5' : String(v); } catch (e) { return '3.5'; } };
     var cur = function () { var L = models(); return L.filter(function (m) { return m.id === curId(); })[0] || L.filter(function (m) { return m.id === '3.5'; })[0] || L[0]; };
@@ -77,10 +77,20 @@
       });
       mp.innerHTML = h;
     };
+    // Lumen 5 is Superior only (the server enforces it too)
+    var isSup = false;
+    var say = function (text) { var e = document.getElementById('saToast'); if (!e) return; e.textContent = text; e.classList.add('on'); setTimeout(function () { e.classList.remove('on'); }, 2200); };
+    var askSup = function () {
+      try {
+        var c = window.getSupabaseClient && window.getSupabaseClient(); if (!c) return;
+        Promise.resolve(c.rpc('my_membership')).then(function (r) { isSup = !!(r && !r.error && r.data && r.data.active); }).catch(function () { });
+      } catch (e) { }
+    };
+    askSup();
     var close = function () { mp.classList.remove('open'); mb.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); };
     draw();
     mb.addEventListener('click', function (e) {
-      e.stopPropagation();
+      e.stopPropagation(); askSup();
       var open = !mp.classList.contains('open'); draw();
       var pm = document.getElementById('saPMenu'); if (pm) pm.classList.remove('open');   // only one menu at a time
       mp.classList.toggle('open', open); mb.classList.toggle('open', open); mb.setAttribute('aria-expanded', String(open));
@@ -88,10 +98,12 @@
     mp.addEventListener('click', function (e) {
       var b = e.target.closest('[data-m]'); if (!b) return;
       e.stopPropagation();
+      var picked = models().filter(function (m) { return m.id === b.getAttribute('data-m'); })[0];
+      if (picked && picked.sup && !isSup) { close(); return say('Lumen 5 is Early Access for Superior'); }
       try { localStorage.setItem('sa.model', JSON.stringify(b.getAttribute('data-m'))); } catch (x) { }
       draw(); close();
       try { if (typeof drawP === 'function') drawP(); } catch (x) { }
-      try { if (typeof toast === 'function') toast(cur().n + ' on'); } catch (x) { }
+      say(cur().n + ' on');
     });
     document.addEventListener('click', function (e) {
       if (!e.target.closest('#saMPop') && !e.target.closest('#saModel')) close();
