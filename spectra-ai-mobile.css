@@ -34,7 +34,7 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
   cursor:grab;touch-action:none}
 .sa-lb-img.anim{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .sa-lb-x,.sa-lb-hint{position:absolute;z-index:2}
-.sa-lb-x{top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;display:grid;place-items:center;
+.sa-lb-x{top:calc(12px + 0px);right:12px;width:44px;height:44px;display:grid;place-items:center;
   border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .sa-lb-x:active{transform:scale(.92);background:rgba(255,255,255,.24)}
@@ -71,7 +71,7 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
   /* ---- top app bar: slim, single line (title only), safe-area aware ---- */
   .sa-page .sa-app .sa-top,.sa-page .sa-app.chatting .sa-top{
     box-sizing:border-box;flex:0 0 auto;position:relative;z-index:20;height:auto;min-height:0;
-    padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px;gap:4px;
+    padding:calc(4px + 0px) 8px 4px;gap:4px;
     background:color-mix(in srgb,var(--sa-bg,#0a0a0a) 90%,transparent);
     -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
   .sa-page .sa-menu-btn,.sa-page .sa-m-new{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:12px;
@@ -82,10 +82,7 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
   .sa-page .sa-top-s{display:none}
   /* credits chip lives INSIDE the bar on phones (spectra-mobile.js moves it there) */
   .sa-page .sa-top .sa-credits{position:static;inset:auto;flex:none;margin:0 2px 0 auto;min-height:28px;padding:0 10px;font-size:11.5px;z-index:auto}
-  /* no credit data yet (before the first reply / not loaded)? still show a tappable "Credits" pill so it's never invisible */
-  .sa-page .sa-top .sa-credits[hidden]{display:inline-flex}
-  .sa-page .sa-top .sa-credits .sa-cr-t:empty::before{content:'Credits'}
-  .sa-page .sa-top .sa-credits:has(.sa-cr-t:empty) .sa-cr-b{display:none}
+  .sa-page .sa-top .sa-credits[hidden]{display:none}
 
   /* ---- scroll area ---- */
   .sa-page .sa-scroll{padding:8px 14px 6px;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:12px}
@@ -113,14 +110,18 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
   }
 
   /* ---- suggestion pills: bigger tap targets, edge-to-edge swipe row ---- */
-  .sa-page .sa-sug{height:44px;border-radius:999px;background:var(--sa-surface,#131313)}
+  .sa-page .sa-sug{height:44px;border-radius:14px;background:var(--sa-surface,#131313)}
   .sa-page .sa-sug:active{transform:scale(.95)!important;background:var(--sa-acc-dim,rgba(255,255,255,.08))}
 
   /* ---- composer = floating dock above the keyboard / home bar ---- */
   .sa-page .sa-composer{position:relative;z-index:15;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));
     background:linear-gradient(to top,var(--sa-bg,#0a0a0a) 62%,transparent)}
   .sa-kbd .sa-composer{padding-bottom:8px}
-  .sa-page .sa-box{border-radius:26px;box-shadow:0 8px 30px -10px rgba(0,0,0,.6)}
+  .sa-page .sa-box{border-radius:18px;box-shadow:0 8px 30px -10px rgba(0,0,0,.6)}
+  .sa-page .sa-send{border-radius:13px}
+  .sa-page .sa-persona,.sa-page .sa-clip,.sa-page .sa-mic{border-radius:12px}
+  .sa-page .sa-model,.sa-page .sa-ac,.sa-page .sa-chip,.sa-page .sa-mq{border-radius:12px}
+  .sa-page .sa-pmenu,.sa-page .sa-mpop{border-radius:16px}
   .sa-page .sa-box textarea{max-height:30dvh}
   .sa-page .sa-persona,.sa-page .sa-clip,.sa-page .sa-mic,.sa-page .sa-send{width:42px;height:42px}
   .sa-page .sa-persona:active,.sa-page .sa-clip:active,.sa-page .sa-mic:active,.sa-page .sa-model:active{background:var(--sa-acc-dim,rgba(255,255,255,.08))}
@@ -128,13 +129,13 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
   .sa-page .sa-hint{display:none}
 
   /* ---- popups above the composer ---- */
-  .sa-page .sa-pmenu{left:0;right:0;border-radius:20px;max-height:62dvh;overscroll-behavior:contain}
+  .sa-page .sa-pmenu{left:0;right:0;border-radius:16px;max-height:62dvh;overscroll-behavior:contain}
   .sa-page .sa-pmenu button{min-height:46px}
-  .sa-page .sa-mpop{border-radius:20px;overscroll-behavior:contain}
+  .sa-page .sa-mpop{border-radius:16px;overscroll-behavior:contain}
   .sa-page .sa-toast{bottom:calc(124px + env(safe-area-inset-bottom,0px))}
 
   /* ---- sidebar drawer: springy, rounded, dimmed + blurred backdrop ---- */
-  .sa-page .sa-side{width:min(320px,86vw);height:var(--sa-vh,100dvh);border-radius:0 26px 26px 0;transform:translateX(-105%);
+  .sa-page .sa-side{width:min(320px,86vw);height:var(--sa-vh,100dvh);border-radius:0 18px 18px 0;transform:translateX(-105%);
     transition:transform .38s cubic-bezier(.32,.72,0,1);will-change:transform;
     box-shadow:none;overscroll-behavior:contain}
   .sa-page .sa-app.drawer .sa-side{transform:none;box-shadow:0 0 60px rgba(0,0,0,.65)}
@@ -149,11 +150,11 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
 
   /* ---- bottom sheets (settings) + search card ---- */
   .sa-page #saSet{padding:0;align-items:flex-end}
-  .sa-page .sa-card.sx{width:100%;height:calc(var(--sa-vh,100dvh) - 28px - env(safe-area-inset-top,0px));border-radius:24px 24px 0 0;border-bottom:0}
+  .sa-page .sa-card.sx{width:100%;height:calc(var(--sa-vh,100dvh) - 28px);border-radius:18px 18px 0 0;border-bottom:0}
   .sa-page .sa-card.sx::before{content:'';display:block;flex:none;width:40px;height:4px;margin:8px auto 0;border-radius:4px;background:var(--sa-line2,rgba(255,255,255,.2))}
   .sa-page #saSet.on .sa-card.sx{animation:saSheet .38s cubic-bezier(.32,.72,0,1) both}
-  .sa-page #saModal{padding:calc(10px + env(safe-area-inset-top,0px)) 10px 0;align-items:flex-start}
-  .sa-page #saModal .sa-card{width:100%;max-height:calc(var(--sa-vh,100dvh) - 24px);border-radius:20px;overflow:auto;overscroll-behavior:contain}
+  .sa-page #saModal{padding:calc(10px + 0px) 10px 0;align-items:flex-start}
+  .sa-page #saModal .sa-card{width:100%;max-height:calc(var(--sa-vh,100dvh) - 24px);border-radius:16px;overflow:auto;overscroll-behavior:contain}
   .sa-page #saModal.on .sa-card{animation:saPopIn .26s cubic-bezier(.2,.9,.3,1.1) both}
   @keyframes saSheet{from{transform:translateY(100%)}to{transform:none}}
   @keyframes saPopIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
@@ -168,3 +169,41 @@ html,body,.sa-page,.sa-page *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
   .sa-page .sa-side,.sa-page .sa-back{transition:none}
   .sa-page #saSet.on .sa-card.sx,.sa-page #saModal.on .sa-card{animation:none}
 }
+
+/* ======================================================================
+   5. COLOUR-CODED NOTICES   red = failed / danger · yellow = warning · green = success
+   (toasts, chat error cards and the SpectraAlert modal share these colours)
+   ====================================================================== */
+.sa-page{--c-red:#e5484d;--c-yellow:#f5a524;--c-green:#30a46c}
+.sa-page .sa-toast{display:flex;align-items:center;gap:10px;width:max-content;max-width:min(92vw,440px);padding:11px 14px 11px 12px;
+  border:1px solid color-mix(in srgb,var(--tc,#888) 45%,transparent);border-radius:14px;
+  background:color-mix(in srgb,var(--tc,transparent) 14%,var(--sa-bg,#0a0a0a));color:var(--sa-ink,#f5f5f5);
+  font:500 13px/1.4 'Inter',system-ui,sans-serif;white-space:normal;text-align:left}
+.sa-page .sa-toast::before,.sa-al-ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font:700 13px/1 system-ui,sans-serif;background:var(--tc,var(--sa-ink,#fff));color:#fff}
+.sa-page .sa-toast::before{content:'i';color:var(--sa-bg,#0a0a0a)}
+.sa-page .sa-toast[data-t=error],.sa-al[data-t=error],.sa-page .sa-msg.err .sa-b{--tc:var(--c-red,#e5484d)}
+.sa-page .sa-toast[data-t=warn],.sa-al[data-t=warn],.sa-page .sa-msg.err .sa-b[data-t=warn]{--tc:var(--c-yellow,#f5a524)}
+.sa-page .sa-toast[data-t=success],.sa-al[data-t=success]{--tc:var(--c-green,#30a46c)}
+.sa-page .sa-toast[data-t=error]::before{content:'\2715';color:#fff}
+.sa-page .sa-toast[data-t=warn]::before{content:'!';color:#1a1200}
+.sa-page .sa-toast[data-t=success]::before{content:'\2713';color:#fff}
+/* chat error bubble -> red (or yellow for "come back later" type) card */
+.sa-page .sa-msg.err .sa-b{border:1px solid color-mix(in srgb,var(--tc) 45%,transparent);border-left:4px solid var(--tc);border-radius:14px;
+  background:color-mix(in srgb,var(--tc) 11%,var(--sa-bg,#0a0a0a));color:var(--sa-ink,#f5f5f5);box-shadow:none}
+/* SpectraAlert modal card */
+.sa-al{position:fixed;inset:0;z-index:700;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:saLbIn .18s ease both}
+.sa-al-card{width:min(100%,380px);padding:20px 18px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);
+  border-top:4px solid var(--tc);background:color-mix(in srgb,var(--tc) 9%,var(--sa-bg,#0a0a0a));color:var(--sa-ink,#f5f5f5);
+  box-shadow:0 24px 70px rgba(0,0,0,.6);font-family:'Inter',system-ui,sans-serif;animation:saPopIn .24s cubic-bezier(.2,.9,.3,1.1) both}
+.sa-al-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sa-al-ic{width:28px;height:28px;font-size:15px}
+.sa-al-t{font-size:16px;font-weight:700}
+.sa-al-m{margin:0 0 16px;font-size:14px;line-height:1.55;color:var(--sa-ink2,#bbb);overflow-wrap:anywhere}
+.sa-al-b{display:flex;gap:8px}
+.sa-al-b button{flex:1;height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--tc) 45%,transparent);background:none;color:inherit;font:600 14px 'Inter',system-ui,sans-serif;cursor:pointer}
+.sa-al-b button.ok{background:var(--tc);border-color:var(--tc);color:#fff}
+.sa-al[data-t=warn] .sa-al-b button.ok,.sa-al[data-t=warn] .sa-al-ic{color:#1a1200}
+.sa-al-b button:active{transform:scale(.96)}
+@keyframes saPopIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}

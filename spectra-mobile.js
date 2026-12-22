@@ -236,7 +236,62 @@
 
   window.SpectraImageViewer = { open: open, close: close };
 
+  /* ---------- 7. COLOUR-CODED NOTICES (red = failed, yellow = warning, green = success) ---------- */
+  var RULES = [
+    ['error', /fail|error|couldn.?t|could not|can.?t |cannot|unable|denied|not available|expired|invalid|wrong|went wrong|rejected|blocked|missing|not found/i],
+    ['warn', /uses (extra|the most) credits|warning|careful|low\b|slow|busy|offline|almost|retry|try again|limit|max \d|too big|unsupported|use jpg|high demand|traffic|come back/i],
+    ['success', /saved|copied|done|success|sent|added|accepted|complete|renamed|deleted|pinned|restored|cleared|updated|unlocked|thank|gifted|received|welcome back/i]
+  ];
+  function kind(t) { for (var i = 0; i < RULES.length; i++) if (RULES[i][1].test(t || '')) return RULES[i][0]; return ''; }
+
+  function toastColours() {
+    var t = doc.getElementById('saToast'); if (!t) return;
+    new MutationObserver(function () {
+      if (!t.classList.contains('on')) return;
+      var k = kind(t.textContent); if (k) t.setAttribute('data-t', k); else t.removeAttribute('data-t');
+    }).observe(t, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
+  }
+  function errCards() {
+    var m = doc.getElementById('saMsgs'); if (!m) return;
+    var tm = 0;
+    function scan() {
+      m.querySelectorAll('.sa-msg.err .sa-b:not([data-t])').forEach(function (b) {
+        var k = /usage limit|come back|slow down|too fast|busy|traffic|high demand|try again|wait/i.test(b.textContent) ? 'warn' : 'error';
+        b.setAttribute('data-t', k);
+      });
+    }
+    new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(scan, 120); }).observe(m, { childList: true, subtree: true });
+    scan();
+  }
+
+  /* modal card: SpectraAlert.error / warn / success(title, message, {ok:'Got it', cancel:'Cancel', onOk, onCancel}) */
+  var ICON = { error: '\u2715', warn: '!', success: '\u2713' };
+  function showAlert(type, title, msg, o) {
+    o = o || {}; type = ICON[type] ? type : 'error';
+    var el = doc.createElement('div'); el.className = 'sa-al'; el.setAttribute('data-t', type); el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+    var card = doc.createElement('div'); card.className = 'sa-al-card';
+    var h = doc.createElement('div'); h.className = 'sa-al-h';
+    var ic = doc.createElement('span'); ic.className = 'sa-al-ic'; ic.textContent = ICON[type];
+    var tt = doc.createElement('div'); tt.className = 'sa-al-t'; tt.textContent = title || '';
+    h.appendChild(ic); h.appendChild(tt); card.appendChild(h);
+    if (msg) { var p = doc.createElement('p'); p.className = 'sa-al-m'; p.textContent = msg; card.appendChild(p); }
+    var bar = doc.createElement('div'); bar.className = 'sa-al-b';
+    function done(cb) { el.remove(); if (cb) cb(); }
+    if (o.cancel) { var c = doc.createElement('button'); c.type = 'button'; c.textContent = o.cancel; c.addEventListener('click', function () { done(o.onCancel); }); bar.appendChild(c); }
+    var ok = doc.createElement('button'); ok.type = 'button'; ok.className = 'ok'; ok.textContent = o.ok || 'Got it'; ok.addEventListener('click', function () { done(o.onOk); }); bar.appendChild(ok);
+    card.appendChild(bar); el.appendChild(card); doc.body.appendChild(el);
+    el.addEventListener('click', function (e) { if (e.target === el && !o.cancel) done(o.onOk); });
+    ok.focus({ preventScroll: true });
+  }
+  window.SpectraAlert = {
+    show: showAlert,
+    error: function (t, m, o) { showAlert('error', t, m, o); },
+    warn: function (t, m, o) { showAlert('warn', t, m, o); },
+    success: function (t, m, o) { showAlert('success', t, m, o); }
+  };
+
+
   /* ---------- go ---------- */
-  function init() { topBar(); placeChip(); kbd(); theme(); haptics(); fit(); }
+  function init() { topBar(); placeChip(); toastColours(); errCards(); kbd(); theme(); haptics(); fit(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();
