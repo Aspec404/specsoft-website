@@ -25,14 +25,22 @@ const attack = c => ['+2','+4','+?'].includes(c.v);
 const playable = c => stack ? attack(c) || c.v === '⇄' || c.v === '⊘'
   : c.c === null || c.c === color || c.v === topCard.v;
 
-// same color + same value = they can drop together (wilds stay solo)
-const twins = (hand, card) => card.c === null ? 1 : hand.filter(c => c.c === card.c && c.v === card.v).length;
+// same color + same number drop together. Two colors can join only if EACH has a pair
+const mates = (hand, card) => card.c === null ? [card] : hand.filter(c => c.c === card.c && c.v === card.v);
+function combo(hand, card) {
+  const own = mates(hand, card);
+  if (own.length < 2 || !/^\d$/.test(card.v)) return own;
+  return hand.filter(c => c.v === card.v && c.c !== null && mates(hand, c).length > 1);
+}
+// tapped card goes first, one of its color goes last so that color stays on the table
+function order(set, first) {
+  const rest = set.filter(c => c !== first), last = rest.find(c => c.c === first.c);
+  return last ? [first, ...rest.filter(c => c !== last), last] : [first, ...rest];
+}
 
-// plays n matching cards one after another, so +2s pile up
-async function playSet(hand, other, i, n, isYou) {
-  const first = hand[i];
-  let again = await play(hand, other, i, isYou);
-  while (--n > 0) again = await play(hand, other, hand.findIndex(c => c.c === first.c && c.v === first.v), isYou);
+async function playSet(hand, other, set, isYou) {
+  let again;
+  for (const card of set) again = await play(hand, other, hand.indexOf(card), isYou);
   return again;
 }
 
@@ -208,14 +216,14 @@ function render() {
   $('foe').title = `Akira holds ${akira.length} cards`;
   drawPile();
   $('info').textContent = `Akira: ${akira.length} cards. Color: ${SUITS[color][0]} ${SUITS[color][1]}` + (stack ? `. Incoming: +${stack}` : '') + (bonus ? `. Bonus turns: ${bonus}` : '');
-  if (mind) { const next = akiraChoice(); $('info').textContent += `. Her mind: ${next ? (next.c === null ? '' : SUITS[next.c][0] + ' ') + next.v.replace('+?', '+???') + (twins(akira, next) > 1 ? ' x' + twins(akira, next) : '') : 'draw'}`; }
+  if (mind) { const next = akiraChoice(); $('info').textContent += `. Her mind: ${next ? (next.c === null ? '' : SUITS[next.c][0] + ' ') + next.v.replace('+?', '+???') + (combo(akira, next).length > 1 ? ' x' + combo(akira, next).length : '') : 'draw'}`; }
   const before = new Map([...$('hand').children].map(e => [e.card, e.getBoundingClientRect()]));
   $('hand').replaceChildren(...you.map((c, i) => {
     const el = face(c);
     el.card = c;
     const ok = !busy && playable(c);
     el.setAttribute('aria-disabled', !ok);
-    if (twins(you, c) > 1) el.dataset.n = twins(you, c);
+    if (combo(you, c).length > 1) el.dataset.n = combo(you, c).length;
     el.onclick = () => ok && !el.dragged && turn(i);
     draggable(el, c);
     return el;
@@ -428,8 +436,8 @@ async function akiraTurn() {
       await fly(false, stack || 1);
       take(akira);
     } else {
-      const card = akiraChoice(), i = akira.indexOf(card), n = twins(akira, card);
-      again = await playSet(akira, you, i, n, false);
+      const card = akiraChoice(), set = order(combo(akira, card), card), n = set.length;
+      again = await playSet(akira, you, set, false);
       again = await counter(card, n, false, again);
       if (n > 1) bark('akiraMulti', n);
       else if (attack(card)) bark('akiraAttack', stack);
@@ -479,14 +487,18 @@ async function turn(i) {
   if (busy) return;
   busy = true;
   const taken = i === null && stack, card = you[i];
-  let n = 1;
-  const have = card ? twins(you, card) : 1;
-  if (have > 1) {
-    n = await ask(`You have ${have} matching cards. Drop how many?`, [
-      ...Array.from({ length: have }, (_, k) => [`Drop ${k + 1}`, k + 1]), ['Cancel', 0]]);
-    if (!n) { busy = false; return render(); }
+  let set = card ? [card] : [];
+  const all = card ? combo(you, card) : [];
+  if (all.length > 1) {
+    const own = order(mates(you, card), card);
+    set = await ask(`You have ${all.length} cards that can drop together.`, [
+      ...own.map((_, k) => [`Drop ${k + 1}`, own.slice(0, k + 1)]),
+      ...(all.length > own.length ? [[`Drop all ${all.length} (mixed colors)`, order(all, card)]] : []),
+      ['Cancel', null]]);
+    if (!set) { busy = false; return render(); }
   }
-  let again = i === null ? (await fly(true, stack || 1), take(you), false) : await playSet(you, akira, i, n, true);
+  const n = set.length || 1;
+  let again = i === null ? (await fly(true, stack || 1), take(you), false) : await playSet(you, akira, set, true);
   if (card) again = await counter(card, n, true, again);
   again = spend(again);
   if (await over()) return;

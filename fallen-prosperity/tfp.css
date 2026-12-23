@@ -178,3 +178,8 @@ body.walking .akira #sprite{visibility:visible}
 .akira #who{top:12%}
 .akira #say,.akira #say.glitch{top:calc(12% + 30px);width:min(380px,50% - 225px)}
 }
+
+/* name tag sits on the dialogue box like a tab */
+@media (min-width:900px) and (orientation:landscape){
+.akira #who{top:calc(12% + 30px);left:calc(50% + 228px);translate:0 calc(-100% + 6px);z-index:2}
+}
