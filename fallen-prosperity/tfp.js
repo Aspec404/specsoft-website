@@ -13,6 +13,12 @@ let played = [], coins = 50, inv = { pick: 1, eye: 1, mind: 1 }, started = false
 const pick = a => a[Math.random() * a.length | 0];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+let wins = 0; // wins so far on this level
+const need = () => level <= 7 ? 1 : level <= 14 ? 2 : 3;
+// 0 = sleepy (level 1), 1 = full hard mode (level 9 and up)
+const skill = () => Math.min(1, (level - 1) / 8);
+let mood = Math.random(); // rolled once per move, so The Mind stays truthful
+const smart = () => mood < skill();
 let level = 1, losses = 0, you, akira, topCard, color, stack, busy, sayId = 0;
 const tier = () => TIERS[Math.floor((level - 1) / 4)];
 
@@ -124,7 +130,14 @@ function score(card) {
   }
   return points;
 }
-const akiraChoice = () => akira.filter(akiraCan).map(c => [score(c), c]).sort((a, b) => b[0] - a[0])[0]?.[1];
+function akiraChoice() {
+  if (mood > 1 - .15 * (1 - skill())) return; // dozy: misses her move and draws
+  const options = akira.filter(akiraCan);
+  if (!smart()) return options.find(c => !worth(c)) || options[0]; // plain cards first, no plan
+  return options.map(c => [score(c), c]).sort((a, b) => b[0] - a[0])[0]?.[1];
+}
+// when sleepy she forgets she can drop matching cards together
+const akiraSet = card => smart() ? order(combo(akira, card), card) : [card];
 function akiraColor(hand) {
   const value = k => hand.filter(c => c.c === k).reduce((t, c) => t + 2 + worth(c), 0) + (k === lacks ? 3 : 0);
   return [0, 1, 2, 3].sort((a, b) => value(b) - value(a))[0];
@@ -237,13 +250,13 @@ function render() {
   clearTimeout(idle); // she naps if you take too long
   if (!busy && !document.body.classList.contains('lobby')) idle = setTimeout(() => bark('idle'), 30000);
   const [limit] = tier();
-  $('stats').textContent = `Level ${level} of 20   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
+  $('stats').textContent = `Level ${level} of 20${need() > 1 ? `   ★ ${wins}/${need()}` : ''}   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
   $('count').textContent = `Your hand: ${you.length} / ${limit}`;
   $('foe').replaceChildren(...akira.map(c => seeing ? face(c) : document.createElement('i')));
   $('foe').title = `Akira holds ${akira.length} cards`;
   drawPile();
   $('info').textContent = `Akira: ${akira.length} cards. Color: ${SUITS[color][0]} ${SUITS[color][1]}` + (stack ? `. Incoming: +${stack}` : '') + (bonus ? `. Bonus turns: ${bonus}` : '');
-  if (mind) { const next = akiraChoice(); $('info').textContent += `. Her mind: ${next ? (next.c === null ? '' : SUITS[next.c][0] + ' ') + next.v.replace('+?', '+???') + (combo(akira, next).length > 1 ? ' x' + combo(akira, next).length : '') : 'draw'}`; }
+  if (mind) { const next = akiraChoice(); $('info').textContent += `. Her mind: ${next ? (next.c === null ? '' : SUITS[next.c][0] + ' ') + next.v.replace('+?', '+???') + (akiraSet(next).length > 1 ? ' x' + akiraSet(next).length : '') : 'draw'}`; }
   const before = new Map([...$('hand').children].map(e => [e.card, e.getBoundingClientRect()]));
   $('hand').replaceChildren(...you.map((c, i) => {
     const el = face(c);
@@ -318,7 +331,7 @@ async function play(hand, other, i, isYou) {
     const cap = tier()[1];
     stack += isYou
       ? await ask('How cruel are we?', Array.from({ length: cap - 3 }, (_, k) => [`+${k + 4}`, k + 4]))
-      : cap; // hard mode: always the maximum
+      : smart() ? cap : 4 + (Math.random() * (cap - 3) / 2 | 0); // sleepy Akira goes gentle
   }
   if (card.v === 'SWAP') {
     const mine = hand.splice(0);
@@ -375,13 +388,12 @@ async function over() {
     const prize = pick(Object.keys(DECEPTION));
     coins += 30; inv[prize]++;
     await wait(1800);
-    if (level === 20) {
-      await ask('You survived all 20 levels', [['Play again', 1]], progress(20));
-      level = 1; losses = 0;
-    } else {
-      await ask(`Round won: +30 coins and ${DECEPTION[prize][1]}`, [['Next level', 1]], progress(level));
-      level++;
-    }
+    losses = 0; // every win refills your souls
+    const done = level, up = ++wins >= need(), reward = `+30 coins and ${DECEPTION[prize][1]}`;
+    if (up) { wins = 0; level = done === 20 ? 1 : done + 1; }
+    if (up && done === 20) await ask('You survived all 20 levels', [['Play again', 1]], progress(20));
+    else if (up) await ask(`Round won: ${reward}`, [['Next level', 1]], progress(done));
+    else await ask(`Round won: ${reward}. Wins ${wins}/${need()}`, [['Next round', 1]]);
   } else if (++losses < 3) {
     bark('youLose');
     await ask('Round lost', [['Try again', 1]]);
@@ -389,7 +401,7 @@ async function over() {
     bark('devour');
     await wait(1800);
     await ask('Your soul was devoured', [['Start over', 1]]);
-    level = 1; losses = 0;
+    level = 1; losses = 0; wins = 0;
   }
   start();
   return true;
@@ -419,7 +431,7 @@ async function uno() {
   else if (!shouted.akira) {
     shouted.akira = true;
     await wait(1200);
-    if (Math.random() < .03) { bark('akiraForgot'); await fly(false, 2); akira.push(...deal(2)); }
+    if (Math.random() < .35 - .32 * skill()) { bark('akiraForgot'); await fly(false, 2); akira.push(...deal(2)); }
     else bark('akiraLast');
     render();
   }
@@ -468,14 +480,14 @@ async function akiraTurn() {
   let again = true;
   while (again) {
     await wait(2600);
-    const options = akira.filter(akiraCan);
+    const card = akiraChoice();
     again = false;
-    if (!options.length) {
+    if (!card) {
       bark(stack ? 'akiraTakes' : 'akiraDraw');
       await fly(false, stack || 1);
       take(akira);
     } else {
-      const card = akiraChoice(), set = order(combo(akira, card), card), n = set.length;
+      const set = akiraSet(card), n = set.length;
       again = await playSet(akira, you, set, false);
       again = await counter(card, n, false, again);
       if (n > 1) bark('akiraMulti', n);
@@ -485,6 +497,7 @@ async function akiraTurn() {
       
     }
     again = spend(again);
+    mood = Math.random();
     if (await over()) return;
     render();
     await uno();
@@ -503,7 +516,7 @@ async function deceive(key) {
     bark('iceDeath');
     await wait(2000);
     await ask('The Ice Pick took you', [['Start over', 1]]);
-    level = 1; losses = 0; return start();
+    level = 1; losses = 0; wins = 0; return start();
   }
   if (key === 'pick') { you = deal(5); stack = 0; bark('ice'); }
   if (key === 'eye') { seeing = true; setTimeout(() => { seeing = false; render(); }, 5000); bark('eye'); }

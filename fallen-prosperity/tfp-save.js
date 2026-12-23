@@ -2,11 +2,11 @@
 const AUTO = 'tfp-auto', slotKey = n => 'tfp-slot-' + n;
 const read = key => { try { const d = JSON.parse(localStorage.getItem(key)); return d?.v === 1 ? d : null; } catch { return null; } };
 const write = (key, d) => { try { localStorage.setItem(key, JSON.stringify(d)); return true; } catch { return false; } };
-const fresh = () => ({ v: 1, when: Date.now(), level: 1, losses: 0, coins: 50, inv: { pick: 1, eye: 1, mind: 1 }, match: null });
+const fresh = () => ({ v: 1, when: Date.now(), level: 1, wins: 0, losses: 0, coins: 50, inv: { pick: 1, eye: 1, mind: 1 }, match: null });
 let frozen = false, pending = false;
 
 function snapshot(turn = 'you') {
-  return { v: 1, when: Date.now(), level, losses, coins, inv: { ...inv },
+  return { v: 1, when: Date.now(), level, wins, losses, coins, inv: { ...inv },
     match: started ? { you, akira, played, color, stack, picks, mind, bonus, shouted, turn } : null };
 }
 function autosave(data) { if (!frozen) write(AUTO, data); }
@@ -15,6 +15,7 @@ function autosave(data) { if (!frozen) write(AUTO, data); }
 const saved = read(AUTO);
 if (saved) {
   ({ level, losses, coins, inv } = saved);
+  wins = saved.wins || 0;
   const m = saved.match;
   if (m) {
     ({ you, akira, played, color, stack, picks, mind, bonus, shouted } = m);
@@ -31,9 +32,9 @@ render = () => { before.render(); if (!busy) autosave(snapshot()); };
 akiraTurn = () => { autosave(snapshot('akira')); return before.akiraTurn(); };
 ask = (title, options, extra) => {
   // results are saved right away, so refreshing can't undo a loss
-  if (title.startsWith('Round won')) autosave({ ...snapshot(), level: level % 20 + 1, losses: level === 20 ? 0 : losses, match: null });
-  else if (title === 'Round lost') autosave({ ...snapshot(), match: null });
-  else if (title === 'Your soul was devoured' || title === 'The Ice Pick took you') autosave({ ...snapshot(), level: 1, losses: 0, match: null });
+  // the game has already updated level and wins by the time it asks
+  if (title.startsWith('Round') || title.startsWith('You survived')) autosave({ ...snapshot(), match: null });
+  else if (title === 'Your soul was devoured' || title === 'The Ice Pick took you') autosave({ ...snapshot(), level: 1, wins: 0, losses: 0, match: null });
   else if (!busy) autosave(snapshot()); // covers Kitty's shop
   return before.ask(title, options, extra);
 };
