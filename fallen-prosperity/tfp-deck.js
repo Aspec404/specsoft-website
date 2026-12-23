@@ -8,7 +8,10 @@ const overAkira = e => {
   const r = $('sprite').getBoundingClientRect();
   return e.clientX > r.left + r.width * .2 && e.clientX < r.right - r.width * .2 && e.clientY > r.top && e.clientY < r.bottom;
 };
+// the Ice Pick is for YOUR hand: drop it on your own cards
+const overMe = e => e.clientY > $('hand').getBoundingClientRect().top - 50;
 function grab(el, key) {
+  const mine = key === 'pick', onTarget = mine ? overMe : overAkira, aim = mine ? 'selfaim' : 'aiming';
   el.onclick = e => { if (!e.detail) deceive(key); }; // keyboard: Enter uses the card
   el.onpointerdown = down => {
     if (busy || down.button) return;
@@ -16,18 +19,18 @@ function grab(el, key) {
     const ghost = Object.assign(document.createElement('img'), { src: `tfp-card-${key}.webp`, className: 'ghost', alt: '' });
     const move = e => {
       ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
-      document.body.classList.toggle('locked', overAkira(e));
+      document.body.classList.toggle('locked', onTarget(e));
     };
     const end = e => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
       ghost.remove();
-      document.body.classList.remove('aiming', 'locked');
-      if (e.type === 'pointerup' && overAkira(e)) deceive(key);
+      document.body.classList.remove('aiming', 'selfaim', 'locked');
+      if (e.type === 'pointerup' && onTarget(e)) deceive(key);
     };
     document.body.append(ghost);
-    document.body.classList.add('aiming');
+    document.body.classList.add(aim);
     move(down);
-    bark('hold');
+    bark(mine ? 'holdPick' : 'hold');
     addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   };
 }
@@ -37,7 +40,7 @@ render = () => {
   $('tray').replaceChildren(...Object.entries(DECEPTION).map(([key, [, name]]) => {
     const b = document.createElement('button');
     b.innerHTML = `<img src="tfp-card-${key}.webp" alt=""><b>${inv[key]}</b>`;
-    b.title = `${name}: drag onto Akira`;
+    b.title = `${name}: drag onto ${key === 'pick' ? 'your own hand' : 'Akira'}`;
     b.setAttribute('aria-label', `${name}, ${inv[key]} left`);
     b.disabled = busy || !inv[key];
     grab(b, key);
@@ -48,6 +51,9 @@ render = () => {
 // ---------- more Akira yapping: [English, Filipino] ----------
 LINES.hold = [['Akira eyes your card.', 'And what is THAT for, sweetie?', 'Q']];
 T['Akira eyes your card.'] = 'Sinisipat ni Akira ang baraha mo.';
+LINES.holdPick = [['Akira stares at your hand.', 'Planning to stab your hand with that?', 'Q']];
+T['Akira stares at your hand.'] = 'Nakatitig si Akira sa kamay mo.';
+T['Planning to stab your hand with that?'] = 'Balak mo bang saksakin ang kamay mo niyan?';
 Object.entries({
   hold: [['Point that somewhere else.', 'Itutok mo sa iba \'yan.'], ['Do it. I dare you.', 'Sige nga. Subukan mo.'], ['We can talk about this.', 'Pag-usapan natin \'to.'], ['Kitty sold you that?!', 'Binenta sa iyo ni Kitty \'yan?!']],
   start: [['I dreamed you lost. Lovely dream.', 'Napanaginipan kong natalo ka. Ang ganda.'], ['Seven cards each. I counted twice.', 'Tig-pito tayo. Dalawang beses kong binilang.']],

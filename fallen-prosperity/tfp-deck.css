@@ -10,3 +10,8 @@ body.lobby #deck-tab{visibility:hidden}
 body.aiming #sprite{filter:drop-shadow(0 0 24px var(--neon)) brightness(1.1)}
 body.aiming.locked #sprite{filter:drop-shadow(0 0 30px var(--rose)) brightness(1.25)}
 @media (max-height:700px){#tray button{width:56px}}
+
+/* Ice Pick: the edges of YOUR screen freeze over, Akira stays dark */
+body.selfaim::before{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 50px 14px #7cc8ff;transition:box-shadow .15s}
+body.selfaim.locked::before{box-shadow:inset 0 0 110px 36px #bde8ff,inset 0 0 0 3px #fff}
+body.selfaim #hand{filter:drop-shadow(0 0 12px #7cc8ff)}
