@@ -97,11 +97,38 @@ function inspect(card) {
 // every placed card lands a little crooked
 const place = card => { card.r = Math.random() * 30 - 15; played.push(card); };
 
-const akiraChoice = () => {
-  const options = akira.filter(c => playable(c) && !(c.v === 'SWAP' && akira.length - 1 <= you.length));
-  // she saves her wild cards for when she needs them
-  return options.find(attack) || options.find(c => c.c !== null) || options[0];
-};
+// ---------- hard mode brain: she only counts your cards, she never peeks ----------
+let lacks = null; // the color you last had to draw on
+const worth = c => c.v === '+?' ? 5 : c.v === '+4' ? 4 : c.c === null ? 3 : c.v === '+2' || c.v === '⊘' || c.v === '⇄' ? 2 : 0;
+const akiraCan = c => playable(c) && !(c.v === 'SWAP' && akira.length - 1 <= you.length);
+function score(card) {
+  const set = order(combo(akira, card), card), n = set.length, last = set[n - 1];
+  const left = akira.filter(c => !set.includes(c));
+  if (!left.length) return 1e6; // that wins the round
+  const [limit, cap] = tier();
+  const hit = set.reduce((t, c) => t + ({ '+2': 2, '+4': 4, '+?': cap }[c.v] || 0), 0);
+  const danger = you.length <= 3, full = akira.length >= limit - 4;
+  let points = n * (full ? 14 : 8); // dump as many as she can
+  if (hit) {
+    if (you.length + stack + hit >= limit) points += 500; // pushes you over the hand limit
+    else if (stack || danger) points += 60 + hit * 3;
+    else points += hit;
+  }
+  // hold the strong cards until they matter
+  if (!stack && !danger && !full) points -= set.reduce((t, c) => t + worth(c) * 4, 0);
+  if (card.v === '⊘' || card.v === '⇄') points += left.some(c => c.c === last.c || c.c === null) ? 22 : 4;
+  if (card.v === 'SWAP') points += (akira.length - 1 - you.length) * 12;
+  if (card.c !== null) {
+    points += left.filter(c => c.c === last.c).length * 5; // stay in a color she owns
+    if (last.c === lacks) points += danger ? 30 : 12; // you could not follow it
+  }
+  return points;
+}
+const akiraChoice = () => akira.filter(akiraCan).map(c => [score(c), c]).sort((a, b) => b[0] - a[0])[0]?.[1];
+function akiraColor(hand) {
+  const value = k => hand.filter(c => c.c === k).reduce((t, c) => t + 2 + worth(c), 0) + (k === lacks ? 3 : 0);
+  return [0, 1, 2, 3].sort((a, b) => value(b) - value(a))[0];
+}
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -280,12 +307,10 @@ async function play(hand, other, i, isYou) {
   place(card);
   drawPile();
   if (card.c !== null) color = card.c;
-  const best = () => [0,1,2,3].sort((a, b) =>
-    hand.filter(c => c.c === b).length - hand.filter(c => c.c === a).length)[0];
   if (card.c === null) {
     color = !hand.length ? color : isYou
       ? await ask('Pick the next color', SUITS.map(([n, s], k) => [`${s} ${n}`, k]))
-      : best();
+      : akiraColor(hand);
   }
   if (card.v === '+2') stack += 2;
   if (card.v === '+4') stack += 4;
@@ -293,7 +318,7 @@ async function play(hand, other, i, isYou) {
     const cap = tier()[1];
     stack += isYou
       ? await ask('How cruel are we?', Array.from({ length: cap - 3 }, (_, k) => [`+${k + 4}`, k + 4]))
-      : 4 + (Math.random() * (cap - 3) | 0);
+      : cap; // hard mode: always the maximum
   }
   if (card.v === 'SWAP') {
     const mine = hand.splice(0);
@@ -303,7 +328,7 @@ async function play(hand, other, i, isYou) {
   if (card.v === 'REFRESH') {
     const self = isYou
       ? await ask('Refresh whose hand?', [['Mine', true], ["Akira's", false]])
-      : hand.length > other.length;
+      : hand.length > 3 && hand.filter(worth).length < 2; // reroll a weak hand, else wreck yours
     const target = self ? hand : other;
     target.splice(0, target.length, ...deal(target.length));
   }
@@ -394,7 +419,7 @@ async function uno() {
   else if (!shouted.akira) {
     shouted.akira = true;
     await wait(1200);
-    if (Math.random() < .25) { bark('akiraForgot'); await fly(false, 2); akira.push(...deal(2)); }
+    if (Math.random() < .03) { bark('akiraForgot'); await fly(false, 2); akira.push(...deal(2)); }
     else bark('akiraLast');
     render();
   }
@@ -443,8 +468,7 @@ async function akiraTurn() {
   let again = true;
   while (again) {
     await wait(2600);
-    const options = akira.map((c, i) => [c, i]).filter(([c]) =>
-      playable(c) && !(c.v === 'SWAP' && akira.length - 1 <= you.length));
+    const options = akira.filter(akiraCan);
     again = false;
     if (!options.length) {
       bark(stack ? 'akiraTakes' : 'akiraDraw');
@@ -471,7 +495,7 @@ async function akiraTurn() {
 }
 
 async function deceive(key) {
-  if (busy) return;
+  if (busy || !(inv[key] > 0)) return; // no card, no magic
   busy = true;
   if (key === 'pick' && picks === 2 && !await ask('A third Ice Pick will kill you', [['Stop', false], ['Do it', true]])) { busy = false; return render(); }
   inv[key]--;
@@ -513,6 +537,7 @@ async function turn(i) {
     if (!set) { busy = false; return render(); }
   }
   const n = set.length || 1;
+  if (i === null && !stack) lacks = color; // she noticed
   let again = i === null ? (await fly(true, stack || 1), take(you), false) : await playSet(you, akira, set, true);
   if (card) again = await counter(card, n, true, again);
   again = spend(again);
@@ -534,7 +559,7 @@ function start() {
   played = []; place(topCard);
   color = topCard.c; stack = 0; busy = false; mind = 0; picks = 0;
   shouted = { you: false, akira: false };
-  bonus = 0;
+  bonus = 0; lacks = null;
   $('uno').hidden = true;
   bark('start');
   render();

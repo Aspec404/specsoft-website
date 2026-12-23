@@ -14,7 +14,7 @@ function grab(el, key) {
   const mine = key === 'pick', onTarget = mine ? overMe : overAkira, aim = mine ? 'selfaim' : 'aiming';
   el.onclick = e => { if (!e.detail) deceive(key); }; // keyboard: Enter uses the card
   el.onpointerdown = down => {
-    if (busy || down.button) return;
+    if (busy || down.button || !(inv[key] > 0)) return;
     down.preventDefault();
     const ghost = Object.assign(document.createElement('img'), { src: `tfp-card-${key}.webp`, className: 'ghost', alt: '' });
     const move = e => {
@@ -34,6 +34,7 @@ function grab(el, key) {
     addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   };
 }
+for (const k in inv) inv[k] = Math.max(0, inv[k]); // repair saves that went below 0
 const renderPlain = render;
 render = () => {
   renderPlain();
@@ -42,7 +43,7 @@ render = () => {
     b.innerHTML = `<img src="tfp-card-${key}.webp" alt=""><b>${inv[key]}</b>`;
     b.title = `${name}: drag onto ${key === 'pick' ? 'your own hand' : 'Akira'}`;
     b.setAttribute('aria-label', `${name}, ${inv[key]} left`);
-    b.disabled = busy || !inv[key];
+    b.disabled = busy || !(inv[key] > 0);
     grab(b, key);
     return b;
   }));
