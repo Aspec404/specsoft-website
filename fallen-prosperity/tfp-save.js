@@ -38,12 +38,36 @@ ask = (title, options, extra) => {
   else if (!busy) autosave(snapshot()); // covers Kitty's shop
   return before.ask(title, options, extra);
 };
+// ---------- no escaping a loss ----------
+const SLOTS = [1, 2, 3];
+const wipeSlots = () => SLOTS.forEach(n => localStorage.removeItem(slotKey(n)));
+// old slots remember your scars: lost souls stay lost, spent Crosses stay spent
+function scar(hurt, crosses) {
+  SLOTS.forEach(n => {
+    const d = read(slotKey(n));
+    if (d) write(slotKey(n), { ...d, losses: Math.max(d.losses || 0, hurt), cross: Math.min(d.cross || 0, crosses) });
+  });
+}
+// punish the moment death starts, so refreshing or loading during the animation does nothing
+const barkBefore = bark;
+bark = (key, n) => {
+  if (key === 'youLose') scar(losses, cross);
+  if (key === 'devour' || key === 'iceDeath') {
+    saves.close();
+    if (cross > 0) { scar(0, cross - 1); autosave({ ...snapshot(), cross: cross - 1, losses: 0, match: null }); }
+    else { wipeSlots(); autosave({ ...snapshot(), level: 1, wins: 0, losses: 0, match: null }); }
+  }
+  return barkBefore(key, n);
+};
+
 // if you left during Akira's turn, she still gets it
 const resume = $('challenge').onclick;
 $('challenge').onclick = async () => { await resume(); if (pending) { pending = false; akiraTurn(); } };
 
 Object.assign(T, { 'Save and load': 'I-save at i-load', 'Autosave is on': 'Naka-on ang autosave', 'Slot': 'Slot', 'Empty': 'Walang laman',
-  'Save': 'I-save', 'Load': 'I-load', 'Delete': 'Burahin', 'New game': 'Bagong laro', 'Sure?': 'Sigurado?' });
+  'Save': 'I-save', 'Load': 'I-load', 'Delete': 'Burahin', 'New game': 'Bagong laro', 'Sure?': 'Sigurado?',
+  'Leaving a match costs 1 soul': 'Isang kaluluwa ang bayad sa pag-alis sa laban',
+  'Last soul: no loading. New game erases every slot': 'Huling kaluluwa: bawal mag-load. Buburahin ng bagong laro ang lahat ng slot' });
 
 const disk = Object.assign(document.createElement('button'), { id: 'disk', className: 'orb' });
 const saves = Object.assign(document.createElement('dialog'), { id: 'saves' });
@@ -60,11 +84,23 @@ function button(text, action, sure, off) {
 // loading restarts the page, so no half-finished turn leaks into the new game
 function restart(data) { if (write(AUTO, data)) { frozen = true; location.reload(); } }
 
+// walking out of a match (Load or New game) costs a soul; on your last soul it is death
+const lastSoul = () => started && losses >= 2;
+function leave(data) {
+  if (!started) return restart(data);
+  if (lastSoul()) { wipeSlots(); return restart(fresh()); }
+  const hurt = losses + 1;
+  scar(hurt, cross);
+  if (data.level === 1 && !data.match) return restart(data);
+  restart({ ...data, losses: Math.max(data.losses || 0, hurt), cross: Math.min(data.cross || 0, cross) });
+}
+
 function show() {
   const x = Object.assign(document.createElement('button'), { className: 'x', onclick: () => saves.close() });
   x.setAttribute('aria-label', 'Close');
   const title = document.createElement('h2'), note = document.createElement('p');
-  title.textContent = tr('Save and load'); note.textContent = tr('Autosave is on');
+  title.textContent = tr('Save and load'); note.textContent = tr(lastSoul() ? 'Last soul: no loading. New game erases every slot'
+    : started ? 'Leaving a match costs 1 soul' : 'Autosave is on');
   const rows = [1, 2, 3].map(n => {
     const d = read(slotKey(n)), row = document.createElement('section'), info = document.createElement('p');
     row.className = 'slot';
@@ -72,11 +108,11 @@ function show() {
     info.append(d ? `Level ${d.level}, ${d.coins} ${SET.lang === 'fil' ? 'barya' : 'coins'}, ${new Date(d.when).toLocaleDateString()}` : tr('Empty'));
     row.append(info,
       button('Save', () => { write(slotKey(n), read(AUTO) || fresh()); show(); }, d),
-      button('Load', () => restart(d), true, !d),
+      button('Load', () => leave(read(slotKey(n))), true, !d || lastSoul()),
       button('Delete', () => { localStorage.removeItem(slotKey(n)); show(); }, true, !d));
     return row;
   });
-  const again = button('New game', () => restart(fresh()), true);
+  const again = button('New game', () => leave(fresh()), true);
   again.className = 'new';
   saves.replaceChildren(x, title, note, ...rows, again);
 }

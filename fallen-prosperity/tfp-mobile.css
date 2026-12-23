@@ -1,0 +1,17 @@
+/* phone (portrait) fixes. Load after every other tfp css file. */
+body{height:var(--app-h,100dvh)!important;min-height:0!important}
+
+@media (orientation:portrait) and (max-width:600px){
+  /* sound, settings and save sit in one row beside Menu, off the stats text */
+  body>button.orb{top:6px!important;left:184px!important}
+  body>#mute{left:138px!important}
+  body>#disk{left:230px!important}
+  header{padding-top:54px!important}
+  #stats{font-size:.82rem}
+  #deck-tab{top:92px}
+
+  /* the hall: zoomed out so the counter, hallway and Kitty's table all fit */
+  #hall{overflow:hidden;display:flex;align-items:center;isolation:isolate}
+  #hall::before{content:"";position:absolute;inset:-30px;z-index:-1;background:url(tfp-hall.webp) center/cover;filter:blur(18px) brightness(.45)}
+  .stage{flex:none;width:180vw;margin-left:-51vw;transform:none;-webkit-mask:linear-gradient(#0000,#000 8%,#000 92%,#0000);mask:linear-gradient(#0000,#000 8%,#000 92%,#0000)}
+}
