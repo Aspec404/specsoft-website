@@ -14,9 +14,10 @@ const pick = a => a[Math.random() * a.length | 0];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 let wins = 0; // wins so far on this level
+let cross = 0; // Revival Crosses: each one saves your progress once
 const need = () => level <= 7 ? 1 : level <= 14 ? 2 : 3;
-// 0 = sleepy (level 1), 1 = full hard mode (level 9 and up)
-const skill = () => Math.min(1, (level - 1) / 8);
+// 0 = sleepy (level 1), 1 = full hard mode (level 8 and up)
+const skill = () => level >= 8 ? 1 : (level - 1) / 8;
 let mood = Math.random(); // rolled once per move, so The Mind stays truthful
 const smart = () => mood < skill();
 let level = 1, losses = 0, you, akira, topCard, color, stack, busy, sayId = 0;
@@ -255,7 +256,7 @@ function render() {
   clearTimeout(idle); // she naps if you take too long
   if (!busy && !document.body.classList.contains('lobby')) idle = setTimeout(() => bark('idle'), 30000);
   const [limit] = tier();
-  $('stats').textContent = `Level ${level} of 20${need() > 1 ? `   ★ ${wins}/${need()}` : ''}   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
+  $('stats').textContent = `Level ${level} of 20${need() > 1 ? `   ★ ${wins}/${need()}` : ''}${cross ? `   ✝ ${cross}` : ''}   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
   $('count').textContent = `Your hand: ${you.length} / ${limit}`;
   $('foe').replaceChildren(...akira.map(c => seeing ? face(c) : document.createElement('i')));
   $('foe').title = `Akira holds ${akira.length} cards`;
@@ -376,8 +377,38 @@ function fly(isYou, n) {
   }));
 }
 
+// from level 8 her draws are lucky: often the better of two cards
+const luckyDraw = () => {
+  const a = draw();
+  if (level < 8 || Math.random() > .75) return a;
+  const b = draw();
+  return worth(b) > worth(a) ? b : a;
+};
+// you lost everything: a Revival Cross shatters to save you, or it is back to level 1
+async function fall(title) {
+  losses = 0;
+  if (cross > 0) {
+    cross--;
+    shatter();
+    await wait(1600);
+    await ask('Round saved: your Revival Cross shattered', [['Get back up', 1]]);
+  } else {
+    level = 1; wins = 0;
+    await ask(title, [['Start over', 1]]);
+  }
+}
+function shatter() {
+  [330, 440, 660, 880].forEach((f, k) => setTimeout(() => beep(f, .35, 'sine'), k * 130));
+  if (calm()) return;
+  const el = Object.assign(document.createElement('div'), { textContent: '✝' });
+  el.style.cssText = 'position:fixed;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;font-size:45vmin;color:#ffe27a;text-shadow:0 0 30px #ffd54a,0 0 90px #39ff88';
+  document.body.append(el);
+  el.animate([{ scale: .2, rotate: '-30deg', opacity: 0 }, { scale: 1.1, rotate: '0deg', opacity: 1, offset: .35 },
+    { scale: 1, opacity: 1, offset: .7 }, { scale: 2.4, rotate: '20deg', opacity: 0 }], 1600).finished.then(() => el.remove());
+}
+
 function take(hand) {
-  hand.push(...deal(stack || 1));
+  hand.push(...(hand === akira ? Array.from({ length: stack || 1 }, luckyDraw) : deal(stack || 1)));
   stack = 0;
 }
 
@@ -405,8 +436,7 @@ async function over() {
   } else {
     bark('devour');
     await wait(1800);
-    await ask('Your soul was devoured', [['Start over', 1]]);
-    level = 1; losses = 0; wins = 0;
+    await fall('Your soul was devoured');
   }
   start();
   return true;
@@ -520,8 +550,7 @@ async function deceive(key) {
   if (key === 'pick' && ++picks === 3) {
     bark('iceDeath');
     await wait(2000);
-    await ask('The Ice Pick took you', [['Start over', 1]]);
-    level = 1; losses = 0; wins = 0; return start();
+    await fall('The Ice Pick took you'); return start();
   }
   if (key === 'pick') { you = deal(5); stack = 0; bark('ice'); }
   if (key === 'eye') { seeing = true; setTimeout(() => { seeing = false; render(); }, 5000); bark('eye'); }
@@ -534,9 +563,11 @@ async function openShop() {
   for (;;) {
     const key = await ask(`Kitty's shop. You have ${coins} coins`, [
       ...Object.entries(DECEPTION).map(([k, [icon, name, cost]]) => [`${icon} ${name} ${cost} (own ${inv[k]})`, k]),
+      [`✝ Revival Cross 100 (own ${cross})`, 'cross'],
       ['Leave', null]]);
     if (!key) return;
-    if (coins >= DECEPTION[key][2]) { coins -= DECEPTION[key][2]; inv[key]++; }
+    if (key === 'cross') { if (coins >= 100) { coins -= 100; cross++; } }
+    else if (coins >= DECEPTION[key][2]) { coins -= DECEPTION[key][2]; inv[key]++; }
   }
 }
 

@@ -69,7 +69,8 @@ Object.assign(T, {
   // pop-ups and buttons
   'Make Akira forget everything you told her?': 'Ipalimot kay Akira ang lahat ng sinabi mo?', 'You survived all 20 levels': 'Nalampasan mo ang 20 level',
   'Next round': 'Susunod na round', 'A third Ice Pick will kill you': 'Papatayin ka ng ikatlong Ice Pick', 'Stop': 'Tigil', 'Do it': 'Ituloy',
-  'The Ice Pick took you': 'Kinuha ka ng Ice Pick'
+  'The Ice Pick took you': 'Kinuha ka ng Ice Pick',
+  'Round saved: your Revival Cross shattered': 'Ligtas ka: nabasag ang Revival Cross mo', 'Get back up': 'Bumangon'
 });
 
 // lines with changing numbers or names
