@@ -150,3 +150,9 @@ body.walking .akira #sprite{visibility:visible}
 #challenge::before,#free::before{content:"✦ ";color:var(--neon)}
 #nevermind{opacity:.7}
 #chat{align-items:center}
+
+/* shout UNO */
+#uno{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:2;font-size:1.6rem;padding:20px 30px;background:var(--rose);border:3px solid var(--bone);box-shadow:0 0 30px var(--rose);overflow:hidden}
+#uno::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--bone);animation:drain 1.5s linear forwards}
+@keyframes drain{to{width:0}}
+#uno{background:none;border-style:solid;border-width:0 30px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 30px;border-radius:0;min-height:72px;padding:14px 8px;filter:drop-shadow(0 0 16px var(--rose))}

@@ -222,6 +222,36 @@ async function over() {
   return true;
 }
 
+// one card left: you get 1.5s to shout, Akira sometimes forgets
+let shouted = { you: false, akira: false };
+function shoutButton() {
+  return new Promise(resolve => {
+    const b = $('uno');
+    const done = ok => { clearTimeout(timer); b.hidden = true; resolve(ok); };
+    const timer = setTimeout(() => done(false), 1500);
+    b.onclick = () => done(true);
+    b.hidden = false;
+    b.focus();
+  });
+}
+async function uno() {
+  if (you.length !== 1) shouted.you = false;
+  else if (!shouted.you) {
+    shouted.you = true;
+    if (await shoutButton()) bark('youLast');
+    else { you.push(...deal(2)); bark('unoMissed'); }
+    render();
+  }
+  if (akira.length !== 1) shouted.akira = false;
+  else if (!shouted.akira) {
+    shouted.akira = true;
+    await wait(1200);
+    if (Math.random() < .25) { akira.push(...deal(2)); bark('akiraForgot'); }
+    else bark('akiraLast');
+    render();
+  }
+}
+
 async function akiraTurn() {
   let again = true;
   while (again) {
@@ -235,14 +265,14 @@ async function akiraTurn() {
     } else {
       const card = akiraChoice(), i = akira.indexOf(card), n = twins(akira, card);
       again = await playSet(akira, you, i, n, false);
-      if (akira.length === 1) bark('akiraLast');
-      else if (n > 1) bark('akiraMulti', n);
+      if (n > 1) bark('akiraMulti', n);
       else if (attack(card)) bark('akiraAttack', stack);
       else bark('akiraPlay');
       
     }
     if (await over()) return;
     render();
+    await uno();
   }
   if (mind) mind--;
   busy = false;
@@ -290,10 +320,12 @@ async function turn(i) {
   }
   const again = i === null ? (take(you), false) : await playSet(you, akira, i, n, true);
   if (await over()) return;
-  const moment = taken ? 'youTake' : !card ? 'youDraw' : you.length === 1 ? 'youLast' : n > 1 ? 'youMulti'
+  const moment = taken ? 'youTake' : !card ? 'youDraw' : n > 1 ? 'youMulti'
     : attack(card) ? 'youAttack' : { SWAP: 'youSwap', REFRESH: 'youRefresh', '⊘': 'youSkip', '⇄': 'youSkip' }[card.v];
   if (moment) bark(moment);
   
+  render();
+  await uno();
   if (again) busy = false;
   render();
   if (!again) akiraTurn();
@@ -304,6 +336,8 @@ function start() {
   do topCard = draw(); while (!/^\d$/.test(topCard.v));
   played = []; place(topCard);
   color = topCard.c; stack = 0; busy = false; mind = 0; picks = 0;
+  shouted = { you: false, akira: false };
+  $('uno').hidden = true;
   bark('start');
   render();
 }
