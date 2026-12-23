@@ -30,7 +30,7 @@ let atts = [], pendingImgs = [];
 const modes = () => ({ think: false, search: false, ...LS('sa.modes', {}) });   // Deep research is Superior only (the server enforces it)
 const THINK = 'Think through the problem step by step, double-check your work, then give a clear final answer.';
 const backend = () => LS('sa.dev', null) ? 'direct' : LAUNCH;
-const CFG = () => ({ nick: '', expr: true, typing: true, persona: '', enter: true, enterM: false, autotitle: true, memOn: true, recall: true, automem: true, notif: false, sound: false, shortcuts: true, len: 'normal', emo: 'normal', fs: 1, art: true, grid: true, calm: false, legacy: false, ...LS('sa.cfg', {}) });
+const CFG = () => ({ nick: '', expr: true, typing: true, persona: '', enter: true, enterM: false, autotitle: true, memOn: true, recall: true, automem: true, notif: false, sound: false, shortcuts: true, len: 'normal', emo: 'normal', fs: 1, art: true, grid: true, calm: false, legacy: false, showCredits: true, ...LS('sa.cfg', {}) });
 const PERSONAS = [
   { id: 'custom', n: 'Use my custom one', i: 'pen', p: '' },
   { id: 'spectra', n: 'Spectra (Default)', i: 'spark', p: '' },
@@ -463,7 +463,7 @@ async function ask(h, onTok, signal, onMeta) {
     url = window.SPECSOFT_CONFIG.SUPABASE_URL + '/functions/v1/spectra-chat'; hd.Authorization = 'Bearer ' + s.access_token; hd.apikey = window.SPECSOFT_CONFIG.SUPABASE_ANON_KEY;
     const imgs = pendingImgs; pendingImgs = [];
     const nm = (CFG().nick || (($('[data-user-name]') || {}).textContent || '')).trim().slice(0, 20);
-    const md3 = modes(); body = { messages: h, persona: persona().id, custom: persona().id === 'custom' ? (CFG().persona || '').slice(0, 400) : '', model: model().id, think: !!md3.think && !md3.research, search: !!md3.search, law: !!md3.law, research: !!md3.research, nick: nm, hour: new Date().getHours(), memory: CFG().memOn ? mem().map(m => m.t) : [], recent: recentCtx(), style: { len: CFG().len, emo: CFG().emo } }; if (imgs.length) body.images = imgs;
+    const md3 = modes(); body = { messages: h, persona: persona().id, custom: persona().id === 'custom' ? (CFG().persona || '').slice(0, 400) : '', model: model().id, think: !!md3.think && !md3.research, search: !!md3.search, research: !!md3.research, nick: nm, hour: new Date().getHours(), memory: CFG().memOn ? mem().map(m => m.t) : [], recent: recentCtx(), style: { len: CFG().len, emo: CFG().emo } }; if (imgs.length) body.images = imgs;
   }
   if (window.SpectraBond && window.SpectraBond.takeThanks && window.SpectraBond.takeThanks()) body.thanks = true;   // reply to a gift just sent to Spectra
   const r = await fetch(url, { method: 'POST', headers: hd, signal, body: JSON.stringify(body) });
@@ -475,7 +475,6 @@ async function ask(h, onTok, signal, onMeta) {
   const gerr = r.headers.get('X-Spectra-Gift-Error'); if (gerr) console.warn('Spectra could not gift credits. Error code:', gerr, '(open the spectra-chat function logs in Supabase for the full message)');
   if (!r.ok || !r.body) { const tx = await r.text().catch(() => ''); throw new Error(errCode(r.status, tx, !!body.images)); }
   if (onMeta && r.headers.get('X-Spectra-Search') === 'failed') onMeta({ nosearch: 1 });
-  if (r.headers.get('X-Spectra-Search') === 'law-failed') toast('Law search did not work this time');
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
   for (; ;) {
     const { done, value } = await rd.read(); if (done) return;
@@ -542,7 +541,7 @@ async function sendMsg(t, gift) { if (window.SpectraVoice) window.SpectraVoice.u
   if (im.length) Object.defineProperty(um, '_imgs', { value: im.map(a => a.data), enumerable: false, writable: true });
   cur.messages.push(um); const chat = cur; atts = []; drawAtt(); const ai = { role: 'assistant', content: '' }; cur.messages.push(ai);
   input.value = ''; input.style.height = 'auto'; renderList(); renderChat(); setBusy(true); setMood(toneMood(t) || 'thinking');
-  const el = msgsEl.lastElementChild; el.classList.add('live'); const body = el.querySelector('.sa-b'); let raw = '', mm = null; const wm = modes(), web = backend() === 'supabase' && (wm.research || wm.search || wm.law);
+  const el = msgsEl.lastElementChild; el.classList.add('live'); const body = el.querySelector('.sa-b'); let raw = '', mm = null; const wm = modes(), web = backend() === 'supabase' && (wm.research || wm.search);
   body.innerHTML = '<span class="sa-dots"><i></i><i></i><i></i></span>';
   const stat = makeStatus(el, body, web ? (wm.research ? 'research' : 'searching') : (wm.think && !wm.research) ? 'reasoning' : 'thinking');
   const onMeta = j => {
@@ -768,7 +767,7 @@ document.addEventListener('keydown', e => {
 const pBtn = $('#saPersona'), pMenu = $('#saPMenu');
 const drawP = () => { pBtn.title = 'Tools · ' + persona().n + ' · ' + model().n; pBtn.setAttribute('aria-label', 'Tools and persona: ' + persona().n); pBtn.classList.toggle('alt', persona().id !== 'spectra' || model().id !== '3.5'); };
 const attEl = $('#saAtt'), fileIn = $('#saFile');
-const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['research', 'search', 'Deep research'], ['law', 'search', 'Law search (US)'], ['think', 'brain', 'Deep reasoning']];
+const TOOLS = [['file', 'clip', 'Attach image or file'], ['shot', 'shot', 'Take a screenshot'], ['asset', 'cube', 'Upload from Assets'], ['search', 'globe', 'Web search'], ['research', 'search', 'Deep research'], ['think', 'brain', 'Deep reasoning']];
 function drawMenu(sub) {
   const m = modes(), back = '<button type="button" data-back="1"><span>\u2039 Back</span></button>';
   if (sub === 'persona') {
@@ -780,7 +779,7 @@ function drawMenu(sub) {
       '<div class="sa-sep"></div><button type="button" data-persona="1">' + ico('spark') + '<span>Persona: ' + persona().n + '</span><em>\u203a</em></button>';   /* the Model row was removed: the message box has its own model selector now */
   }
 }
-const MODE_META = { think: ['brain', 'Deep reasoning'], search: ['globe', 'Web search'], research: ['search', 'Deep research'], law: ['search', 'Law search (US)'] };
+const MODE_META = { think: ['brain', 'Deep reasoning'], search: ['globe', 'Web search'], research: ['search', 'Deep research'] };
 const modeChips = () => Object.keys(MODE_META).filter(k => modes()[k]).map(k => '<span class="sa-ac mode">' + ico(MODE_META[k][0]) + '<span>' + MODE_META[k][1] + '</span><button data-m="' + k + '" aria-label="Turn off">\u00d7</button></span>').join('');
 function drawAtt() {
   attEl.innerHTML = modeChips() +
@@ -812,19 +811,18 @@ async function screenshot() {
 function setMode(k) {
   const m = modes(), on = !m[k], n = { ...m, [k]: on };
   if (on && k === 'research' && !SUPER) return toast('Deep research is for Superior members');
-  if (on && k === 'search') { n.research = false; n.law = false; }
-  if (on && k === 'law') { n.search = false; n.research = false; }
-  if (on && k === 'research') { n.law = false; n.search = false; n.think = false; }
+  if (on && k === 'search') n.research = false;
+  if (on && k === 'research') { n.search = false; n.think = false; }
   SS('sa.modes', n); drawAtt();
   if (on && k !== 'think' && backend() === 'direct') return toast(MODE_META[k][1] + ' needs the SPECSOFT backend (dev mode skips it)');
-  toast(MODE_META[k][1] + (on ? ' on' + (k === 'search' ? ' (10 credits)' : k === 'research' || k === 'law' ? ' (10 credits)' : '') : ' off'));
+  toast(MODE_META[k][1] + (on ? ' on' + (k === 'search' ? ' (10 credits)' : k === 'research' ? ' (10 credits)' : '') : ' off'));
   if (on) input.focus();
 }
 function tool(t) {
   if (t === 'file') fileIn.click();
   else if (t === 'shot') screenshot();
   else if (t === 'asset') { openModal('a'); modal.dataset.pick = '1'; qEl.placeholder = 'Pick a saved snippet to attach'; }
-  else if (t === 'think' || t === 'search' || t === 'research' || t === 'law') setMode(t);
+  else if (t === 'think' || t === 'search' || t === 'research') setMode(t);
 }
 ['#saAssets', '#saLibrary', '#saSearch'].forEach(s => $(s).addEventListener('click', () => { modal.dataset.pick = ''; }));
 res.addEventListener('click', e => {
@@ -1030,10 +1028,11 @@ const PANES = {
     const u = freshLeft(), ok = !!u;
     const pct = ok ? Math.min(100, Math.round(Math.max(u.limit - u.left, 0) / u.limit * 100)) : 0;
     return sec('This window') +
+      r('Show credit counter', 'The little bar at the top. Your count is still tracked when it is hidden.', sw('showCredits', CFG().showCredits)) +
       r('Superior', SUPER ? '500 credits every 7 hours, Deep research and Lumen 5 early access are on for you.' : 'Superior members get 500 credits every 7 hours, Deep research and Lumen 5 early access.', SUPER ? '<span class="sx-n sx-gold">ACTIVE</span>' : '<span class="sx-n">Not active</span>') +
       '<div class="sx-r col"><div class="sx-t"><b>' + (ok ? u.left + ' of ' + u.limit + ' credits left' : 'Send a message to see your count') + '</b><span id="sxReset"></span></div><div class="sx-bar"><i style="width:' + pct + '%"></i></div></div>' +
       sec('What things cost') +
-      r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">10 credits</span>') + r('Law search', 'US laws only.', '<span class="sx-n">10 credits</span>') + r('Deep research', 'Superior only.', '<span class="sx-n">10 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
+      r('Normal message', '', '<span class="sx-n">1 credit</span>') + r('Web search', '', '<span class="sx-n">10 credits</span>') + r('Deep research', 'Superior only.', '<span class="sx-n">10 credits</span>') + r('Deep reasoning', '', '<span class="sx-n">3 credits</span>') + r('Sending images', 'Added to any of the above.', '<span class="sx-n">+1 credit</span>') +
       '<div class="sx-empty">Your count refreshes after every message. Credits reset 7 hours after your first message of a window.</div>';
   },
   data() {
@@ -1129,7 +1128,7 @@ sxPane.addEventListener('change', e => {
   if (t.dataset.sw) {
     const k = t.dataset.sw; if (k === 'bugchat') return;
     if (k === 'notif' && t.checked) return askNotif(t);
-    putCfg(k, t.checked); if (k === 'sound' && t.checked) blip(); if (k === 'memOn') drawSx();
+    putCfg(k, t.checked); if (k === 'sound' && t.checked) blip(); if (k === 'memOn') drawSx(); if (k === 'showCredits') paintCredits();
   } else if (t.id === 'sxImp') { importData(t.files[0]); t.value = ''; }
 });
 sxPane.addEventListener('input', e => { const t = e.target; if (t.dataset.txt) putCfg(t.dataset.txt, t.value.slice(0, t.dataset.txt === 'nick' ? 20 : 400)); });
@@ -1228,7 +1227,7 @@ function paintCredits() {
     c.addEventListener('click', () => openSettings('usage')); top.appendChild(c);
   }
   const u = freshLeft();
-  if (!u) { c.hidden = true; return; }
+  if (!u || !CFG().showCredits) { c.hidden = true; return; }
   const used = Math.max(u.limit - u.left, 0), pct = Math.min(100, Math.round(used / u.limit * 100));
   c.hidden = false; c.title = u.left + ' of ' + u.limit + ' credits left';
   c.querySelector('.sa-cr-t').innerHTML = (SUPER ? CROWN + ' ' : '') + (+u.left) + ' / ' + (+u.limit);
