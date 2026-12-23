@@ -207,7 +207,7 @@ function render() {
   $('foe').replaceChildren(...akira.map(c => seeing ? face(c) : document.createElement('i')));
   $('foe').title = `Akira holds ${akira.length} cards`;
   drawPile();
-  $('info').textContent = `Akira: ${akira.length} cards. Color: ${SUITS[color][0]} ${SUITS[color][1]}` + (stack ? `. Incoming: +${stack}` : '');
+  $('info').textContent = `Akira: ${akira.length} cards. Color: ${SUITS[color][0]} ${SUITS[color][1]}` + (stack ? `. Incoming: +${stack}` : '') + (bonus ? `. Bonus turns: ${bonus}` : '');
   if (mind) { const next = akiraChoice(); $('info').textContent += `. Her mind: ${next ? (next.c === null ? '' : SUITS[next.c][0] + ' ') + next.v.replace('+?', '+???') + (twins(akira, next) > 1 ? ' x' + twins(akira, next) : '') : 'draw'}`; }
   const before = new Map([...$('hand').children].map(e => [e.card, e.getBoundingClientRect()]));
   $('hand').replaceChildren(...you.map((c, i) => {
@@ -377,6 +377,45 @@ async function uno() {
   }
 }
 
+// throw 2+ special cards together and each one needs its own ⊘/⇄ to stop it
+let bonus = 0; // extra turns still owed to whoever is playing
+async function counter(card, n, isYou, again) {
+  if (n < 2 || !['+2', '⊘', '⇄'].includes(card.v)) return again;
+  const thrower = isYou ? you : akira, target = isYou ? akira : you;
+  if (!thrower.length) return again; // that was their last card
+  const guards = target.filter(c => c.v === '⊘' || c.v === '⇄');
+  const bouncing = stack && card.v !== '+2'; // passing a stack back: all or nothing
+  let k = Math.min(guards.length, n);
+  if (bouncing && k < n) k = 0;
+  render();
+  if (k && isYou) await wait(700);
+  else if (k) k = await ask(`Akira threw ${n}× ${card.v}. Block how many?`, [
+    ...Array.from({ length: k }, (_, i) => [`Block ${i + 1}`, i + 1]).filter(([, v]) => !bouncing || v === n),
+    ['Let it hit', 0]]);
+  for (const g of guards.slice(0, k)) {
+    target.splice(target.indexOf(g), 1);
+    await toss(g, (!isYou && [...$('hand').children].find(e => e.card === g)) || $('sprite'));
+    topCard = g; color = g.c; place(g); drawPile();
+  }
+  const who = isYou ? 'Akira' : 'You';
+  if (k) say(`${who} blocked ${k} of ${n}.`);
+  if (card.v === '+2' || bouncing) {
+    if (k === n) return true; // whole stack flies back to the thrower
+    stack -= card.v === '+2' ? 2 * k : 0;
+    return false;
+  }
+  const landed = n - k;
+  bonus = Math.max(0, landed - 1);
+  return landed > 0;
+}
+// spends a saved turn, or drops them once the other side has to answer a stack
+function spend(again) {
+  if (again) return true;
+  if (bonus && !stack) { bonus--; return true; }
+  bonus = 0;
+  return false;
+}
+
 async function akiraTurn() {
   let again = true;
   while (again) {
@@ -391,12 +430,14 @@ async function akiraTurn() {
     } else {
       const card = akiraChoice(), i = akira.indexOf(card), n = twins(akira, card);
       again = await playSet(akira, you, i, n, false);
+      again = await counter(card, n, false, again);
       if (n > 1) bark('akiraMulti', n);
       else if (attack(card)) bark('akiraAttack', stack);
       else if (card.v === 'COLOR') bark('akiraColor', SUITS[color][0]);
       else bark('akiraPlay');
       
     }
+    again = spend(again);
     if (await over()) return;
     render();
     await uno();
@@ -445,7 +486,9 @@ async function turn(i) {
       ...Array.from({ length: have }, (_, k) => [`Drop ${k + 1}`, k + 1]), ['Cancel', 0]]);
     if (!n) { busy = false; return render(); }
   }
-  const again = i === null ? (await fly(true, stack || 1), take(you), false) : await playSet(you, akira, i, n, true);
+  let again = i === null ? (await fly(true, stack || 1), take(you), false) : await playSet(you, akira, i, n, true);
+  if (card) again = await counter(card, n, true, again);
+  again = spend(again);
   if (await over()) return;
   const moment = taken ? 'youTake' : !card ? 'youDraw' : n > 1 ? 'youMulti'
     : attack(card) ? 'youAttack' : { COLOR: 'youColor', SWAP: 'youSwap', REFRESH: 'youRefresh', '⊘': 'youSkip', '⇄': 'youSkip' }[card.v];
@@ -464,6 +507,7 @@ function start() {
   played = []; place(topCard);
   color = topCard.c; stack = 0; busy = false; mind = 0; picks = 0;
   shouted = { you: false, akira: false };
+  bonus = 0;
   $('uno').hidden = true;
   bark('start');
   render();
