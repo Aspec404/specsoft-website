@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const TIERS = [[20,15],[18,13],[16,11],[15,10],[13,8]]; // [hand limit, +??? cap]
+const TIERS = [[35,15],[18,13],[16,11],[15,10],[13,8]]; // [hand limit, +??? cap]
 const SUITS = [['Violet','☾'],['Bone','✦'],['Ash','▲'],['Rose','♥']];
 const MOODS = {
   X: ['smirk', 'stare'], HI: ['reach'], HEART: ['dreamy', 'giggle', 'yandere'], CHECK: ['smirk', 'wink'],
@@ -242,9 +242,24 @@ function render() {
   }));
 }
 
-function ask(title, options) {
+// 20-level bar shown after a win; the fill grows into the level you just cleared
+function progress(done) {
+  const box = document.createElement('section');
+  box.className = 'progress';
+  box.setAttribute('aria-label', `${done} of 20 levels cleared`);
+  box.innerHTML = `<p>${done} / 20 LEVELS</p><span class="track"><span class="rail"><i class="fill" style="width:${done * 5}%"></i>${
+    [4, 8, 12, 16, 20].map(n => `<i class="gem${done >= n ? ' on' : ''}" style="left:${n * 5}%"></i>`).join('')}</span></span>`;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    box.querySelector('.fill').animate([{ width: `${(done - 1) * 5}%` }, { width: `${done * 5}%` }],
+      { duration: 900, delay: 200, easing: 'ease-out', fill: 'backwards' });
+  return box;
+}
+
+function ask(title, options, extra) {
   const d = $('ask');
   d.querySelector('h2').textContent = title;
+  d.querySelector('.progress')?.remove();
+  if (extra) d.querySelector('h2').after(extra);
   d.oncancel = e => e.preventDefault();
   return new Promise(resolve => {
     d.querySelector('div').replaceChildren(...options.map(([label, val]) => {
@@ -336,10 +351,10 @@ async function over() {
     coins += 30; inv[prize]++;
     await wait(1800);
     if (level === 20) {
-      await ask('You survived all 20 levels', [['Play again', 1]]);
+      await ask('You survived all 20 levels', [['Play again', 1]], progress(20));
       level = 1; losses = 0;
     } else {
-      await ask(`Round won: +30 coins and ${DECEPTION[prize][1]}`, [['Next level', 1]]);
+      await ask(`Round won: +30 coins and ${DECEPTION[prize][1]}`, [['Next level', 1]], progress(level));
       level++;
     }
   } else if (++losses < 3) {
@@ -355,13 +370,13 @@ async function over() {
   return true;
 }
 
-// one card left: you get 1.5s to shout, Akira sometimes forgets
+// one card left: you get 1s to shout, Akira sometimes forgets
 let shouted = { you: false, akira: false };
 function shoutButton() {
   return new Promise(resolve => {
     const b = $('uno');
     const done = ok => { clearTimeout(timer); b.hidden = true; resolve(ok); };
-    const timer = setTimeout(() => done(false), 1500);
+    const timer = setTimeout(() => done(false), 1000);
     b.onclick = () => done(true);
     b.hidden = false;
     b.focus();

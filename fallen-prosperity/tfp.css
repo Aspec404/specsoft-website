@@ -153,7 +153,7 @@ body.walking .akira #sprite{visibility:visible}
 
 /* shout UNO */
 #uno{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:2;font-size:1.6rem;padding:20px 30px;background:var(--rose);border:3px solid var(--bone);box-shadow:0 0 30px var(--rose);overflow:hidden}
-#uno::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--bone);animation:drain 1.5s linear forwards}
+#uno::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--bone);animation:drain 1s linear forwards}
 @keyframes drain{to{width:0}}
 #uno{background:none;border-style:solid;border-width:0 30px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 30px;border-radius:0;min-height:72px;padding:14px 8px;filter:drop-shadow(0 0 16px var(--rose))}
 
@@ -183,3 +183,12 @@ body.walking .akira #sprite{visibility:visible}
 @media (min-width:900px) and (orientation:landscape){
 .akira #who{top:calc(12% + 30px);left:calc(50% + 228px);translate:0 calc(-100% + 6px);z-index:2}
 }
+
+/* level progress bar, built on the sprite bar */
+.progress{width:min(360px,70vw);margin:12px auto 0}
+.progress p{font-weight:700;letter-spacing:.12em;margin-bottom:6px}
+.progress .track{display:block;height:38px;border-style:solid;border-width:0 24px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 24px}
+.progress .rail{display:block;position:relative;top:14px;height:10px;background:#35323f}
+.progress .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8b8796,#fff);box-shadow:0 0 8px #fff9}
+.progress .gem{position:absolute;top:50%;width:11px;height:11px;translate:-50% -50%;rotate:45deg;background:#08060d;border:2px solid #eeeaf5}
+.progress .gem.on{background:#fff;border-color:#08060d;box-shadow:0 0 0 1px #fff}
