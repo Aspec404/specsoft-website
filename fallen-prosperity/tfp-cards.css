@@ -32,7 +32,6 @@ main>section:last-of-type{position:relative;z-index:1}
 
 /* very short screens (phones held sideways): slimmer hand and dialogue so nothing collides */
 @media (max-height:500px){
-  #hand .card{zoom:.6}
   #hand{padding:8px 8px 6px}
   header{padding-top:8px}
   #stats{padding:2px}
@@ -41,3 +40,40 @@ main>section:last-of-type{position:relative;z-index:1}
   .akira #who{display:none}
   .akira #say,.akira #say.glitch{min-height:42px;padding-top:4px;padding-bottom:6px;font-size:.85rem}
 }
+
+/* ---------- bigger hand (--k is set by tfp-layout.js). Real sizes, not zoom, so dragging stays accurate ---------- */
+#hand .card{zoom:1;width:calc(78px * var(--k,1));height:calc(114px * var(--k,1))}
+#hand .card span{font-size:calc(2rem * var(--k,1))}
+#hand .card span.long{font-size:calc(.8rem * var(--k,1))}
+#hand .card span::before{font-size:calc(3.2rem * var(--k,1))}
+#hand .card b{font-size:calc(.75rem * var(--k,1))}
+
+/* ---------- deception tray ---------- */
+#tray{gap:14px;padding:10px 12px 14px;width:116px;align-items:center;max-height:82dvh;overflow-x:hidden;scrollbar-width:none;background:radial-gradient(120% 60% at 50% 0,#4c1d95cc,#0000 70%),#08060df2;border:1.5px solid #c79bff;border-right:0;border-radius:20px 0 0 20px;box-shadow:-8px 0 30px #a855f766,inset 0 0 24px #a855f744}
+#tray::before{content:"✦ DECEIT ✦";font-size:.68rem;font-weight:700;letter-spacing:.14em;color:#e9d5ff;text-shadow:0 0 8px var(--neon)}
+#tray button{width:82px;isolation:isolate;--aura:#a855f7;--aura2:#ff4f9a}
+#tray button:has(img[src*="pick"]){--aura:#38bdf8;--aura2:#e0f7ff}
+#tray button:has(img[src*="eye"]){--aura:#22e58a;--aura2:#d9ff5c}
+#tray button:has(img[src*="mind"]){--aura:#d946ef;--aura2:#6d5cff}
+#tray button::before{content:"";position:absolute;inset:-9px;z-index:-1;border-radius:18px;background:conic-gradient(var(--aura),#0000 25%,var(--aura2) 50%,#0000 75%,var(--aura));filter:blur(9px)}
+#tray button::after{content:"";position:absolute;inset:-6px -4px;pointer-events:none;background:radial-gradient(circle,var(--aura2) 0 2px,#0000 3px) 0 0/31px 43px,radial-gradient(circle,var(--aura) 0 1.5px,#0000 2.5px) 13px 9px/23px 29px;-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 100%,#000);mask:radial-gradient(closest-side,#0000 70%,#000 100%,#000)}
+#tray img{filter:drop-shadow(0 0 6px var(--aura)) drop-shadow(0 4px 6px #000)}
+#tray button:hover img,#tray button:focus-visible img{filter:drop-shadow(0 0 14px var(--aura)) brightness(1.2)}
+#tray b{right:-4px;bottom:-4px;z-index:1;min-width:22px;background:#08060d;border:2px solid var(--aura);box-shadow:0 0 10px var(--aura)}
+#tray button:disabled{opacity:.45}
+#tray button:disabled::before,#tray button:disabled::after{display:none}
+#tray button:disabled img{filter:grayscale(1)}
+#deck-tab{box-shadow:0 0 16px var(--neon)}
+.ghost[src*="pick"]{filter:drop-shadow(0 0 18px #38bdf8) drop-shadow(0 0 36px #38bdf8)}
+.ghost[src*="eye"]{filter:drop-shadow(0 0 18px #22e58a) drop-shadow(0 0 36px #22e58a)}
+.ghost[src*="mind"]{filter:drop-shadow(0 0 18px #d946ef) drop-shadow(0 0 36px #6d5cff)}
+@property --turn{syntax:"<angle>";inherits:false;initial-value:0deg}
+@media (prefers-reduced-motion:no-preference){
+  #tray button:not(:disabled)::before{background:conic-gradient(from var(--turn),var(--aura),#0000 25%,var(--aura2) 50%,#0000 75%,var(--aura));animation:swirl 3s linear infinite}
+  #tray button:not(:disabled)::after{animation:rise 2.6s linear infinite}
+  #tray button:not(:disabled) img{animation:float 2.8s ease-in-out infinite}
+  @keyframes swirl{to{--turn:360deg}}
+  @keyframes rise{to{background-position:0 -43px,13px -20px}}
+  @keyframes float{50%{transform:translateY(-4px)}}
+}
+@media (max-width:500px){#tray{width:96px;gap:12px}#tray button{width:66px}#tray::before{font-size:.58rem}}
