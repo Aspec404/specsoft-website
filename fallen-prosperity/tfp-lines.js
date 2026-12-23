@@ -53,3 +53,18 @@ function bark(key, n) {
   const fill = t => t.replace('{n}', n);
   return say(fill(line[0]), fill(line[1]), line[2]);
 }
+
+// extra silly lines: same moment, same face, more chaos
+Object.entries({
+  akiraPlay: ['Behold. A rectangle.', 'I practiced that flick all night.', 'My card is prettier than yours.'],
+  akiraAttack: ['Special delivery! +{n}.', 'Collect them all, sweetie. +{n}.', 'No refunds. +{n}.'],
+  akiraDraw: ['This deck is bullying me.', 'I meant to do that.', 'Card shopping. Do not judge.'],
+  akiraTakes: ['I did not want to win anyway!', 'My hands are too small for this!'],
+  youAttack: ['I am telling the turtle.', 'My lawyer is a skeleton. Beware.'],
+  youDraw: ['Fishing again, sweetie?', 'The deck does not love you like I do.'],
+  youTake: ['Look, you are building a house.', 'So many cards. So few braincells.'],
+  youWin: ['The lag. It was the lag.', 'My halo was in my eyes!'],
+  youLose: ['Skill issue, sweetheart.', 'Cry. I will collect the tears.'],
+  unoMissed: ['Cat got your tongue? Kitty says no.', 'You had ONE job.'],
+  idle: ['Did you fall asleep in MY hotel?', 'I aged a hundred years waiting.']
+}).forEach(([key, says]) => says.forEach(s => LINES[key].push([LINES[key][0][0], s, LINES[key][0][2]])));

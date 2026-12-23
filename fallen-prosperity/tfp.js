@@ -95,14 +95,38 @@ const akiraChoice = () => {
   return options.find(attack) || options.find(c => c.c !== null) || options[0];
 };
 
-function render() {
-  clearTimeout(idle); // she naps if you take too long
-  if (!busy && !document.body.classList.contains('lobby')) idle = setTimeout(() => bark('idle'), 30000);
-  const [limit] = tier();
-  $('stats').textContent = `Level ${level} of 20   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
-  $('count').textContent = `Your hand: ${you.length} / ${limit}`;
-  $('foe').replaceChildren(...akira.map(c => seeing ? face(c) : document.createElement('i')));
-  $('foe').title = `Akira holds ${akira.length} cards`;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// thrown card spins from the hand (or from Akira) onto the pile
+function toss(card, source) {
+  if (calm()) return;
+  const a = source.getBoundingClientRect(), b = $('pile').getBoundingClientRect(), c = face(card);
+  const ax = a.left + a.width / 2, ay = a.top + a.height * (source.id === 'sprite' ? .65 : .5);
+  const x = b.left + b.width / 2 - ax, y = b.top + b.height / 2 - ay;
+  c.style.cssText = `zoom:1;position:fixed;z-index:2;pointer-events:none;left:${ax - 39}px;top:${ay - 57}px`;
+  if (source.id !== 'sprite') source.style.visibility = 'hidden';
+  document.body.append(c);
+  return c.animate([
+    { translate: '0 0', scale: 1, rotate: '0deg' },
+    { translate: `${x / 2}px ${y / 2 - 70}px`, scale: 1.3, rotate: '200deg', offset: .55 },
+    { translate: `${x}px ${y}px`, scale: 1, rotate: `${360 + (Math.random() * 30 - 15)}deg` }
+  ], { duration: 480, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'both' }).finished.then(() => c.remove());
+}
+
+// cards glide to their new spot; new ones slide in from the right
+function slide(before) {
+  if (calm()) return;
+  const box = $('hand'), cards = [...box.children];
+  if (before.size && cards.some(e => !before.has(e.card))) box.scrollLeft = box.scrollWidth;
+  cards.forEach(e => {
+    const old = before.get(e.card), dx = old ? old.left - e.getBoundingClientRect().left : 60;
+    if (Math.abs(dx) < 1) return;
+    e.animate([{ translate: `${dx}px ${old ? 0 : -24}px`, opacity: old ? 1 : 0 }, { translate: '0 0', opacity: 1 }],
+      { duration: 350, easing: 'ease-out' });
+  });
+}
+
+function drawPile() {
   $('pile').replaceChildren(...played.slice(-8).map(card => {
     const el = face(card);
     el.style.setProperty('--spin', card.r + 'deg');
@@ -111,10 +135,23 @@ function render() {
     return el;
   }));
   $('pile').dataset.n = `${played.length - 1} placed`;
+}
+
+function render() {
+  clearTimeout(idle); // she naps if you take too long
+  if (!busy && !document.body.classList.contains('lobby')) idle = setTimeout(() => bark('idle'), 30000);
+  const [limit] = tier();
+  $('stats').textContent = `Level ${level} of 20   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
+  $('count').textContent = `Your hand: ${you.length} / ${limit}`;
+  $('foe').replaceChildren(...akira.map(c => seeing ? face(c) : document.createElement('i')));
+  $('foe').title = `Akira holds ${akira.length} cards`;
+  drawPile();
   $('info').textContent = `Akira: ${akira.length} cards. Color: ${SUITS[color][0]} ${SUITS[color][1]}` + (stack ? `. Incoming: +${stack}` : '');
   if (mind) { const next = akiraChoice(); $('info').textContent += `. Her mind: ${next ? (next.c === null ? '' : SUITS[next.c][0] + ' ') + next.v.replace('+?', '+???') + (twins(akira, next) > 1 ? ' x' + twins(akira, next) : '') : 'draw'}`; }
+  const before = new Map([...$('hand').children].map(e => [e.card, e.getBoundingClientRect()]));
   $('hand').replaceChildren(...you.map((c, i) => {
     const el = face(c);
+    el.card = c;
     const ok = !busy && playable(c);
     el.setAttribute('aria-disabled', !ok);
     if (twins(you, c) > 1) el.dataset.n = twins(you, c);
@@ -122,6 +159,8 @@ function render() {
     el.oncontextmenu = e => { e.preventDefault(); inspect(c); };
     return el;
   }));
+  slide(before);
+  $('sort').disabled = busy;
   $('draw').textContent = stack ? `Take +${stack}` : 'Draw';
   $('draw').disabled = $('back').disabled = busy;
   $('tray').replaceChildren(...Object.entries(DECEPTION).map(([key, [icon, name]]) => {
@@ -152,8 +191,10 @@ function ask(title, options) {
 // plays a card; returns true if the same player goes again
 async function play(hand, other, i, isYou) {
   const [card] = hand.splice(i, 1);
+  await toss(card, (isYou && [...$('hand').children].find(e => e.card === card)) || $('sprite'));
   topCard = card;
   place(card);
+  drawPile();
   if (card.c !== null) color = card.c;
   const best = () => [0,1,2,3].sort((a, b) =>
     hand.filter(c => c.c === b).length - hand.filter(c => c.c === a).length)[0];
@@ -190,12 +231,14 @@ async function play(hand, other, i, isYou) {
 function fly(isYou, n) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const from = $('draw').getBoundingClientRect(), to = $(isYou ? 'hand' : 'sprite').getBoundingClientRect();
-  const x = to.left + to.width / 2 - (from.left + from.width / 2);
+  const last = isYou && $('hand').lastElementChild?.getBoundingClientRect();
+  const aim = last ? Math.min(last.right + 40, to.right - 40) : to.left + to.width / 2;
+  const x = aim - (from.left + from.width / 2);
   const y = to.top + to.height * (isYou ? .5 : .65) - (from.top + from.height / 2);
   return Promise.all(Array.from({ length: Math.min(n, 8) }, (_, k) => {
     const c = document.createElement('div');
     c.className = 'card back';
-    c.style.cssText = `position:fixed;z-index:2;pointer-events:none;left:${from.left + from.width / 2 - 39}px;top:${from.top + from.height / 2 - 57}px`;
+    c.style.cssText = `zoom:1;position:fixed;z-index:2;pointer-events:none;left:${from.left + from.width / 2 - 39}px;top:${from.top + from.height / 2 - 57}px`;
     document.body.append(c);
     const move = c.animate([
       { translate: '0 0', scale: 1, rotate: '0deg' },
@@ -366,6 +409,12 @@ function start() {
 }
 
 $('draw').onclick = () => turn(null);
+// by color, then number; wilds go last
+$('sort').onclick = () => {
+  if (busy) return;
+  you.sort((a, b) => (a.c ?? 4) - (b.c ?? 4) || a.v.localeCompare(b.v, undefined, { numeric: true }));
+  render();
+};
 const ost = new Audio('tfp-ost.mp3?v=10');
 ost.loop = true; ost.volume = .5;
 const music = () => ost.play().catch(() => {}); // browsers only allow this after a tap

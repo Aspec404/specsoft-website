@@ -156,3 +156,7 @@ body.walking .akira #sprite{visibility:visible}
 #uno::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--bone);animation:drain 1.5s linear forwards}
 @keyframes drain{to{width:0}}
 #uno{background:none;border-style:solid;border-width:0 30px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 30px;border-radius:0;min-height:72px;padding:14px 8px;filter:drop-shadow(0 0 16px var(--rose))}
+
+/* sort button */
+#count{display:inline-block;vertical-align:middle;margin-right:10px}
+#sort{vertical-align:middle;background:none;border-style:solid;border-width:0 18px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 18px;border-radius:0;padding:5px 8px;font-size:.85rem}
