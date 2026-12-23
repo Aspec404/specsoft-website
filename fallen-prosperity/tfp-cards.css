@@ -77,3 +77,7 @@ main>section:last-of-type{position:relative;z-index:1}
   @keyframes float{50%{transform:translateY(-4px)}}
 }
 @media (max-width:500px){#tray{width:96px;gap:12px}#tray button{width:66px}#tray::before{font-size:.58rem}}
+
+/* 6 and 9: underlined, sometimes upside down (the line turns with the number) */
+.card i.six{display:inline-block;font-style:normal;line-height:1;padding-bottom:.06em;border-bottom:.1em solid currentColor}
+.card i.six.flip{rotate:180deg}

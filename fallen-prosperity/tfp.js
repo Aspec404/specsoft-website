@@ -29,14 +29,16 @@ function draw() {
 const deal = n => Array.from({ length: n }, draw);
 const attack = c => ['+2','+4','+?'].includes(c.v);
 const playable = c => stack ? attack(c) || c.v === '⇄' || c.v === '⊘'
-  : c.c === null || c.c === color || c.v === topCard.v;
+  : c.c === null || c.c === color || rank(c.v) === rank(topCard.v);
 
+// a 6 is a 9 upside down, so they count as the same number
+const rank = v => v === '9' ? '6' : v;
 // same color + same number drop together. Two colors can join only if EACH has a pair
-const mates = (hand, card) => card.c === null ? [card] : hand.filter(c => c.c === card.c && c.v === card.v);
+const mates = (hand, card) => card.c === null ? [card] : hand.filter(c => c.c === card.c && rank(c.v) === rank(card.v));
 function combo(hand, card) {
   const own = mates(hand, card);
   if (own.length < 2 || !/^\d$/.test(card.v)) return own;
-  return hand.filter(c => c.v === card.v && c.c !== null && mates(hand, c).length > 1);
+  return hand.filter(c => rank(c.v) === rank(card.v) && c.c !== null && mates(hand, c).length > 1);
 }
 // tapped card goes first, one of its color goes last so that color stays on the table
 function order(set, first) {
@@ -68,8 +70,11 @@ function face(card) {
   const el = document.createElement('button');
   el.className = 'card ' + (card.c === null ? 'wild' : 'c' + card.c);
   const label = card.v === '+?' ? '+???' : card.v;
-  const corner = label + (card.c === null ? '' : ' ' + SUITS[card.c][1]);
-  el.innerHTML = `<b>${corner}</b><span class="${label.length > 2 ? 'long' : ''}">${label}</span><b class="low">${corner}</b>`;
+  // 6 and 9 are underlined, and each one may land upside down
+  const num = /^[69]$/.test(card.v)
+    ? `<i class="six${(card.flip ??= Math.random() < .5) ? ' flip' : ''}">${card.v}</i>` : label;
+  const corner = num + (card.c === null ? '' : ' ' + SUITS[card.c][1]);
+  el.innerHTML = `<b>${corner}</b><span class="${label.length > 2 ? 'long' : ''}">${num}</span><b class="low">${corner}</b>`;
   el.setAttribute('aria-label', (card.c === null ? 'Wild' : SUITS[card.c][0]) + ' ' + label);
   tilt(el);
   return el;
