@@ -17,7 +17,7 @@ let level = 1, losses = 0, you, akira, topCard, color, stack, busy, sayId = 0;
 const tier = () => TIERS[Math.floor((level - 1) / 4)];
 
 function draw() {
-  if (Math.random() < .14) return { v: pick(['+4', '+?', 'REFRESH', 'SWAP']), c: null };
+  if (Math.random() < .18) return { v: pick(['+4', '+?', 'REFRESH', 'SWAP', 'COLOR', 'COLOR']), c: null };
   return { v: pick(['0','1','2','3','4','5','6','7','8','9','+2','⇄','⊘']), c: Math.random() * 4 | 0 };
 }
 const deal = n => Array.from({ length: n }, draw);
@@ -91,7 +91,8 @@ const place = card => { card.r = Math.random() * 30 - 15; played.push(card); };
 
 const akiraChoice = () => {
   const options = akira.filter(c => playable(c) && !(c.v === 'SWAP' && akira.length - 1 <= you.length));
-  return options.find(attack) || options[0];
+  // she saves her wild cards for when she needs them
+  return options.find(attack) || options.find(c => c.c !== null) || options[0];
 };
 
 function render() {
@@ -185,6 +186,26 @@ async function play(hand, other, i, isYou) {
   return !stack && (card.v === '⊘' || card.v === '⇄');
 }
 
+// card backs glide from the draw deck to whoever is drawing
+function fly(isYou, n) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const from = $('draw').getBoundingClientRect(), to = $(isYou ? 'hand' : 'sprite').getBoundingClientRect();
+  const x = to.left + to.width / 2 - (from.left + from.width / 2);
+  const y = to.top + to.height * (isYou ? .5 : .65) - (from.top + from.height / 2);
+  return Promise.all(Array.from({ length: Math.min(n, 8) }, (_, k) => {
+    const c = document.createElement('div');
+    c.className = 'card back';
+    c.style.cssText = `position:fixed;z-index:2;pointer-events:none;left:${from.left + from.width / 2 - 39}px;top:${from.top + from.height / 2 - 57}px`;
+    document.body.append(c);
+    const move = c.animate([
+      { translate: '0 0', scale: 1, rotate: '0deg' },
+      { translate: `${x / 2}px ${y / 2 - 50}px`, scale: 1.15, rotate: isYou ? '8deg' : '-8deg', offset: .5 },
+      { translate: `${x}px ${y}px`, scale: isYou ? 1 : .45, rotate: '0deg' }
+    ], { duration: 550, delay: k * 110, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+    return move.finished.then(() => c.remove());
+  }));
+}
+
 function take(hand) {
   hand.push(...deal(stack || 1));
   stack = 0;
@@ -239,14 +260,14 @@ async function uno() {
   else if (!shouted.you) {
     shouted.you = true;
     if (await shoutButton()) bark('youLast');
-    else { you.push(...deal(2)); bark('unoMissed'); }
+    else { bark('unoMissed'); await fly(true, 2); you.push(...deal(2)); }
     render();
   }
   if (akira.length !== 1) shouted.akira = false;
   else if (!shouted.akira) {
     shouted.akira = true;
     await wait(1200);
-    if (Math.random() < .25) { akira.push(...deal(2)); bark('akiraForgot'); }
+    if (Math.random() < .25) { bark('akiraForgot'); await fly(false, 2); akira.push(...deal(2)); }
     else bark('akiraLast');
     render();
   }
@@ -261,12 +282,14 @@ async function akiraTurn() {
     again = false;
     if (!options.length) {
       bark(stack ? 'akiraTakes' : 'akiraDraw');
+      await fly(false, stack || 1);
       take(akira);
     } else {
       const card = akiraChoice(), i = akira.indexOf(card), n = twins(akira, card);
       again = await playSet(akira, you, i, n, false);
       if (n > 1) bark('akiraMulti', n);
       else if (attack(card)) bark('akiraAttack', stack);
+      else if (card.v === 'COLOR') bark('akiraColor', SUITS[color][0]);
       else bark('akiraPlay');
       
     }
@@ -318,10 +341,10 @@ async function turn(i) {
       ...Array.from({ length: have }, (_, k) => [`Drop ${k + 1}`, k + 1]), ['Cancel', 0]]);
     if (!n) { busy = false; return render(); }
   }
-  const again = i === null ? (take(you), false) : await playSet(you, akira, i, n, true);
+  const again = i === null ? (await fly(true, stack || 1), take(you), false) : await playSet(you, akira, i, n, true);
   if (await over()) return;
   const moment = taken ? 'youTake' : !card ? 'youDraw' : n > 1 ? 'youMulti'
-    : attack(card) ? 'youAttack' : { SWAP: 'youSwap', REFRESH: 'youRefresh', '⊘': 'youSkip', '⇄': 'youSkip' }[card.v];
+    : attack(card) ? 'youAttack' : { COLOR: 'youColor', SWAP: 'youSwap', REFRESH: 'youRefresh', '⊘': 'youSkip', '⇄': 'youSkip' }[card.v];
   if (moment) bark(moment);
   
   render();

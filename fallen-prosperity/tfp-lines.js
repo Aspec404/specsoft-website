@@ -14,6 +14,8 @@ const LINES = (() => {
     akiraLast: set('HEART', 'Akira holds up one card.', 'UNO! Scared?', 'Say goodbye to your lead, sweetie.'),
     unoMissed: set('GLEE', 'Akira points at your lonely card.', 'You forgot to shout! Two more, sweetie.', 'Too slow! +2 for you.'),
     akiraForgot: set('PEEK', 'Akira was busy staring at you.', 'Wait, I forgot to say it! ...+2.', 'That was your fault. You distracted me.'),
+    akiraColor: set('CHECK', 'Akira repaints the table.', '{n} suits me better.', 'Now it is {n}, sweetie.'),
+    youColor: set('Q', 'Akira watches the color change.', 'Running to a new color?', 'Sneaky, sweetheart.'),
     youLast: set('EX', 'Akira counts your cards.', 'One? Already?!', 'Wait, wait. Not so fast.'),
     youAttack: set('OW', 'Akira scowls.', 'Rude, sweetheart.', 'Is that how you treat a lady?', 'Oh, you have claws.'),
     youMulti: set('EX', 'Akira blinks.', 'Where did all of those come from?', 'Greedy, greedy.'),
