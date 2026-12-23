@@ -1,0 +1,12 @@
+#tray{top:50%;right:0;translate:110% -50%;gap:8px;padding:8px 6px;background:#08060de6;border:1px solid var(--neon);border-right:0;border-radius:14px 0 0 14px;max-height:80dvh;overflow-y:auto;transition:translate .25s}
+#tray.open{translate:0 -50%}
+#tray button{position:relative;flex:none;width:74px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
+#tray img{display:block;width:100%;pointer-events:none;filter:drop-shadow(0 4px 6px #000)}
+#tray button:hover img{translate:-4px 0;filter:drop-shadow(0 0 8px var(--neon))}
+#tray b{position:absolute;right:0;bottom:0;background:var(--neon);border-radius:9px;padding:0 6px;font-size:.8rem}
+#deck-tab{position:fixed;right:0;top:64px;z-index:1;border-right:0;border-radius:10px 0 0 10px;padding:8px 10px}
+body.lobby #deck-tab{visibility:hidden}
+.ghost{position:fixed;z-index:4;width:96px;pointer-events:none;translate:-50% -50%;rotate:-6deg;filter:drop-shadow(0 12px 14px #000)}
+body.aiming #sprite{filter:drop-shadow(0 0 24px var(--neon)) brightness(1.1)}
+body.aiming.locked #sprite{filter:drop-shadow(0 0 30px var(--rose)) brightness(1.25)}
+@media (max-height:700px){#tray button{width:56px}}

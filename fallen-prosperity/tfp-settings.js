@@ -1,5 +1,5 @@
 // Settings page. Loads after tfp.js and wraps its functions, so the game code stays untouched.
-const SET = Object.assign({ ost: 50, sfx: 70, hand: 'line', shake: true, track: true, lang: 'en' },
+const SET = Object.assign({ ost: 50, sfx: 70, hand: 'line', shake: true, track: true, scan: true, lang: 'en' },
   (() => { try { return JSON.parse(localStorage.getItem('tfp-settings')); } catch {} })());
 
 // ---------- Filipino ----------
@@ -54,7 +54,7 @@ const T = {
   'Your soul was devoured': 'Nilamon ang kaluluwa mo',
   // settings
   'Settings': 'Mga Setting', 'OST volume': 'Lakas ng musika', 'SFX volume': 'Lakas ng sound effects', 'Card handling': 'Ayos ng baraha', 'Horizontal line': 'Tuwid na linya', 'Bended curve': 'Nakakurba',
-  'Screen shake': 'Pagyanig ng screen', 'Cursor tracking': 'Pagsunod sa cursor', 'Language': 'Wika', 'Close': 'Isara'
+  'Screen shake': 'Pagyanig ng screen', 'Cursor tracking': 'Pagsunod sa cursor', 'CRT scanlines': 'CRT na guhit', 'Language': 'Wika', 'Close': 'Isara'
 };
 Object.entries(FIL).forEach(([k, list]) => list.forEach((s, i) => { T[LINES[k][i][1]] = s; }));
 LINES.chat.flat().forEach((l, i) => { T[l[1]] = CHAT_FIL[i]; });
@@ -123,6 +123,7 @@ panel.innerHTML = '<h2 data-t>Settings</h2>'
   + row('Card handling', '<select name="hand"><option value="line" data-t>Horizontal line</option><option value="curve" data-t>Bended curve</option></select>')
   + row('Screen shake', '<input type="checkbox" name="shake">')
   + row('Cursor tracking', '<input type="checkbox" name="track">')
+  + row('CRT scanlines', '<input type="checkbox" name="scan">')
   + row('Language', '<select name="lang"><option value="en">English</option><option value="fil">Filipino</option></select>')
   + '<button type="button" aria-label="Close"></button>';
 document.body.append(gear, panel);
@@ -130,6 +131,7 @@ document.body.append(gear, panel);
 function apply() {
   ost.volume = SET.ost / 100;
   document.documentElement.classList.toggle('notrack', !SET.track);
+  document.documentElement.classList.toggle('noscan', !SET.scan);
   document.documentElement.lang = SET.lang;
   document.querySelectorAll('[data-t], #talk, #free, #nevermind, #sort, #shuffle, #uno, #chat button').forEach(el => {
     el.dataset.en ??= el.textContent;

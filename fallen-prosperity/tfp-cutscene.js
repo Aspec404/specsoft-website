@@ -70,10 +70,6 @@ addEventListener('keydown', e => {
   if (typed === '777') { typed = ''; meme('777'); }
 });
 
-// a test button in settings, works on phones too
-const test = Object.assign(document.createElement('label'), { innerHTML: '<span>Test 777 cutscene</span><select><option>...</option><option>Play</option></select>' });
-test.querySelector('select').onchange = e => { e.target.selectedIndex = 0; jackpot(); };
-panel.append(test);
 
 // confetti, coins, sparkles and flying 7s
 function party(box) {

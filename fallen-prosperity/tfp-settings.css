@@ -31,3 +31,4 @@ dialog#settings{background:none;border:24px solid transparent;border-image:url(t
 #hand{overflow-y:hidden;scrollbar-width:none}
 #hand::-webkit-scrollbar{display:none}
 #hand.curve{padding:18px 18px 36px}
+html.noscan body::after{display:none}
