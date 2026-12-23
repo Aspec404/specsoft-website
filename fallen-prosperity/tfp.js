@@ -598,7 +598,7 @@ $('challenge').onclick = async () => {
   if (!started) await lines(INTRO);
   scene(false, false);
   $('back').disabled = false;
-  if (started) return render();
+  if (started) { say('Akira looks up.', 'Back already, sweetie?', 'HEART'); return render(); }
   started = true; start();
 };
 $('nevermind').onclick = () => $('back').onclick();

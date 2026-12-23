@@ -168,3 +168,13 @@ body.walking .akira #sprite{visibility:visible}
 #hand .card.facedown{background:#12081f;border-color:var(--neon)}
 #hand .card.facedown>*{visibility:hidden}
 #hand .card.facedown::after{content:"";position:absolute;inset:18% 12% 30%;background:conic-gradient(var(--bone) 33%,var(--ash) 0 66%,var(--neon) 0);clip-path:polygon(50% 0,100% 100%,82% 100%,50% 36%,18% 100%,0 100%);border-radius:0;padding:0;top:18%;right:12%}
+
+/* wide screens: lower counter, bigger Akira, dialogue beside her */
+@media (min-width:900px) and (orientation:landscape){
+:root{--line:65vh;--line:65dvh}
+.table{height:calc(var(--bh) * .1)}
+.akira{top:72px}
+.akira #who,.akira #say,.akira #say.glitch{position:absolute;left:calc(50% + 210px);margin:0}
+.akira #who{top:12%}
+.akira #say,.akira #say.glitch{top:calc(12% + 30px);width:min(380px,50% - 225px)}
+}
