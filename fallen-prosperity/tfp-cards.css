@@ -6,7 +6,7 @@ main>section:last-of-type{position:relative;z-index:1}
 #info:empty{display:none}
 .table #draw,.table #pile,.table #pile .card{zoom:1;width:calc(var(--cardh,128px) * .7);height:var(--cardh,128px)}
 .table #draw{padding-bottom:6px;font-size:.75rem}
-#pile::after{bottom:-16px}
+#pile::after{bottom:calc(var(--cardh,128px) * .2 - 15px)}
 
 /* ---------- card faces ---------- */
 .card{border:3px solid #f4f0ff;border-radius:11px;background:radial-gradient(120% 80% at 20% 0,#fff5,#0000 45%),linear-gradient(155deg,var(--a),var(--z) 75%);overflow:hidden}
