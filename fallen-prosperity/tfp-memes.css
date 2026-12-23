@@ -1,0 +1,7 @@
+/* one smooth offset for the whole scene, so the room, Akira and the cards move together */
+body{background-position:calc(50% + var(--sx,0px)) calc(var(--line) - var(--bh) * .769 + var(--sy,0px));transition:none}
+.stage{transform:translate(var(--sx,0px),var(--sy,0px)) scale(1.04);transition:none}
+#sprite,.table{translate:var(--sx,0px) var(--sy,0px);transition:none}
+#sprite{pointer-events:auto}
+#meme{position:fixed;left:50%;top:38%;translate:-50% -50%;z-index:4;width:92vw;pointer-events:none;font:400 clamp(3rem,14vw,7rem) 'Rubik Glitch';color:#fff;text-shadow:4px 0 var(--neon),-4px 0 var(--rose),0 0 20px #000}
+#meme small{display:block;font:700 1.2rem 'Chakra Petch'}

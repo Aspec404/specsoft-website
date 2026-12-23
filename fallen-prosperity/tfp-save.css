@@ -1,0 +1,8 @@
+#disk{position:fixed;left:110px;top:52px;z-index:2;width:40px;height:40px;font-size:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eeeaf5' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 4h13l3 3v13H4z'/%3E%3Cpath d='M8 4v5h7V4M7 20v-6h10v6'/%3E%3C/svg%3E") center/55% no-repeat #111014}
+dialog#saves{width:min(380px,94vw);max-height:92dvh;overflow-x:hidden;background:none;border:24px solid transparent;border-image:url(tfp-set-panel.webp) 40 fill/24px}
+#saves .slot{display:flex;align-items:center;gap:4px;margin-top:10px;text-align:left}
+#saves .slot p{flex:1;font-size:.85rem}
+#saves .slot p b{display:block;font-size:1rem}
+#saves button{font-size:.85rem;color:var(--bone)}
+#saves .x{position:absolute;top:0;right:0;width:30px;height:30px;min-height:0;padding:0;border:0;border-image:none;background:url(tfp-set-x.webp) center/70% no-repeat}
+#saves .new{margin-top:14px}

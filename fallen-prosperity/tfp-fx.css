@@ -1,0 +1,12 @@
+.fx{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;display:grid;place-items:center}
+.fx.pick{box-shadow:inset 0 0 90px 30px #bde8ff}
+.fx.pick svg{width:100%;height:100%;stroke:#eaf8ff;stroke-width:.4;fill:none;filter:drop-shadow(0 0 4px #7cc8ff)}
+.fx.eye{background:#0008}
+.fx.eye i{width:70vmin;height:70vmin;rotate:45deg;border-radius:100% 0;background:radial-gradient(circle,#000 0 9%,var(--neon) 10% 22%,#fff 23%);box-shadow:0 0 50px var(--neon)}
+.fx.mind{background:radial-gradient(circle,#0000 20%,#3b0a6bcc)}
+.fx.mind i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;border:3px solid #0000;border-top-color:var(--neon);border-bottom-color:var(--rose)}
+.fx.mind p{background:#fff;color:#08060d;border-radius:40px;padding:14px 26px;font-weight:700;font-size:1.3rem;box-shadow:0 0 30px var(--neon)}
+.fx.jackpot{align-content:center;gap:14px;background:radial-gradient(circle,#0000 25%,#0b7a3bcc);box-shadow:inset 0 0 70px #39ff88}
+.reels{display:flex;justify-content:center;gap:10px}
+.reels b{width:24vw;max-width:110px;padding:10px 0;font:400 4rem 'Rubik Glitch';color:#e01b4c;background:#fff;border:5px solid #ffd54a;border-radius:12px}
+.fx.jackpot p{font:700 clamp(1.4rem,6vw,2.6rem) 'Chakra Petch';color:#ffd54a;text-shadow:0 3px 0 #000}

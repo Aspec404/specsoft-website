@@ -1,0 +1,33 @@
+#gear{position:fixed;left:62px;top:52px;z-index:2;width:40px;height:40px}
+#settings{width:min(380px,92vw);max-height:92dvh}
+#settings h2{margin-bottom:8px}
+#settings label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px;text-align:left;font-weight:700}
+#settings input,#settings select{accent-color:#7c3aed;font:inherit}
+#settings input[type=range]{width:45%}
+#settings input[type=checkbox]{width:22px;height:22px}
+#hand.curve{padding-top:18px;padding-bottom:28px}
+#hand.curve .card{margin-inline:-6px;transform:perspective(500px) translateY(calc(var(--up,0px) + var(--arc,0px))) rotate(var(--fan,0deg)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+html.notrack{--px:0px!important;--py:0px!important}
+html.notrack .card{--rx:0deg!important;--ry:0deg!important}
+
+/* sprite skin */
+dialog#settings{background:none;border:24px solid transparent;border-image:url(tfp-set-panel.webp) 40 fill/24px;overflow-x:hidden}
+#settings h2{display:flex;justify-content:center;align-items:center;gap:8px}
+#settings h2::before{content:"";width:28px;height:34px;background:url(tfp-set-bunny.webp) center/contain no-repeat}
+#settings button{position:absolute;top:0;right:0;width:30px;height:30px;min-height:0;padding:0;border:0;border-image:none;background:url(tfp-set-x.webp) center/70% no-repeat}
+#settings input[type=checkbox]{appearance:none;width:32px;height:32px;background:url(tfp-set-check_off.webp) center/80% no-repeat;cursor:pointer}
+#settings input[type=checkbox]:checked{background:url(tfp-set-check_on.webp) center/contain no-repeat}
+#settings input[type=range]{appearance:none;background:none;height:28px}
+#settings input[type=range]::-webkit-slider-runnable-track{height:8px;background:#17151d;border-radius:4px}
+#settings input[type=range]::-moz-range-track{height:8px;background:#17151d;border-radius:4px}
+#settings input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:26px;margin-top:-9px;background:url(tfp-set-knob.webp) center/contain no-repeat}
+#settings input[type=range]::-moz-range-thumb{width:22px;height:26px;border:0;border-radius:0;background:url(tfp-set-knob.webp) center/contain no-repeat}
+#settings select{appearance:none;width:55%;color:var(--bone);background:url(tfp-set-arrow.webp) right 2px center/12px no-repeat #17151d;border:1px solid var(--bone);border-radius:6px;padding:6px 18px 6px 10px}
+#gear{font-size:0;background:url(tfp-set-gear.webp) center/58% no-repeat #111014}
+#mute{font-size:0;background:url(tfp-set-sound.webp) center/62% no-repeat #111014aa}
+#mute.off{background-image:url(tfp-set-muted.webp);opacity:1!important}
+
+/* no scrollbars on the hand; padding keeps the fanned cards from getting clipped */
+#hand{overflow-y:hidden;scrollbar-width:none}
+#hand::-webkit-scrollbar{display:none}
+#hand.curve{padding:18px 18px 36px}

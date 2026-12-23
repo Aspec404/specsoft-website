@@ -1,0 +1,9 @@
+#cut{position:fixed;inset:0;z-index:4;background:#000;overflow:hidden;cursor:pointer}
+#cut img{position:absolute;left:50%;bottom:0;translate:-50% 0;height:92%;max-width:none;transform-origin:50% 25%}
+#cut p{position:absolute;left:50%;bottom:8%;translate:-50% 0;width:min(560px,92vw);background:#08060dee;border:2px solid var(--bone);border-radius:10px;padding:16px;font-size:1.15rem}
+#cut small{position:absolute;right:14px;top:14px;color:var(--ash)}
+#cut::before,#cut::after{content:"";position:absolute;left:0;right:0;height:9%;background:#000;z-index:1}
+#cut::before{top:0}#cut::after{bottom:0}
+#cut p,#cut small{z-index:2}
+.fx.jackpot{z-index:5}
+#uno{z-index:6}

@@ -57,7 +57,7 @@ $('chat').onsubmit = async e => {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/spectra-chat`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'akira', message, history: mem.log, memories: mem.facts })
+        body: JSON.stringify({ mode: 'akira', message, history: mem.log, memories: mem.facts, lang: SET.lang })
       });
       status = res.status;
       data = await res.json();
