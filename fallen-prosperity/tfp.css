@@ -160,3 +160,11 @@ body.walking .akira #sprite{visibility:visible}
 /* sort button */
 #count{display:inline-block;vertical-align:middle;margin-right:10px}
 #sort{vertical-align:middle;background:none;border-style:solid;border-width:0 18px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 18px;border-radius:0;padding:5px 8px;font-size:.85rem}
+
+/* drag + flip */
+#shuffle{vertical-align:middle;margin-left:6px;background:none;border-style:solid;border-width:0 18px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 18px;border-radius:0;padding:5px 8px;font-size:.85rem}
+#hand .card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#hand .card.grab{z-index:3;scale:1.08;cursor:grabbing;transition:none;box-shadow:0 16px 18px #000c}
+#hand .card.facedown{background:#12081f;border-color:var(--neon)}
+#hand .card.facedown>*{visibility:hidden}
+#hand .card.facedown::after{content:"";position:absolute;inset:18% 12% 30%;background:conic-gradient(var(--bone) 33%,var(--ash) 0 66%,var(--neon) 0);clip-path:polygon(50% 0,100% 100%,82% 100%,50% 36%,18% 100%,0 100%);border-radius:0;padding:0;top:18%;right:12%}

@@ -113,17 +113,78 @@ function toss(card, source) {
   ], { duration: 480, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'both' }).finished.then(() => c.remove());
 }
 
-// cards glide to their new spot; new ones slide in from the right
+// cards glide to their new spot; new ones slide in face down on the right, then flip
 function slide(before) {
   if (calm()) return;
-  const box = $('hand'), cards = [...box.children];
+  const box = $('hand'), cards = [...box.children], now = Date.now();
   if (before.size && cards.some(e => !before.has(e.card))) box.scrollLeft = box.scrollWidth;
+  let fresh = 0;
   cards.forEach(e => {
-    const old = before.get(e.card), dx = old ? old.left - e.getBoundingClientRect().left : 60;
-    if (Math.abs(dx) < 1) return;
-    e.animate([{ translate: `${dx}px ${old ? 0 : -24}px`, opacity: old ? 1 : 0 }, { translate: '0 0', opacity: 1 }],
-      { duration: 350, easing: 'ease-out' });
+    e.card.born ??= now + fresh++ * 90;
+    const age = now - e.card.born, old = before.get(e.card);
+    if (age < 660) { // timed from birth, so a quick re-render can't cut the flip off
+      e.classList.add('facedown');
+      setTimeout(() => e.classList.remove('facedown'), Math.max(0, 480 - age));
+      e.animate([{ translate: '60px -24px', opacity: 0 }, { translate: '0 0', opacity: 1 }],
+        { duration: 300, delay: -age, easing: 'ease-out', fill: 'backwards' });
+      e.animate([{ rotate: 'y 0deg' }, { rotate: 'y 90deg' }, { rotate: 'y 0deg' }], { duration: 360, delay: 300 - age });
+      return;
+    }
+    const dx = old ? old.left - e.getBoundingClientRect().left : 0;
+    if (Math.abs(dx) > 1) e.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 350, easing: 'ease-out' });
   });
+}
+
+// grab a card and move it: mouse drags right away, touch holds first so swiping still scrolls
+function draggable(el, card) {
+  el.onpointerdown = down => {
+    if (busy || down.button) return;
+    const box = $('hand'), touch = down.pointerType === 'touch';
+    const grab = down.clientX - el.getBoundingClientRect().left;
+    let held = false, moved = false;
+    const lift = () => { held = true; el.classList.add('grab'); };
+    const timer = touch && setTimeout(lift, 250);
+    const block = e => { if (held) e.preventDefault(); };
+    const move = e => {
+      const far = Math.abs(e.clientX - down.clientX) > 8;
+      if (!held) {
+        if (!far) return;
+        if (touch) return end(); // a swipe, let it scroll
+        lift();
+      }
+      if (!el.isConnected) return end();
+      moved ||= far;
+      const view = box.getBoundingClientRect();
+      if (e.clientX > view.right - 30) box.scrollLeft += 12;
+      if (e.clientX < view.left + 30) box.scrollLeft -= 12;
+      const mid = n => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; };
+      // move the neighbours around the held card
+      let n;
+      while ((n = el.previousElementSibling) && e.clientX < mid(n)) box.insertBefore(n, el.nextSibling);
+      while ((n = el.nextElementSibling) && e.clientX > mid(n)) box.insertBefore(n, el);
+      el.style.translate = '';
+      el.style.translate = `${e.clientX - grab - el.getBoundingClientRect().left}px -8px`;
+    };
+    const end = e => {
+      clearTimeout(timer);
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
+      removeEventListener('touchmove', block);
+      if (!held) return;
+      el.classList.remove('grab');
+      el.style.translate = '';
+      el.dragged = true;
+      setTimeout(() => { el.dragged = false; });
+      if (moved && el.isConnected) { you = [...box.children].map(c => c.card); render(); }
+      else if (touch && e?.type === 'pointerup') inspect(card); // held still = look closer
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+    addEventListener('touchmove', block, { passive: false });
+  };
+  el.oncontextmenu = e => { e.preventDefault(); if (e.pointerType !== 'touch' && !el.classList.contains('grab')) inspect(card); };
 }
 
 function drawPile() {
@@ -155,12 +216,12 @@ function render() {
     const ok = !busy && playable(c);
     el.setAttribute('aria-disabled', !ok);
     if (twins(you, c) > 1) el.dataset.n = twins(you, c);
-    el.onclick = () => ok && turn(i);
-    el.oncontextmenu = e => { e.preventDefault(); inspect(c); };
+    el.onclick = () => ok && !el.dragged && turn(i);
+    draggable(el, c);
     return el;
   }));
   slide(before);
-  $('sort').disabled = busy;
+  $('sort').disabled = $('shuffle').disabled = busy;
   $('draw').textContent = stack ? `Take +${stack}` : 'Draw';
   $('draw').disabled = $('back').disabled = busy;
   $('tray').replaceChildren(...Object.entries(DECEPTION).map(([key, [icon, name]]) => {
@@ -409,6 +470,14 @@ function start() {
 }
 
 $('draw').onclick = () => turn(null);
+$('shuffle').onclick = () => {
+  if (busy) return;
+  for (let i = you.length - 1; i > 0; i--) {
+    const j = Math.random() * (i + 1) | 0;
+    [you[i], you[j]] = [you[j], you[i]];
+  }
+  render();
+};
 // by color, then number; wilds go last
 $('sort').onclick = () => {
   if (busy) return;
