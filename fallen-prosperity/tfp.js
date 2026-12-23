@@ -636,3 +636,11 @@ $('door').onclick = e => { // locked for now: just rattle
 };
 // start the view on the counter (matters on upright phones)
 $('hall').scrollTo($('enter').offsetLeft - innerWidth / 2, ($('hall').scrollHeight - innerHeight) / 2);
+
+// the room drifts after your mouse (skipped on touch and reduced motion)
+addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || calm()) return;
+  const root = document.documentElement.style;
+  root.setProperty('--px', (e.clientX / innerWidth - .5) * 32 + 'px');
+  root.setProperty('--py', (e.clientY / innerHeight - .5) * 12 + 'px');
+});

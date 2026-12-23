@@ -192,3 +192,10 @@ body.walking .akira #sprite{visibility:visible}
 .progress .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8b8796,#fff);box-shadow:0 0 8px #fff9}
 .progress .gem{position:absolute;top:50%;width:11px;height:11px;translate:-50% -50%;rotate:45deg;background:#08060d;border:2px solid #eeeaf5}
 .progress .gem.on{background:#fff;border-color:#08060d;box-shadow:0 0 0 1px #fff}
+
+/* cursor parallax: art is 4% bigger so its edges never show */
+:root{--px:0px;--py:0px}
+body{background-size:auto calc(var(--bh) * 1.04);background-position:calc(50% + var(--px)) calc(var(--line) - var(--bh) * .769 + var(--py));transition:background-position .35s ease-out}
+.stage{transform:translate(var(--px),var(--py)) scale(1.04);transition:transform .35s ease-out}
+#sprite{translate:calc(var(--px) * .6) var(--py);transition:translate .35s ease-out}
+.table{translate:var(--px) var(--py);transition:translate .35s ease-out}
