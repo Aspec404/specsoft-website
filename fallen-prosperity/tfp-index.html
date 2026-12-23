@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Fallen Prosperity</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Rubik+Glitch&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tfp.css?v=17">
+</head>
+<body>
+<div id="hall">
+  <div class="stage">
+    <button id="enter" class="spot" style="left:32%;top:51%" aria-label="Play cards at the counter"></button>
+    <button id="shop" class="spot" style="left:80%;top:84%" aria-label="Kitty's shop, at the card table"></button>
+    <button id="door" class="spot locked" style="left:80%;top:50%" aria-label="Hallway, locked"></button>
+  </div>
+</div>
+<button id="back" aria-label="Menu: back to the hall"></button>
+<button id="mute" class="orb" aria-label="Mute music">♪</button>
+<nav id="tray" aria-label="Deception cards"></nav>
+<div id="view" hidden></div>
+<header>
+  <h1>The Fallen Prosperity</h1>
+  <p id="stats"></p>
+</header>
+<main>
+  <section class="akira" aria-label="Akira">
+    <img id="sprite" src="tfp-akira-smirk.webp" alt="Akira holding her cards">
+    <p id="who">Akira</p>
+    <p id="say" aria-live="polite"></p>
+    <div id="foe"></div>
+  </section>
+  <section class="table">
+    <button id="draw" class="card back">Draw</button>
+    <div id="pile"></div>
+  </section>
+  <section aria-label="Your hand">
+    <p id="info"></p>
+    <p id="count"></p>
+    <div id="hand"></div>
+  </section>
+</main>
+<nav id="choices" aria-label="At the counter" hidden>
+  <button id="challenge">Challenge Akira</button>
+  <button id="talk">Talk to her</button>
+  <button id="free">Talk to her freely</button>
+  <button id="nevermind">Actually, nevermind</button>
+</nav>
+<form id="chat" hidden autocomplete="off">
+  <input id="chat-text" maxlength="300" placeholder="Say something to Akira..." aria-label="Message to Akira">
+  <button>Send</button>
+  <button type="button" id="chat-forget">Forget me</button>
+  <button type="button" id="chat-done">Done</button>
+</form>
+<dialog id="ask"><h2></h2><div></div></dialog>
+<script src="tfp-lines.js?v=17"></script>
+<script src="tfp.js?v=17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="tfp-config.js?v=17"></script>
+<script src="tfp-ai.js?v=17"></script>
+</body>
+</html>

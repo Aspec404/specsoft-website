@@ -312,7 +312,7 @@ function msgEl(m, last) {
     }
     const ut = document.createElement('div'); ut.className = 'sa-ut'; ut.innerHTML = md(tx); b.appendChild(ut); return d;
   }
-  d.innerHTML = '<img class="sa-av" src="' + PFP + '" alt=""><div class="sa-col"><div class="sa-b">' + md(m.content) + '</div>' + srcHtml(m) + memqHtml(m) + giftHtml(m) + '<div class="sa-act">' +
+  d.innerHTML = '<img class="sa-av" src="' + PFP + '" alt=""><div class="sa-col">' + thoughtHtml(m) + '<div class="sa-b">' + md(m.content) + '</div>' + srcHtml(m) + memqHtml(m) + giftHtml(m) + '<div class="sa-act">' +
     '<button data-a="copy" title="Copy">' + ico('copy') + '</button>' + (!m.err && window.SpectraVoice && window.SpectraVoice.ok ? window.SpectraVoice.btn : '') + '<button data-a="up" title="Like" class="' + (m.fb === 'up' ? 'on' : '') + '">' + ico('like') + '</button><button data-a="down" title="Dislike" class="' + (m.fb === 'down' ? 'on' : '') + '">' + ico('dislike') + '</button><button data-a="regen" title="Regenerate">' + ico('refresh') + '</button><button data-a="more" title="More">' + ico('more') + '</button>' +
     '<div class="sa-pop"><button data-a="branch">' + ico('branch') + '<span>Branch in new chat</span></button><button data-a="share">' + ico('link') + '<span>Share message link</span></button><button data-a="report">' + ico('flag') + '<span>Report legal issue</span></button></div></div></div>';
   if (window.SpectraVoice) window.SpectraVoice.sync(d, m);
@@ -491,34 +491,93 @@ function setDev() {
   SS('sa.dev', { url: u, key: k, model: m, vision: /^y/i.test(prompt('Does this model support images? (y/n)') || '') }); toast('Dev mode saved in this browser only');
 }
 
-/* ---- Live status: what is Spectra doing right now? Auto labels rotate while she works, and she can set her own with a [status:...] tag ---- */
-const STATUS_POOLS = {
-  thinking: ['Thinking', 'Pondering', 'Musing', 'Reckoning', 'Weighing', 'Evaluating', 'Brainstorming', 'Daydreaming', 'Figuring', 'Speculating', 'Considering', 'Cooking up a plan'],
-  reasoning: ['Reasoning', 'Connecting the dots', 'Overthinking (on purpose)', 'Doing big brain stuff', 'Double-checking'],
-  searching: ['Searching', 'Digging through the web', 'Hunting for answers', 'Doomscrolling for you'],
-  research: ['Researching', 'Going down the rabbit hole', 'Reading way too many tabs', 'Cross-checking sources'],
-  writing: ['Writing', 'Typing furiously', 'Crafting your reply', 'Yeeting some words']
+/* ---- Thinking steps: what Spectra is up to, in her own words. The lines are flavor shown on a timer, NOT her real reasoning.
+   Search queries and source names are real (the server sends them). Add more statuses or lines right here. ---- */
+const STEPS = {
+  thinking:   ['brain', ['Ooh, let me think about this one', 'Reading your message one more time', 'Picking the best way to explain it', 'Almost got it, hold on']],
+  reasoning:  ['brain', ['Okay, big brain time', 'Breaking it into smaller pieces', 'Poking holes in my first idea', 'Double-checking before I say it']],
+  searching:  ['globe', ['Opening a few tabs for you', 'Looking for something fresh', 'Skipping the sketchy sites']],
+  research:   ['globe', ['Down the rabbit hole I go', 'Searching from a few angles', 'Comparing what they say', 'So many tabs, send snacks']],
+  looking:    ['eye',   ['Ooh, a picture!', 'Zooming in on the details', 'Making sure I see it right']],
+  reading:    ['file',  ['Flipping through your file', 'Finding the important parts', 'Making little mental notes']],
+  command:    ['term',  ['Got your command', 'Getting everything ready', 'Running it for you']],
+  coding:     ['code',  ['Putting my glasses on', 'Tracing the logic', 'Hunting for sneaky bugs', 'Tidying up the code']],
+  math:       ['calc',  ['Grabbing my calculator', 'Working it step by step', 'Checking the numbers again']],
+  translating:['lang',  ['Switching my brain language', 'Keeping your tone, not just the words']],
+  planning:   ['list',  ['Sketching a game plan', 'Putting things in order', 'Trimming the extra stuff']],
+  creating:   ['spark', ['Gathering some ideas', 'Tossing out the boring ones', 'Adding a little sparkle']],
+  writing:    ['pen',   ['Typing it out for you', 'Making it easy to read', 'Adding the finishing touch']],
+  custom:     ['spark', ['Doing my thing', 'Stay with me', 'Nearly there']]
 };
-const pickStatus = k => { const p = STATUS_POOLS[k] || STATUS_POOLS.thinking; return p[Math.floor(Math.random() * p.length)]; };
-function makeStatus(el, bodyEl, stage) {
-  const chip = document.createElement('div'); chip.className = 'sa-status'; chip.setAttribute('role', 'status'); chip.setAttribute('aria-live', 'off');
-  chip.innerHTML = '<span class="sa-sdots"><i></i><i></i><i></i></span><span class="sa-slabel"></span><small class="sa-stime"></small>';
-  bodyEl.parentNode.insertBefore(chip, bodyEl);
-  const lab = chip.querySelector('.sa-slabel'), tm = chip.querySelector('.sa-stime'), t0 = Date.now();
-  let st = { stage, custom: '', fixed: '' }, last = 0;
-  const paint = (force) => {
-    const sec = Math.floor((Date.now() - t0) / 1000);
-    if (!st.custom && !st.fixed && (force || Date.now() - last > 2400)) { st.cur = pickStatus(st.stage); last = Date.now(); }
-    const txt = st.fixed || st.custom || st.cur || pickStatus(st.stage);
-    lab.textContent = txt.replace(/[.\u2026]+$/, '') + '\u2026'; tm.textContent = sec >= 3 ? sec + 's' : '';
+const STEP_NAMES = { looking: 'Looking', reading: 'Reading', command: 'Running a command', coding: 'Coding', math: 'Calculating', translating: 'Translating', planning: 'Planning', creating: 'Imagining', writing: 'Writing', searching: 'Searching', research: 'Researching', thinking: 'Thinking', reasoning: 'Reasoning' };
+const STEP_ICONS = { brain: 'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 0V7a3 3 0 0 0-3-3zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 0', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', file: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7', term: 'M3 4h18v16H3zM7 9l3 3-3 3M13 15h4', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5', calc: 'M5 3h14v18H5zM8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0', lang: 'M4 6h9M8 4v2M11 6c-1 5-4 8-7 9M6 10c1 2 3 4 6 5M13 20l4-9 4 9M14.5 17h5', list: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', spark: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z' };
+const stepIcon = k => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="' + STEP_ICONS[k] + '"/></svg>';
+/** Which statuses fit this message, in order. */
+function planSteps(t, o) {
+  const x = String(t || '').toLowerCase(), p = [];
+  if (o.command) p.push('command');
+  if (o.images) p.push('looking');
+  if (o.files) p.push('reading');
+  if (o.web) p.push(o.research ? 'research' : 'searching');
+  else {
+    p.push(o.think ? 'reasoning' : 'thinking');
+    if (/```|\b(code|script|bug|error|function|html|css|javascript|python|lua|luau|sql)\b/.test(x)) p.push('coding');
+    else if (/\b(solve|calculate|equation|math|algebra|percent)\b|\d\s*[+*\/^=]\s*\d/.test(x)) p.push('math');
+    else if (/\b(translate|in tagalog|in bisaya|in japanese|in spanish)\b/.test(x)) p.push('translating');
+    else if (/\b(plan|schedule|roadmap|outline)\b/.test(x)) p.push('planning');
+    else if (/\b(story|poem|idea|design|name ideas|roleplay)\b/.test(x)) p.push('creating');
+  }
+  return p;
+}
+/** The small "Thought for 4s" line above a finished reply; tap to see the steps again. */
+function thoughtHtml(m) {
+  const d = m && m.thought; if (!d || !Array.isArray(d.list)) return '';
+  return '<details class="sa-thought"><summary>Thought for ' + (+d.s || 1) + 's</summary><div class="sa-steps">' + d.list.map(x =>
+    '<div class="sa-step done"><div class="sa-step-h">' + stepIcon(STEP_ICONS[x.i] ? x.i : 'spark') + '<span>' + esc(String(x.n)) + '</span></div><ul>' + (x.l || []).map(l => '<li>' + esc(String(l)) + '</li>').join('') + '</ul></div>').join('') + '</div></details>';
+}
+function makeStatus(el, bodyEl, plan) {
+  const t0 = Date.now(); let box = document.createElement('div'); box.className = 'sa-steps'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'off');
+  bodyEl.parentNode.insertBefore(box, bodyEl);
+  const queue = plan.slice();
+  let now = null;
+  const addLine = text => {
+    if (!now) return;
+    const li = document.createElement('li'); li.textContent = text; now.ul.appendChild(li);
+    while (now.ul.children.length > 6) now.ul.firstChild.remove();
   };
-  paint(true);
-  const iv = setInterval(() => paint(false), 600);
+  const time = () => { if (now) now.tm.textContent = '(' + Math.max(1, Math.round((Date.now() - now.t0) / 1000)) + 's)'; };
+  const open = (k, label) => {
+    if (now) { time(); now.sec.classList.add('done'); }
+    const [icon, lines] = STEPS[k] || STEPS.custom;
+    const sec = document.createElement('div'); sec.className = 'sa-step'; sec.dataset.icon = icon;
+    sec.innerHTML = '<div class="sa-step-h">' + stepIcon(icon) + '<span></span><small></small></div><ul></ul>';
+    const name = label || STEP_NAMES[k] || 'Working';
+    sec.querySelector('span').textContent = name.replace(/[.\u2026]+$/, '') + '...';
+    if (box) box.appendChild(sec);
+    now = { k, sec, ul: sec.querySelector('ul'), tm: sec.querySelector('small'), t0: Date.now(), lines: lines.slice(), next: Date.now() + 1500 };
+    addLine(now.lines.shift()); time();
+  };
+  open(queue.shift() || 'thinking');
+  const iv = setInterval(() => {
+    time();
+    if (Date.now() < now.next) return;
+    now.next = Date.now() + 1500;
+    if (queue.length && now.ul.children.length >= 2) return open(queue.shift());
+    if (now.lines.length) addLine(now.lines.shift());
+  }, 300);
   return {
-    stage(k) { if (k === 'writing') st.fixed = ''; if (st.stage !== k) { st.stage = k; if (!st.custom && !st.fixed) paint(true); } },
-    fixed(t) { st.fixed = String(t || '').slice(0, 44); paint(true); },
-    custom(t) { t = String(t || '').replace(/[<>\[\]]/g, '').trim().slice(0, 44); if (t && t !== st.custom) { st.custom = t; st.fixed = ''; paint(true); } },
-    stop() { clearInterval(iv); chip.remove(); }
+    stage(k) { if (now.k !== k) { queue.length = 0; open(k); } },
+    fixed(text) { addLine(String(text || '').slice(0, 60)); },
+    custom(text) { const s = String(text || '').replace(/[<>\[\]]/g, '').trim().slice(0, 44); if (s && s !== now.label) { open('custom', s); now.label = s; } },
+    stop() {   // first call hands back what was shown (to tuck above the reply); later calls give null
+      if (!box) return null;
+      clearInterval(iv); time();
+      const list = Array.prototype.map.call(box.children, s => ({
+        n: s.querySelector('span').textContent.replace(/\.+$/, ''), i: s.dataset.icon,
+        l: Array.prototype.map.call(s.querySelectorAll('li'), li => li.textContent) }));
+      const data = { s: Math.max(1, Math.round((Date.now() - t0) / 1000)), list };
+      box.remove(); box = null; return data;
+    }
   };
 }
 
@@ -543,7 +602,7 @@ async function sendMsg(t, gift) { if (window.SpectraVoice) window.SpectraVoice.u
   input.value = ''; input.style.height = 'auto'; renderList(); renderChat(); setBusy(true); setMood(toneMood(t) || 'thinking');
   const el = msgsEl.lastElementChild; el.classList.add('live'); const body = el.querySelector('.sa-b'); let raw = '', mm = null; const wm = modes(), web = backend() === 'supabase' && (wm.research || wm.search);
   body.innerHTML = '<span class="sa-dots"><i></i><i></i><i></i></span>';
-  const stat = makeStatus(el, body, web ? (wm.research ? 'research' : 'searching') : (wm.think && !wm.research) ? 'reasoning' : 'thinking');
+  const stat = makeStatus(el, body, planSteps(t, { web, research: wm.research, think: wm.think, images: im.length, files: tx.length, command: t.startsWith('/') }));
   const onMeta = j => {
     if (j.bond && window.SpectraBond) window.SpectraBond.onMeta(j.bond);
     if (j.offer && !ai.gift) {
@@ -551,10 +610,11 @@ async function sendMsg(t, gift) { if (window.SpectraVoice) window.SpectraVoice.u
       chats.forEach(c => c.messages.forEach(x => { if (x !== ai && x.gift && x.gift.state === 'pending') x.gift.state = 'expired'; })); // older cards are replaced by this one
       setMood('joy');
     }
-    if (j.sources) { ai.sources = j.sources; ai.queries = j.queries || []; paintSrc(el, ai); down(); }
+    if (j.sources) { ai.sources = j.sources; ai.queries = j.queries || []; if (!ai.content) { ai.queries.slice(0, 2).forEach(q => stat.fixed('Searched: ' + q)); j.sources.slice(0, 2).forEach(s => stat.fixed('Found: ' + s.t)); } paintSrc(el, ai); down(); }
     else if (j.queries && j.queries.length && !ai.content) { stat.fixed('Reading: ' + j.queries[0].slice(0, 36)); }
     if (j.nosearch) toast(/429|quota|exceeded|rate/i.test(lastWhy) ? 'Search is out of quota right now, so I answered without it' : 'Search was unavailable, so I answered without it');
   };
+  const tuck = () => { const d = stat.stop(); if (d) { ai.thought = d; body.insertAdjacentHTML('beforebegin', thoughtHtml(ai)); } };
   const onTok = x => {
     raw += x;
     raw = sanitizeSpecsoftLinks(raw);
@@ -565,10 +625,10 @@ async function sendMsg(t, gift) { if (window.SpectraVoice) window.SpectraVoice.u
       s = s.slice(m[0].length);
     }
     if (/^\s*\[[^\]]*$/.test(s)) s = '';
-    s = cleanFake(s); ai.content = s; if (s) { stat.stage('writing'); if (window.SpectraWidgets) window.SpectraWidgets.stream(1); body.innerHTML = md(s); if (window.SpectraWidgets) window.SpectraWidgets.stream(0); } down();
+    s = cleanFake(s); ai.content = s; if (s) { tuck(); if (window.SpectraWidgets) window.SpectraWidgets.stream(1); body.innerHTML = md(s); if (window.SpectraWidgets) window.SpectraWidgets.stream(0); } down();
   };
   const end = err => {
-    const gone = ctrl && ctrl.signal.aborted; setBusy(false); ctrl = null; stat.stop();
+    const gone = ctrl && ctrl.signal.aborted; setBusy(false); ctrl = null; stat.stop(); if (err) delete ai.thought;
     if (!err && !ai.content && !gone && backend() !== 'demo') err = ERR.FAIL;
     if (err) { ai.err = 1; ai.content = err; setMood('pout'); } else { setMood(mm || 'joy'); clearTimeout(settleT); settleT = setTimeout(() => { if (!busy && mood !== 'sleepy') setMood('joy'); }, 25000); }
     save(); renderChat(); if (!err && ai.content) { autoTitle(chat); notifyDone(ai.content); maybeNote(chat, ai, t); if (window.SpectraVoice) window.SpectraVoice.auto(ai.content, ai); }

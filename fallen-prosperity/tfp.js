@@ -1,0 +1,392 @@
+const $ = id => document.getElementById(id);
+const TIERS = [[20,15],[18,13],[16,11],[15,10],[13,8]]; // [hand limit, +??? cap]
+const SUITS = [['Violet','☾'],['Bone','✦'],['Ash','▲'],['Rose','♥']];
+const MOODS = {
+  X: ['smirk', 'stare'], HI: ['reach'], HEART: ['dreamy', 'giggle', 'yandere'], CHECK: ['smirk', 'wink'],
+  Q: ['bored', 'dots'], EX: ['shock', 'flustered', 'shy'], OW: ['angry', 'cry', 'flustered'],
+  PEEK: ['hide'], SCARED: ['scared'], GLEE: ['laugh', 'yandere'], VOID: ['void', 'menace'], SLEEP: ['sleep']
+};
+let idle;
+Object.values(MOODS).flat().forEach(m => { new Image().src = `tfp-akira-${m}.webp`; }); // preload
+const DECEPTION = { pick: ['⛏', 'Ice Pick', 40], eye: ['👁', 'The Eye', 25], mind: ['✦', 'The Mind', 30] };
+let played = [], coins = 50, inv = { pick: 1, eye: 1, mind: 1 }, started = false, seeing = false, mind = 0, picks = 0;
+const pick = a => a[Math.random() * a.length | 0];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+let level = 1, losses = 0, you, akira, topCard, color, stack, busy, sayId = 0;
+const tier = () => TIERS[Math.floor((level - 1) / 4)];
+
+function draw() {
+  if (Math.random() < .14) return { v: pick(['+4', '+?', 'REFRESH', 'SWAP']), c: null };
+  return { v: pick(['0','1','2','3','4','5','6','7','8','9','+2','⇄','⊘']), c: Math.random() * 4 | 0 };
+}
+const deal = n => Array.from({ length: n }, draw);
+const attack = c => ['+2','+4','+?'].includes(c.v);
+const playable = c => stack ? attack(c) || c.v === '⇄' || c.v === '⊘'
+  : c.c === null || c.c === color || c.v === topCard.v;
+
+// same color + same value = they can drop together (wilds stay solo)
+const twins = (hand, card) => card.c === null ? 1 : hand.filter(c => c.c === card.c && c.v === card.v).length;
+
+// plays n matching cards one after another, so +2s pile up
+async function playSet(hand, other, i, n, isYou) {
+  const first = hand[i];
+  let again = await play(hand, other, i, isYou);
+  while (--n > 0) again = await play(hand, other, hand.findIndex(c => c.c === first.c && c.v === first.v), isYou);
+  return again;
+}
+
+// third person first, then she "hijacks" it
+async function say(third, first, eye = 'X') {
+  const id = ++sayId, box = $('say');
+  $('sprite').src = `tfp-akira-${MOODS[eye][Math.random() * MOODS[eye].length | 0]}.webp`;
+  $('sprite').classList.toggle('mad', eye === 'VOID');
+  box.className = ''; box.textContent = third;
+  if (!first) return;
+  await wait(800); if (id !== sayId) return;
+  box.className = 'glitch';
+  box.textContent = third.replace(/[A-Za-z]/g, () => pick([...'#@%&*!?']));
+  await wait(320); if (id !== sayId) return;
+  box.className = ''; box.textContent = first;
+}
+
+function face(card) {
+  const el = document.createElement('button');
+  el.className = 'card ' + (card.c === null ? 'wild' : 'c' + card.c);
+  const label = card.v === '+?' ? '+???' : card.v;
+  const corner = label + (card.c === null ? '' : ' ' + SUITS[card.c][1]);
+  el.innerHTML = `<b>${corner}</b><span class="${label.length > 2 ? 'long' : ''}">${label}</span><b class="low">${corner}</b>`;
+  el.setAttribute('aria-label', (card.c === null ? 'Wild' : SUITS[card.c][0]) + ' ' + label);
+  tilt(el);
+  return el;
+}
+
+function tilt(el) {
+  el.onpointermove = e => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 40 + 'deg');
+    el.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 40 + 'deg');
+  };
+  el.onpointerleave = () => { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); };
+}
+
+// big card you can spin all the way around
+function inspect(card) {
+  const v = $('view'), spin = document.createElement('div'), front = face(card), back = document.createElement('div');
+  spin.className = 'spin'; back.className = 'card back';
+  front.onpointermove = front.onpointerleave = null;
+  spin.append(front, back); v.replaceChildren(spin); v.hidden = false;
+  let x = 0, y = 0, last = null, moved = false;
+  v.onpointerdown = e => { last = e; moved = false; v.setPointerCapture(e.pointerId); };
+  v.onpointermove = e => {
+    if (!last) return;
+    y += e.clientX - last.clientX; x -= e.clientY - last.clientY; last = e; moved = true;
+    spin.style.transform = `rotateX(${x}deg) rotateY(${y}deg)`;
+  };
+  v.onpointerup = () => { last = null; if (!moved) v.hidden = true; };
+}
+
+// every placed card lands a little crooked
+const place = card => { card.r = Math.random() * 30 - 15; played.push(card); };
+
+const akiraChoice = () => {
+  const options = akira.filter(c => playable(c) && !(c.v === 'SWAP' && akira.length - 1 <= you.length));
+  return options.find(attack) || options[0];
+};
+
+function render() {
+  clearTimeout(idle); // she naps if you take too long
+  if (!busy && !document.body.classList.contains('lobby')) idle = setTimeout(() => bark('idle'), 30000);
+  const [limit] = tier();
+  $('stats').textContent = `Level ${level} of 20   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
+  $('count').textContent = `Your hand: ${you.length} / ${limit}`;
+  $('foe').replaceChildren(...akira.map(c => seeing ? face(c) : document.createElement('i')));
+  $('foe').title = `Akira holds ${akira.length} cards`;
+  $('pile').replaceChildren(...played.slice(-8).map(card => {
+    const el = face(card);
+    el.style.setProperty('--spin', card.r + 'deg');
+    if (card === topCard) el.onclick = () => inspect(card);
+    else { el.tabIndex = -1; el.style.pointerEvents = 'none'; }
+    return el;
+  }));
+  $('pile').dataset.n = `${played.length - 1} placed`;
+  $('info').textContent = `Akira: ${akira.length} cards. Color: ${SUITS[color][0]} ${SUITS[color][1]}` + (stack ? `. Incoming: +${stack}` : '');
+  if (mind) { const next = akiraChoice(); $('info').textContent += `. Her mind: ${next ? (next.c === null ? '' : SUITS[next.c][0] + ' ') + next.v.replace('+?', '+???') + (twins(akira, next) > 1 ? ' x' + twins(akira, next) : '') : 'draw'}`; }
+  $('hand').replaceChildren(...you.map((c, i) => {
+    const el = face(c);
+    const ok = !busy && playable(c);
+    el.setAttribute('aria-disabled', !ok);
+    if (twins(you, c) > 1) el.dataset.n = twins(you, c);
+    el.onclick = () => ok && turn(i);
+    el.oncontextmenu = e => { e.preventDefault(); inspect(c); };
+    return el;
+  }));
+  $('draw').textContent = stack ? `Take +${stack}` : 'Draw';
+  $('draw').disabled = $('back').disabled = busy;
+  $('tray').replaceChildren(...Object.entries(DECEPTION).map(([key, [icon, name]]) => {
+    const b = document.createElement('button');
+    b.className = 'orb'; b.textContent = icon; b.dataset.n = inv[key];
+    b.title = name; b.setAttribute('aria-label', `${name}, ${inv[key]} left`);
+    b.disabled = busy || !inv[key];
+    b.onclick = () => deceive(key);
+    return b;
+  }));
+}
+
+function ask(title, options) {
+  const d = $('ask');
+  d.querySelector('h2').textContent = title;
+  d.oncancel = e => e.preventDefault();
+  return new Promise(resolve => {
+    d.querySelector('div').replaceChildren(...options.map(([label, val]) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => { d.close(); resolve(val); };
+      return b;
+    }));
+    d.showModal();
+  });
+}
+
+// plays a card; returns true if the same player goes again
+async function play(hand, other, i, isYou) {
+  const [card] = hand.splice(i, 1);
+  topCard = card;
+  place(card);
+  if (card.c !== null) color = card.c;
+  const best = () => [0,1,2,3].sort((a, b) =>
+    hand.filter(c => c.c === b).length - hand.filter(c => c.c === a).length)[0];
+  if (card.c === null) {
+    color = !hand.length ? color : isYou
+      ? await ask('Pick the next color', SUITS.map(([n, s], k) => [`${s} ${n}`, k]))
+      : best();
+  }
+  if (card.v === '+2') stack += 2;
+  if (card.v === '+4') stack += 4;
+  if (card.v === '+?') {
+    const cap = tier()[1];
+    stack += isYou
+      ? await ask('How cruel are we?', Array.from({ length: cap - 3 }, (_, k) => [`+${k + 4}`, k + 4]))
+      : 4 + (Math.random() * (cap - 3) | 0);
+  }
+  if (card.v === 'SWAP') {
+    const mine = hand.splice(0);
+    hand.push(...other.splice(0));
+    other.push(...mine);
+  }
+  if (card.v === 'REFRESH') {
+    const self = isYou
+      ? await ask('Refresh whose hand?', [['Mine', true], ["Akira's", false]])
+      : hand.length > other.length;
+    const target = self ? hand : other;
+    target.splice(0, target.length, ...deal(target.length));
+  }
+  // 1v1: skip and reverse give another go, unless they're bouncing a stack
+  return !stack && (card.v === '⊘' || card.v === '⇄');
+}
+
+function take(hand) {
+  hand.push(...deal(stack || 1));
+  stack = 0;
+}
+
+async function over() {
+  const [limit] = tier();
+  let won;
+  if (!you.length || akira.length >= limit) won = true;
+  else if (!akira.length || you.length >= limit) won = false;
+  else return false;
+  render();
+  if (won) {
+    bark('youWin');
+    const prize = pick(Object.keys(DECEPTION));
+    coins += 30; inv[prize]++;
+    await wait(1800);
+    if (level === 20) {
+      await ask('You survived all 20 levels', [['Play again', 1]]);
+      level = 1; losses = 0;
+    } else {
+      await ask(`Round won: +30 coins and ${DECEPTION[prize][1]}`, [['Next level', 1]]);
+      level++;
+    }
+  } else if (++losses < 3) {
+    bark('youLose');
+    await ask('Round lost', [['Try again', 1]]);
+  } else {
+    bark('devour');
+    await wait(1800);
+    await ask('Your soul was devoured', [['Start over', 1]]);
+    level = 1; losses = 0;
+  }
+  start();
+  return true;
+}
+
+async function akiraTurn() {
+  let again = true;
+  while (again) {
+    await wait(2600);
+    const options = akira.map((c, i) => [c, i]).filter(([c]) =>
+      playable(c) && !(c.v === 'SWAP' && akira.length - 1 <= you.length));
+    again = false;
+    if (!options.length) {
+      bark(stack ? 'akiraTakes' : 'akiraDraw');
+      take(akira);
+    } else {
+      const card = akiraChoice(), i = akira.indexOf(card), n = twins(akira, card);
+      again = await playSet(akira, you, i, n, false);
+      if (akira.length === 1) bark('akiraLast');
+      else if (n > 1) bark('akiraMulti', n);
+      else if (attack(card)) bark('akiraAttack', stack);
+      else bark('akiraPlay');
+      
+    }
+    if (await over()) return;
+    render();
+  }
+  if (mind) mind--;
+  busy = false;
+  render();
+}
+
+async function deceive(key) {
+  if (busy) return;
+  busy = true;
+  if (key === 'pick' && picks === 2 && !await ask('A third Ice Pick will kill you', [['Stop', false], ['Do it', true]])) { busy = false; return render(); }
+  inv[key]--;
+  if (key === 'pick' && ++picks === 3) {
+    bark('iceDeath');
+    await wait(2000);
+    await ask('The Ice Pick took you', [['Start over', 1]]);
+    level = 1; losses = 0; return start();
+  }
+  if (key === 'pick') { you = deal(5); stack = 0; bark('ice'); }
+  if (key === 'eye') { seeing = true; setTimeout(() => { seeing = false; render(); }, 5000); bark('eye'); }
+  if (key === 'mind') { mind = 3; bark('mind'); }
+  busy = false;
+  render();
+}
+
+async function openShop() {
+  for (;;) {
+    const key = await ask(`Kitty's shop. You have ${coins} coins`, [
+      ...Object.entries(DECEPTION).map(([k, [icon, name, cost]]) => [`${icon} ${name} ${cost} (own ${inv[k]})`, k]),
+      ['Leave', null]]);
+    if (!key) return;
+    if (coins >= DECEPTION[key][2]) { coins -= DECEPTION[key][2]; inv[key]++; }
+  }
+}
+
+async function turn(i) {
+  if (busy) return;
+  busy = true;
+  const taken = i === null && stack, card = you[i];
+  let n = 1;
+  const have = card ? twins(you, card) : 1;
+  if (have > 1) {
+    n = await ask(`You have ${have} matching cards. Drop how many?`, [
+      ...Array.from({ length: have }, (_, k) => [`Drop ${k + 1}`, k + 1]), ['Cancel', 0]]);
+    if (!n) { busy = false; return render(); }
+  }
+  const again = i === null ? (take(you), false) : await playSet(you, akira, i, n, true);
+  if (await over()) return;
+  const moment = taken ? 'youTake' : !card ? 'youDraw' : you.length === 1 ? 'youLast' : n > 1 ? 'youMulti'
+    : attack(card) ? 'youAttack' : { SWAP: 'youSwap', REFRESH: 'youRefresh', '⊘': 'youSkip', '⇄': 'youSkip' }[card.v];
+  if (moment) bark(moment);
+  
+  if (again) busy = false;
+  render();
+  if (!again) akiraTurn();
+}
+
+function start() {
+  you = deal(7); akira = deal(7);
+  do topCard = draw(); while (!/^\d$/.test(topCard.v));
+  played = []; place(topCard);
+  color = topCard.c; stack = 0; busy = false; mind = 0; picks = 0;
+  bark('start');
+  render();
+}
+
+$('draw').onclick = () => turn(null);
+const ost = new Audio('tfp-ost.mp3?v=10');
+ost.loop = true; ost.volume = .5;
+const music = () => ost.play().catch(() => {}); // browsers only allow this after a tap
+$('mute').onclick = () => {
+  ost.muted = !ost.muted;
+  $('mute').style.opacity = ost.muted ? .4 : 1;
+  $('mute').setAttribute('aria-label', ost.muted ? 'Unmute music' : 'Mute music');
+};
+
+// counter scene: lobby = no cards yet, empty = no Akira yet
+const scene = (lobby, empty) => {
+  document.body.classList.toggle('lobby', lobby);
+  document.body.classList.toggle('empty', empty);
+};
+
+// she strolls in from the left, only if she isn't already there
+async function arrive() {
+  if (!document.body.classList.contains('empty')) return;
+  sayId++;
+  $('sprite').src = 'tfp-akira-smirk.webp';
+  $('sprite').classList.remove('mad');
+  $('say').className = ''; $('say').textContent = '';
+  document.body.classList.add('walking');
+  scene(true, false);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    await $('sprite').animate([0, 1, 2, 3, 4, 5, 6].map(k => ({
+      transform: `translate(${(k / 6 - 1) * 100}vw, ${k % 2 ? -10 : 0}px)`
+    })), { duration: 1500 }).finished;
+  }
+  document.body.classList.remove('walking');
+}
+
+async function lines(list) {
+  for (const [third, first, eye] of list) {
+    say(third, first, eye);
+    await wait(2800);
+  }
+}
+
+const INTRO = [
+  ['Akira leans on the counter.', 'Oh? You came for me, sweetie.', 'HEART'],
+  ['Akira tilts her head.', 'You really want to play with ME?', 'Q'],
+  ['Akira smiles.', 'Win, and I behave. Lose... well.', 'CHECK']
+];
+function choices(show) {
+  $('choices').hidden = !show;
+  $('challenge').textContent = started ? 'Resume the match' : 'Challenge Akira';
+}
+
+$('enter').onclick = async () => {
+  music();
+  clearTimeout(idle);
+  scene(true, true);
+  choices(true);
+  $('back').disabled = false;
+  await $('hall').animate([{ opacity: 1 }, { opacity: 0 }], 600).finished;
+  $('hall').hidden = true;
+};
+$('talk').onclick = async () => {
+  choices(false); $('back').disabled = true;
+  await arrive();
+  await lines(pick(LINES.chat));
+  choices(true); $('back').disabled = false;
+};
+$('challenge').onclick = async () => {
+  choices(false); $('back').disabled = true;
+  await arrive();
+  if (!started) await lines(INTRO);
+  scene(false, false);
+  $('back').disabled = false;
+  if (started) return render();
+  started = true; start();
+};
+$('nevermind').onclick = () => $('back').onclick();
+$('back').onclick = () => { clearTimeout(idle); $('chat').hidden = true; ost.pause(); $('hall').hidden = false; };
+$('shop').onclick = openShop;
+$('door').onclick = e => { // locked for now: just rattle
+  const b = e.currentTarget; b.classList.remove('rattle'); void b.offsetWidth; b.classList.add('rattle');
+};
+// start the view on the counter (matters on upright phones)
+$('hall').scrollTo($('enter').offsetLeft - innerWidth / 2, ($('hall').scrollHeight - innerHeight) / 2);

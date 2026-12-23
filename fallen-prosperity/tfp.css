@@ -1,0 +1,152 @@
+:root{color-scheme:dark;--ink:#08060d;--bone:#eeeaf5;--neon:#a855f7;--ash:#8b8796;--rose:#ff4f9a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#2a1247,var(--ink) 60%) var(--ink);color:var(--bone);font:16px 'Chakra Petch',sans-serif;text-align:center;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 3px,#0004 3px 4px)}
+header{padding:16px 12px 0}
+h1{font:400 clamp(1.6rem,6vw,3rem) 'Rubik Glitch',sans-serif;text-shadow:3px 0 var(--neon),-3px 0 var(--rose)}
+#stats,#count{color:var(--ash);padding:6px}
+main{max-width:760px;margin:auto;padding:8px}
+.halo{width:170px;height:150px;margin:8px auto;display:grid;place-items:center;background:conic-gradient(var(--bone) 33%,var(--ash) 0 66%,var(--neon) 0);clip-path:polygon(50% 0,100% 100%,0 100%)}
+#eye{width:170px;height:150px;clip-path:polygon(50% 9%,92% 95%,8% 95%);background:var(--ink);display:grid;place-items:center;padding-top:36px;font:700 3.4rem 'Chakra Petch';color:var(--neon);grid-area:1/1;text-shadow:0 0 18px var(--neon)}
+#eye.mad{background:#000;color:#000;text-shadow:0 0 6px var(--rose)}
+#say{min-height:3.2em;padding:0 12px;font-size:1.1rem}
+#say.glitch{font-family:'Rubik Glitch';color:var(--rose)}
+#foe{display:flex;justify-content:center;min-height:38px}
+#foe i{width:24px;height:36px;margin-left:-8px;border:1px solid var(--neon);border-radius:4px;background:#1a0f2b}
+.table{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:24px;padding:18px}
+#info{width:100%;min-height:1.4em;color:var(--rose);font-weight:700}
+button{font:700 1rem 'Chakra Petch';color:var(--bone);background:#1a0f2b;border:1px solid var(--neon);border-radius:8px;padding:10px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+#draw{width:90px;height:128px}
+.card{--a:#2a1247;--z:#12081f;width:78px;height:114px;flex:none;position:relative;display:grid;place-items:center;padding:0;border:4px solid #f4f0ff;border-radius:10px;color:#fff;background:linear-gradient(150deg,var(--a),var(--z));transform:perspective(500px) translateY(var(--up,0px)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 8px 14px #000a}
+.card span{width:74%;height:74%;display:grid;place-items:center;border-radius:99px 99px 8px 8px;background:var(--ink);border:2px solid #fff8;font-size:2rem;text-shadow:2px 2px 0 var(--a)}
+.card span.long{font-size:.8rem}
+.card b{position:absolute;top:2px;left:4px;font-size:.75rem;text-shadow:0 1px 2px #000}
+.card b.low{top:auto;left:auto;bottom:2px;right:4px;rotate:180deg}
+.c0{--a:#9d5cff;--z:#4c1d95}.c1{--a:#c9bfe0;--z:#77698f}.c2{--a:#6b6778;--z:#25232e}.c3{--a:#ff4f9a;--z:#8b1149}
+.wild span{background:conic-gradient(#9d5cff 25%,#c9bfe0 0 50%,#ff4f9a 0 75%,#6b6778 0);text-shadow:0 0 6px #000,0 0 6px #000}
+.card.back{border-color:var(--neon);font-size:.9rem}
+.card.back::before{content:"";position:absolute;inset:18% 12% 30%;background:conic-gradient(var(--bone) 33%,var(--ash) 0 66%,var(--neon) 0);clip-path:polygon(50% 0,100% 100%,82% 100%,50% 36%,18% 100%,0 100%)}
+#draw{width:90px;height:128px;align-content:end;padding-bottom:12px}
+#pile .card{width:90px;height:128px}
+#hand .card[aria-disabled=false]{--up:-8px;box-shadow:0 10px 18px -4px var(--a),0 0 12px var(--a)}
+#hand .card[aria-disabled=true]{filter:brightness(.55)}
+#foe .card{zoom:.45;margin-left:-6px}
+.orb{width:48px;height:48px;padding:0;border-radius:50%;border:1.5px solid var(--bone);background:#08060daa;font-size:1.2rem;position:relative}
+#back{position:fixed;top:10px;left:10px;z-index:1}
+#tray{position:fixed;top:10px;right:10px;z-index:1;display:flex;flex-direction:column;gap:10px}
+#tray .orb::after{content:attr(data-n);position:absolute;right:-4px;bottom:-4px;font-size:.75rem;background:var(--neon);border-radius:9px;padding:0 5px}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:#000d;perspective:900px;touch-action:none;cursor:grab}
+.spin{position:relative;width:78px;height:114px;scale:2.6;transform-style:preserve-3d}
+.spin .card{position:absolute;inset:0;transform:none;backface-visibility:hidden;pointer-events:none}
+.spin .back{transform:rotateY(180deg)}
+dialog{margin:auto;background:var(--ink);color:var(--bone);border:2px solid var(--neon);border-radius:12px;padding:20px;max-width:92vw;text-align:center}
+dialog::backdrop{background:#000c}
+dialog div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}#say.glitch{animation:j .1s infinite}@keyframes j{50%{transform:translateX(4px)}}}
+
+/* full-screen scenes */
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:url(tfp-counter.webp) center bottom/cover no-repeat var(--ink)}
+body::after{opacity:.4}
+#hall{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
+.stage{position:relative;width:max(100vw,177.6vh);width:max(100vw,177.6dvh);aspect-ratio:1346/758;background:url(tfp-hall.webp) center/cover}
+.spot{position:absolute;width:52px;height:52px;padding:0;translate:-50% -50%;border-radius:50%;border:1.5px solid var(--bone);background:#0003;backdrop-filter:blur(3px)}
+.spot::before{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:var(--bone)}
+.spot:hover{background:#a855f766;box-shadow:0 0 20px var(--neon)}
+.spot.locked{opacity:.5;border-style:dashed}
+header h1{font-size:1.3rem}
+main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+.akira{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.halo{flex:none}
+#say{background:#08060dcc;border-radius:8px;padding:6px 14px;min-height:2.4em}
+.table{padding:8px}
+#info,#count{text-shadow:0 0 4px #000,0 0 8px #000}
+#count{color:var(--bone)}
+#hand{display:flex;gap:8px;flex:none;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;padding:10px 8px 12px}
+@media (max-height:750px){header h1{display:none}.halo{zoom:.55}#say{font-size:.9rem}.card,#draw{zoom:.75}#pile .card{zoom:.75}.table{padding:2px}}
+@media (prefers-reduced-motion:no-preference){.spot::after{content:"";position:absolute;inset:-1px;border:1px solid var(--bone);border-radius:50%;animation:ping 2s ease-out infinite}.spot.locked::after{display:none}@keyframes ping{to{transform:scale(1.7);opacity:0}}.rattle{animation:rattle .25s 2}@keyframes rattle{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}}
+
+/* UI sprite kit */
+#who{width:170px;aspect-ratio:390/74;background:url(tfp-ui-name.webp) center/100% 100%;display:grid;place-items:center;padding:6px 0 0 24px;font-weight:700;margin-bottom:-4px}
+#say,#say.glitch{width:min(540px,94vw);min-height:92px;display:grid;place-items:center;padding:14px 76px 18px 44px;border-radius:0;background:url(tfp-ui-dialog.webp) center/100% 100%}
+#back{width:118px;height:31px;padding:0;border:0;background:url(tfp-ui-menu.webp) center/100% 100%}
+header{padding-top:52px}
+dialog{background:none;color:var(--ink);border:26px solid transparent;border-image:url(tfp-ui-panel.webp) 40 fill/26px;padding:4px;border-radius:0}
+dialog button{background:none;border-style:solid;border-width:0 20px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 20px;min-height:36px;padding:6px 2px;border-radius:0}
+@media (max-height:750px){header{padding-top:8px}#who{width:130px;font-size:.8rem}#say,#say.glitch{min-height:64px;padding-top:8px;padding-bottom:12px}.halo{zoom:.45}}
+dialog{background:linear-gradient(#e8e6ee,#e8e6ee) center/calc(100% - 20px) calc(100% - 20px) no-repeat border-box}
+
+/* Akira behind the counter */
+header h1{display:none}
+#sprite{flex:1;min-height:0;width:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 0 14px #000a) brightness(.92)}
+#sprite.mad{filter:drop-shadow(0 0 22px #ff1f5a) brightness(.7) contrast(1.3)}
+#who{position:relative;margin-top:-30px}
+#say,#say.glitch{position:relative;min-height:72px;flex:none}
+#foe{min-height:0}
+.table{padding:4px}
+@media (max-height:750px){#who{margin-top:-20px}#say,#say.glitch{min-height:56px}}
+#foe i{display:none} /* she already holds cards; backs hidden so she gets more room */
+
+/* counter line: Akira sits on it, cards go on it */
+:root{--line:57vh;--line:57dvh;--bh:max(100vh,56.32vw);--bh:max(100dvh,56.32vw)}
+body{background:url(tfp-counter.webp) center calc(var(--line) - var(--bh) * .739)/auto var(--bh) no-repeat #150d11}
+main{justify-content:flex-end}
+.akira{position:fixed;left:0;right:0;top:84px;bottom:calc(100% - var(--line));flex:none;justify-content:flex-start;pointer-events:none}
+#who{margin:0 0 -4px}
+#say,#say.glitch{z-index:1}
+#sprite{margin-top:-6px}
+.table{position:relative;gap:36px;padding:14px 4px 22px}
+#pile{position:relative;width:90px;height:128px}
+#pile .card{position:absolute;inset:0}
+#pile::after{content:attr(data-n);position:absolute;left:50%;bottom:-20px;translate:-50% 0;font-size:.75rem;white-space:nowrap;text-shadow:0 0 4px #000}
+#info{position:absolute;bottom:-12px;font-size:.9rem;line-height:1}
+#count{padding:14px 6px 0}
+@media (max-height:750px){#draw,#pile,#pile .card{zoom:1}#draw,#pile{width:70px;height:100px}#pile .card{width:70px;height:100px}.table{padding-top:12px}#who{width:130px}.akira{top:74px}}
+/* dialogue up top, so Akira's waist meets the counter */
+#sprite{order:3;margin:0}
+.akira{top:82px}
+header{padding-top:50px}
+.table{padding-bottom:36px}
+#info{bottom:-6px}
+@media (max-height:750px){header{padding-top:50px}.akira{top:80px}}
+#say,#say.glitch{width:min(540px,100vw - 124px);padding:12px 44px 16px 28px;font-size:1rem}
+
+/* cards lie flat on the countertop (the top surface is about 13% of the art's height) */
+.table{position:fixed;left:0;right:0;top:var(--line);height:calc(var(--bh) * .13);padding:0;gap:44px;flex-wrap:nowrap;align-items:center}
+#draw,#pile .card{transform:perspective(600px) rotateX(55deg) rotateZ(var(--spin,0deg))}
+#draw{--spin:-4deg;box-shadow:0 3px 0 #d9d2e9,0 6px 0 #4c1d95,0 9px 0 #d9d2e9,0 16px 14px #000c}
+#pile .card{box-shadow:0 3px 0 #bdb6cc,0 7px 8px #000a}
+#pile::after{bottom:6px}
+#info{position:static;width:auto;padding:0 8px;min-height:1.2em}
+#count{padding-top:4px}
+#sprite.mad{filter:drop-shadow(0 0 22px #ff1f5a)}
+#mute{position:fixed;left:14px;top:52px;z-index:1;width:40px;height:40px}
+
+/* matching-card badge */
+#hand .card[data-n]::after{content:"×" attr(data-n);position:absolute;top:2px;right:2px;background:var(--neon);border-radius:9px;padding:0 5px;font-size:.75rem;font-weight:700}
+
+/* counter menu + entrance */
+#choices{position:fixed;left:50%;bottom:24px;translate:-50% 0;z-index:1;width:min(280px,90vw);display:flex;flex-direction:column;gap:10px}
+body.lobby .table,body.lobby #tray,body.lobby #stats,body.lobby #foe,body.lobby main>section:last-of-type{visibility:hidden}
+body.empty .akira,body.walking #say,body.walking #who{visibility:hidden}
+body.walking .akira #sprite{visibility:visible}
+
+/* counter menu uses the sprite bar */
+#choices button{background:none;border-style:solid;border-width:0 20px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 20px;border-radius:0;min-height:44px;padding:6px 2px}
+#choices button:hover{filter:brightness(1.6)}
+
+/* free talk bar */
+#chat{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:1;width:min(540px,96vw);display:flex;gap:6px}
+#chat input{flex:1;min-width:0;font:1rem 'Chakra Petch';color:var(--bone);background:#08060dee;border:1px solid var(--neon);border-radius:8px;padding:10px}
+
+/* button revamp: counter menu + talk bar, all on the sprite bar */
+#choices{width:min(320px,92vw);gap:8px}
+#choices button,#chat button{background:none;border-style:solid;border-width:0 22px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 22px;border-radius:0;min-height:46px;padding:4px 2px;letter-spacing:.08em;text-transform:uppercase;font-size:.9rem;filter:drop-shadow(0 4px 6px #000a);transition:translate .15s,filter .15s}
+#choices button:hover,#chat button:hover{translate:0 -2px;filter:brightness(1.6) drop-shadow(0 0 8px var(--neon))}
+#choices button:active,#chat button:active{translate:0 1px}
+#challenge{min-height:56px!important;font-size:1.05rem!important}
+#challenge::before,#free::before{content:"✦ ";color:var(--neon)}
+#nevermind{opacity:.7}
+#chat{align-items:center}
