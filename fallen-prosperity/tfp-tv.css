@@ -20,3 +20,12 @@
   #tv.danger>*{animation:tv-glitch 1.8s steps(1) infinite}
   @keyframes tv-glitch{0%,70%,100%{translate:0;clip-path:none}74%{translate:-3px 0;clip-path:inset(0 0 35% 0)}78%{translate:3px 1px}82%{translate:-1px 0;clip-path:inset(40% 0 0 0)}86%{translate:0;clip-path:none}}
 }
+
+/* the TV itself, cut out of the counter art and laid over Akira */
+#tv-art{--ah:calc(var(--bh) * 1.04);--aw:calc(var(--ah) * 1456 / 819);position:fixed;pointer-events:none;z-index:1;
+  left:calc(50% - var(--aw) / 2);top:calc(var(--line) - var(--bh) * .769);width:var(--aw);height:var(--ah);
+  translate:var(--sx,0px) var(--sy,0px);background:url(tfp-counter.webp) 0 0/100% 100% no-repeat;
+  clip-path:polygon(17.58% 54.95%,32.07% 54.95%,32.28% 53.97%,29.95% 44.44%,30.29% 44.08%,32.90% 53.48%,33.38% 53.48%,35.85% 44.08%,36.20% 44.44%,34.07% 53.97%,34.27% 54.95%,36.26% 54.95%,36.61% 55.68%,36.61% 76.80%,36.20% 77.66%,35.37% 77.66%,35.23% 79.24%,19.02% 79.24%,18.82% 77.66%,17.93% 77.66%,17.51% 76.80%,17.51% 55.68%)}
+#tv-art[hidden]{display:none}
+#tv{z-index:1}
+#choices,#chat{z-index:2}
