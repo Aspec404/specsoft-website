@@ -76,6 +76,7 @@ async function say(third, first, eye = 'X') {
 function shatterBricks() {
   const bricks = [...you, ...akira].filter(brick);
   if (!bricks.length) return;
+  window.brickBurst?.();
   // same card objects, new faces, so both hands keep their size
   bricks.forEach(c => Object.assign(c, draw(), { fresh: true }));
   [990, 740, 520].forEach((f, k) => setTimeout(() => beep(f, .2, 'square'), k * 90));

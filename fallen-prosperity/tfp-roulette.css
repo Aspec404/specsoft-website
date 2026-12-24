@@ -1,16 +1,54 @@
-#roulette{width:min(94vw,380px);padding:18px 12px;text-align:center;color:#fff;background:#08060df7;border:2px solid #c79bff;border-radius:18px;box-shadow:0 0 40px #a855f788}
-#roulette::backdrop{background:#000b}
-#roulette h2{margin:0 0 16px;font-size:1.05rem}
-#roulette div{display:flex;justify-content:center;gap:10px}
-.fate{width:calc((100% - 20px)/3);max-width:100px;aspect-ratio:2/3;border:3px solid #c79bff;border-radius:60px 60px 10px 10px;color:#fff;font:700 1rem 'Chakra Petch',sans-serif;background:repeating-linear-gradient(45deg,#a855f733 0 2px,#0000 2px 8px),#12081f}
-.fate.divine{border-color:#ffd54a;color:#3b2a00;background:radial-gradient(circle at 50% 30%,#fff 15%,#ffe9a0 55%,#c99a2e);box-shadow:0 0 22px #ffe27a}
-.fate.inferno{border-color:#ff7a1a;background:radial-gradient(circle at 50% 100%,#ffb020,#c2160f 45%,#2a0505);box-shadow:0 0 22px #ff3b1f}
-.fate.divine,.fate.inferno{font-size:1.2rem}
-.fate.chosen{scale:1.08;outline:3px solid #fff;outline-offset:3px}
-
+/* no box: just the cards floating over a dimmed table */
+#roulette{width:min(94vw,400px,110dvh);max-height:98dvh;padding:8px;overflow:visible;text-align:center;color:#fff;background:none;border:0;text-shadow:0 0 6px #000}
+#roulette::backdrop{background:#000c}
+#roulette h2{margin:0 0 14px;font-size:1.05rem}
+#roulette div{display:flex;justify-content:center;gap:3%}
+.fate{position:relative;flex:0 1 31%;aspect-ratio:5/7;padding:0;border:0;background:none;color:#fff;font-family:'Chakra Petch',sans-serif;touch-action:manipulation}
+.fate span{position:absolute;inset:0;border:3px solid;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.fate em{font-style:normal;font-size:2rem}
+.fate strong{font-size:1.7rem}
+.fate .divine{border-color:#ffd54a;color:#3b2a00;text-shadow:none;background:radial-gradient(circle at 50% 30%,#fff 15%,#ffe9a0 55%,#c99a2e);box-shadow:0 0 22px #ffe27a}
+.fate .inferno{border-color:#ff7a1a;background:radial-gradient(circle at 50% 100%,#ffb020,#c2160f 45%,#2a0505);box-shadow:0 0 22px #ff3b1f}
+.fate .void{border-color:#8b5cf6;font-size:3rem;font-weight:700;background:radial-gradient(circle,#000 30%,#2a0f55 70%,#08030f);box-shadow:0 0 24px #8b5cf6,inset 0 0 24px #a855f7;opacity:0;scale:1.2;z-index:2;transition:opacity .5s,scale .5s}
+.fate.hidden .void{opacity:1;scale:1}
+.fate.chosen span{outline:3px solid #fff;outline-offset:4px}
+@media (prefers-reduced-motion:no-preference){
+  .fate span{animation:hover 2.4s ease-in-out infinite}
+  .fate:nth-child(2) span{animation-delay:-.8s}
+  .fate:nth-child(3) span{animation-delay:-1.6s}
+  @keyframes hover{50%{transform:translateY(-7px)}}
+}
 /* Obsidian bricks */
 #hand .card.obsidian,#foe .card.obsidian,.card.obsidian{border-color:#4a3b52;background:linear-gradient(115deg,#0000 47%,#ff5a1f 49%,#0000 51%),linear-gradient(60deg,#0000 62%,#ff5a1faa 63%,#0000 65%),linear-gradient(160deg,#2b2430,#08060a 70%)}
 @media (prefers-reduced-motion:no-preference){
   .card.shards{animation:shards .7s ease-out}
   @keyframes shards{0%{filter:brightness(4);scale:1.25;rotate:-8deg}40%{filter:brightness(2) drop-shadow(0 0 14px #ff7a1a);rotate:6deg}}
 }
+
+/* card art and VFX: only transform and opacity move, so phones stay smooth */
+.fate .face{overflow:hidden;isolation:isolate;gap:3px}
+.fate .face::before{content:"";position:absolute;left:-60%;right:-60%;top:-30%;aspect-ratio:1;z-index:-1;border-radius:50%;background:repeating-conic-gradient(var(--ray) 0 8deg,#0000 8deg 30deg)}
+.fate .face::after{content:"";position:absolute;inset:5px;border:1px solid var(--trim);border-radius:6px;pointer-events:none}
+.fate .divine{--ray:#fff9;--trim:#8a6100;--bit:#fff}
+.fate .inferno{--ray:#ff8a1f55;--trim:#ffb020aa;--bit:#ffb020}
+.fate svg{width:82%}
+.fate small{font-weight:700;letter-spacing:.06em}
+.fate i{position:absolute;bottom:8%;left:12%;width:5px;height:5px;border-radius:50%;background:var(--bit);opacity:0}
+.fate i:nth-of-type(2){left:28%}.fate i:nth-of-type(3){left:44%}.fate i:nth-of-type(4){left:58%}.fate i:nth-of-type(5){left:72%}.fate i:nth-of-type(6){left:86%}
+.fate .divine i{border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);width:9px;height:9px}
+@media (prefers-reduced-motion:no-preference){
+  .fate .face::before{animation:rays 12s linear infinite}
+  .fate i{animation:ember 2s linear infinite}
+  .fate i:nth-of-type(even){animation-delay:-1s}
+  .fate i:nth-of-type(3n){animation-delay:-.5s}
+  @keyframes rays{to{transform:rotate(360deg)}}
+  @keyframes ember{20%{opacity:1}to{transform:translateY(-110px) scale(.3);opacity:0}}
+}
+
+/* roulette spot: a small fan, kept well clear of the placed stack */
+#zone{position:absolute;left:calc(50% + var(--cardh,128px) * .7 + clamp(34px,8vw,90px));right:4px;top:50%;translate:0 -50%;display:flex;justify-content:flex-start;padding:0;border:0;background:none}
+#zone i{flex:0 1 calc(var(--cardh,128px) * .34);min-width:0;aspect-ratio:5/7;display:grid;place-items:center;margin-left:-6px;font:700 .8rem 'Chakra Petch',sans-serif;font-style:normal;color:#fff;border:2px solid #c79bff;border-radius:6px;background:radial-gradient(circle,#000 30%,#2a0f55)}
+#zone i:first-child{margin:0;rotate:-8deg}#zone i:last-child{rotate:8deg}
+#zone:disabled i{opacity:.4;filter:grayscale(1)}
+#zone.live:not(:disabled) i{border-color:#ffd54a;box-shadow:0 0 10px #ff7a1a}
+body.lobby #zone{visibility:hidden}
