@@ -1,19 +1,22 @@
-#tv{position:fixed;z-index:1;left:max(6px,calc(50% - 330px));bottom:calc(100% - var(--line) - 8px);width:clamp(100px,30vw,150px);padding:6px;border-radius:14px;background:linear-gradient(160deg,#3a2a52,#140a24);border:2px solid #c79bff;box-shadow:0 8px 16px #000b,0 0 14px #a855f777;pointer-events:none;font-family:'Chakra Petch',sans-serif}
-#tv[hidden],body.lobby #tv{display:none}
-#tv::before,#tv::after{content:"";position:absolute;bottom:100%;left:50%;width:2px;height:20px;background:#c79bff;transform-origin:bottom;rotate:-35deg}
-#tv::after{rotate:35deg}
-#tv .screen{position:relative;overflow:hidden;border-radius:9px;padding:4px 6px;background:repeating-linear-gradient(0deg,#0000 0 2px,#0006 2px 3px),radial-gradient(circle,#1d3b4a,#07131c);color:#bff6ff;text-shadow:0 0 6px #39d0ff;font-size:.62rem;line-height:1.5;font-weight:700}
-#tv h4{margin:0;font-size:.68rem;letter-spacing:.12em}
-#tv p{margin:0;white-space:nowrap}
-#tv .big{display:flex;justify-content:space-between;align-items:baseline}
-#tv .big b{font-size:1rem}
-#tv.full .big:nth-of-type(1) b{color:#ffd54a}
-#tv.danger{border-color:#ff3b5c;box-shadow:0 8px 16px #000b,0 0 22px #ff1f48}
-#tv.danger .screen{background:repeating-linear-gradient(0deg,#0000 0 2px,#0007 2px 3px),radial-gradient(circle,#7a0b1f,#21030a);color:#ffe3e8;text-shadow:2px 0 #ff1f48,-2px 0 #39d0ff}
+/* Counter TV. The numbers are the screen's place inside the 1456x819 counter art. */
+#tv{--ah:calc(var(--bh) * 1.04);--aw:calc(var(--ah) * 1456 / 819);position:fixed;pointer-events:none;
+  left:calc(50% - var(--aw) / 2 + var(--aw) * .1906);top:calc(var(--line) - var(--bh) * .769 + var(--ah) * .5751);
+  width:calc(var(--aw) * .123);height:calc(var(--ah) * .1746);translate:var(--sx,0px) var(--sy,0px);
+  display:flex;flex-direction:column;justify-content:center;gap:.15em;padding:.3em .8em;overflow:hidden;
+  border-radius:9% / 12%;color:#9dffcf;text-shadow:0 0 6px #22e58a;background:radial-gradient(ellipse at 50% 45%,#0f3b2c,#03100c 80%);
+  box-shadow:inset 0 0 14px #000,0 0 22px #22e58a44;font-family:'Chakra Petch',sans-serif;font-weight:700;line-height:1.15;text-align:left}
+#tv[hidden]{display:none}
+#tv p{margin:0;display:flex;justify-content:space-between;flex-wrap:wrap;white-space:nowrap}
+#tv .title{text-align:center;font-size:1.05em;letter-spacing:.06em}
+#tv .wait{justify-content:center;text-align:center;white-space:normal;opacity:.8}
+#tv .count b{font-size:1.15em}
+#tv .count i{width:100%;height:max(2px,.2em);background:linear-gradient(90deg,currentColor var(--fill),#ffffff1f 0)}
+#tv .count.full{color:#ffe27a;text-shadow:0 0 6px #ffb300}
+#tv::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px),linear-gradient(135deg,#ffffff1c,#0000 38%)}
+#tv.danger,#tv.danger .full{color:#ffd9d9;text-shadow:1px 0 #ff1744,-1px 0 #7c4dff}
+#tv.danger{background:radial-gradient(ellipse at 50% 45%,#a30f1d,#2a0006 80%);box-shadow:inset 0 0 14px #000,0 0 34px #ff1744aa}
+#tv.mini{left:6px;top:calc(var(--line) - 100px);width:128px;height:94px;border:4px solid #6b4a3a;border-radius:12px;translate:none}
 @media (prefers-reduced-motion:no-preference){
-  #tv.danger{animation:tv-jolt 1.4s steps(1) infinite}
-  #tv.danger .screen::after{content:"";position:absolute;left:0;right:0;height:14%;background:#ff5c7a55;animation:tv-bar 1.6s linear infinite}
-  @keyframes tv-jolt{0%,100%{translate:0}72%{translate:-3px 1px;rotate:2deg}78%{translate:3px 0;rotate:-2deg}84%{translate:0}}
-  @keyframes tv-bar{from{top:-15%}to{top:110%}}
+  #tv.danger>*{animation:tv-glitch 1.8s steps(1) infinite}
+  @keyframes tv-glitch{0%,70%,100%{translate:0;clip-path:none}74%{translate:-3px 0;clip-path:inset(0 0 35% 0)}78%{translate:3px 1px}82%{translate:-1px 0;clip-path:inset(40% 0 0 0)}86%{translate:0;clip-path:none}}
 }
-@media (max-height:500px){#tv{width:100px;zoom:.8}}

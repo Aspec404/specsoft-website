@@ -18,38 +18,3 @@ function fitTable() {
 new ResizeObserver(fitTable).observe(handBox);
 addEventListener('resize', fitTable);
 fitTable();
-
-// ---------- the counter TV: live match stats on the screen painted into tfp-counter.webp ----------
-const tv = Object.assign(document.createElement('div'), { id: 'tv' });
-tv.setAttribute('role', 'status');
-tv.setAttribute('aria-label', 'Match stats');
-document.body.prepend(tv); // first in the page, so Akira and the cards stay in front of it
-function placeTv() {
-  // on narrow screens the painted TV is off screen or behind Akira, so a small one takes over
-  const artW = Math.max(innerHeight, innerWidth * .5632) * 1.04 * 1456 / 819;
-  tv.classList.toggle('mini', (innerWidth - artW) / 2 + artW * .1906 < 4);
-}
-let tvShown = '';
-function drawTv() {
-  const t = (en, fil) => (SET.lang === 'fil' ? fil : en);
-  tv.hidden = !$('hall').hidden;
-  const playing = started && you && !document.body.classList.contains('lobby');
-  const alert = !!playing && akira.length === 1;
-  let html = `<b class="tv-title">PROSPERITY TV</b><p class="tv-idle">${t('WAITING FOR A PLAYER', 'NAGHIHINTAY NG MANLALARO')}</p>`;
-  if (playing) {
-    const [limit] = tier();
-    const row = (name, n) => `<p class="tv-count${n >= limit - 3 ? ' full' : ''}"><span>${name}</span><b>${n}/${limit}</b><i style="--fill:${Math.min(100, n / limit * 100)}%"></i></p>`;
-    html = `<b class="tv-title">${alert ? t('⚠ AKIRA: 1 CARD ⚠', '⚠ AKIRA: 1 BARAHA ⚠') : `LEVEL ${level}/20`}</b>`
-      + row(t('YOU', 'IKAW'), you.length) + row('AKIRA', akira.length)
-      + `<p><span>${SUITS[color]?.join(' ') ?? ''}</span><span>${stack ? `+${stack}!` : `${played.length} ${t('placed', 'nailapag')}`}</span></p>`
-      + `<p><span>${'♥'.repeat(Math.max(0, 3 - losses))}</span><span>✝ ${cross}</span></p>`;
-  }
-  tv.classList.toggle('alert', alert);
-  if (html !== tvShown) tv.innerHTML = tvShown = html;
-}
-addEventListener('resize', placeTv);
-// text follows the screen size
-new ResizeObserver(() => { tv.style.fontSize = Math.min(tv.offsetWidth * .078, tv.offsetHeight * .095) + 'px'; }).observe(tv);
-placeTv();
-drawTv();
-setInterval(drawTv, 250); // cheap: the screen only redraws when a number changes

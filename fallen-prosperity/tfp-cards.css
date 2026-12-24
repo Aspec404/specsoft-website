@@ -81,25 +81,3 @@ main>section:last-of-type{position:relative;z-index:1}
 /* 6 and 9: underlined, sometimes upside down (the line turns with the number) */
 .card i.six{display:inline-block;font-style:normal;line-height:1;padding-bottom:.06em;border-bottom:.1em solid currentColor}
 .card i.six.flip{rotate:180deg}
-
-/* ---------- counter TV. Numbers are the screen's place inside the 1456x819 counter art ---------- */
-#tv{--ah:calc(var(--bh) * 1.04);--aw:calc(var(--ah) * 1456 / 819);position:fixed;pointer-events:none;
-  left:calc(50% - var(--aw) / 2 + var(--aw) * .1906);top:calc(var(--line) - var(--bh) * .769 + var(--ah) * .5751);
-  width:calc(var(--aw) * .123);height:calc(var(--ah) * .1746);translate:var(--sx,0px) var(--sy,0px);display:flex;flex-direction:column;justify-content:center;gap:.15em;padding:.3em .8em;overflow:hidden;
-  border-radius:9% / 12%;color:#9dffcf;text-shadow:0 0 6px #22e58a;background:radial-gradient(ellipse at 50% 45%,#0f3b2c,#03100c 80%);
-  box-shadow:inset 0 0 14px #000,0 0 22px #22e58a44;font-weight:700;line-height:1.15;text-align:left}
-#tv[hidden]{display:none}
-#tv p{display:flex;justify-content:space-between;flex-wrap:wrap;font-size:1em}
-#tv .tv-title{text-align:center;font-size:1.05em;letter-spacing:.06em}
-#tv .tv-idle{justify-content:center;text-align:center;opacity:.8}
-#tv .tv-count b{font-size:1.15em}
-#tv .tv-count i{width:100%;height:max(2px,.2em);background:linear-gradient(90deg,currentColor var(--fill),#ffffff1f 0)}
-#tv .tv-count.full{color:#ffe27a;text-shadow:0 0 6px #ffb300}
-#tv::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px),linear-gradient(135deg,#ffffff1c,#0000 38%)}
-#tv.alert,#tv.alert .full{color:#ffd9d9;text-shadow:1px 0 #ff1744,-1px 0 #7c4dff}
-#tv.alert{background:radial-gradient(ellipse at 50% 45%,#a30f1d,#2a0006 80%);box-shadow:inset 0 0 14px #000,0 0 34px #ff1744aa}
-#tv.mini{left:6px;top:calc(var(--line) - 100px);width:128px;height:94px;border:4px solid #6b4a3a;border-radius:12px;translate:none}
-@media (prefers-reduced-motion:no-preference){
-  #tv.alert>*{animation:tv-glitch 1.8s steps(1) infinite}
-  @keyframes tv-glitch{0%,70%,100%{translate:0;clip-path:none}74%{translate:-3px 0;clip-path:inset(0 0 35% 0)}78%{translate:3px 1px}82%{translate:-1px 0;clip-path:inset(40% 0 0 0)}86%{translate:0;clip-path:none}}
-}
