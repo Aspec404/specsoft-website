@@ -63,14 +63,6 @@
     release?.();
     snapping = false;
   }
-  // every deception card is cast with a snap
-  const deceiveBefore = deceive;
-  deceive = key => {
-    if (busy || !(inv[key] > 0)) return deceiveBefore(key);
-    snap();
-    return deceiveBefore(key);
-  };
-
   // both palms pop up when you win a round
   const barkBefore = bark;
   bark = (key, n) => {
@@ -87,9 +79,4 @@
   // shouting UNO comes with a snap
   $('uno').addEventListener('click', snap);
 
-  // snap whenever you feel like it
-  const button = Object.assign(document.createElement('button'), { id: 'snap-btn', textContent: '🫰' });
-  button.setAttribute('aria-label', 'Snap your fingers');
-  button.onclick = snap;
-  document.body.append(button);
 })();

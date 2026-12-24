@@ -1,6 +1,15 @@
 .glove{position:fixed;z-index:3;pointer-events:none;max-width:none;filter:drop-shadow(0 14px 14px #000a) drop-shadow(0 0 10px #a855f788)}
-#snap-btn{position:fixed;left:10px;top:44%;z-index:1;width:46px;height:46px;padding:0;border-radius:50%;border:1.5px solid #c79bff;background:#140a24dd;font-size:1.4rem;box-shadow:0 0 14px #a855f788}
-body.lobby #snap-btn{visibility:hidden}
 .snap-boom{position:fixed;z-index:3;width:60px;height:60px;translate:-50% -50%;border-radius:50%;border:3px solid #fff;pointer-events:none;box-shadow:0 0 30px #c084fc,inset 0 0 24px #ff4f9a;animation:boom .6s ease-out forwards}
 .snap-boom::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:44px;text-shadow:0 0 18px #ff4f9a}
 @keyframes boom{from{scale:.2;opacity:1}to{scale:5;opacity:0}}
+
+/* dragging a deception card: no giant live glows (they were redrawn on every finger move) */
+.ghost[src]{filter:none;border-radius:8px;box-shadow:0 0 18px 4px #a855f7,0 12px 16px #000a}
+.ghost[src*="pick"]{box-shadow:0 0 18px 4px #38bdf8,0 12px 16px #000a}
+.ghost[src*="eye"]{box-shadow:0 0 18px 4px #22e58a,0 12px 16px #000a}
+body.aiming #sprite{filter:brightness(1.12)}
+body.aiming.locked #sprite{filter:brightness(1.3)}
+body.selfaim #hand{filter:none}
+/* the tray auras hold still while you drag */
+body.aiming #tray *,body.aiming #tray *::before,body.aiming #tray *::after,body.selfaim #tray *,body.selfaim #tray *::before,body.selfaim #tray *::after{animation-play-state:paused!important}
+#tray button::before{filter:none;opacity:.55}
