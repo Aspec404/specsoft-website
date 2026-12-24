@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const TIERS = [[35,15],[18,13],[16,11],[15,10],[13,8]]; // [hand limit, +??? cap]
+const TIERS = [[45,15,20],[18,13,8],[16,11,7],[15,10,7],[13,8,6]]; // [hand limit, +??? cap, draw pool]
 const SUITS = [['Violet','☾'],['Bone','✦'],['Ash','▲'],['Rose','♥']];
 const MOODS = {
   X: ['smirk', 'stare'], HI: ['reach'], HEART: ['dreamy', 'giggle', 'yandere'], CHECK: ['smirk', 'wink'],
@@ -23,8 +23,8 @@ const smart = () => mood < skill();
 let level = 1, losses = 0, you, akira, topCard, color, stack, busy, sayId = 0;
 const tier = () => TIERS[Math.floor((level - 1) / 4)];
 // 20-card draw pool; once it is dry, 7 placed cards refill it
-const POOL = 20, RESTOCK = 7;
-let pool = POOL, placed = 0;
+const poolMax = () => tier()[2], RESTOCK = 7;
+let pool = poolMax(), placed = 0;
 const usePool = n => { pool = Math.max(0, pool - n); };
 
 function draw() {
@@ -131,7 +131,7 @@ function inspect(card) {
 // every placed card lands a little crooked
 const place = card => {
   card.r = Math.random() * 30 - 15; played.push(card);
-  if (!pool && ++placed >= RESTOCK) { pool = POOL; placed = 0; shatterBricks(); }
+  if (!pool && ++placed >= RESTOCK) { pool = poolMax(); placed = 0; shatterBricks(); }
 };
 
 // ---------- hard mode brain: she only counts your cards, she never peeks ----------
@@ -302,7 +302,7 @@ function render() {
   }));
   slide(before);
   $('sort').disabled = $('shuffle').disabled = busy;
-  $('draw').textContent = `${!pool ? 'Spin' : stack ? `Take +${stack}` : 'Draw'}\n${pool} / ${POOL}`;
+  $('draw').textContent = `${!pool ? 'Spin' : stack ? `Take +${stack}` : 'Draw'}\n${pool} / ${poolMax()}`;
   $('draw').classList.toggle('dry', !pool);
   $('draw').disabled = $('back').disabled = busy;
   $('tray').replaceChildren(...Object.entries(DECEPTION).map(([key, [icon, name]]) => {
@@ -635,7 +635,7 @@ async function turn(i) {
 function start() {
   you = deal(7); akira = deal(7);
   do topCard = draw(); while (!/^\d$/.test(topCard.v));
-  pool = POOL; placed = 0;
+  pool = poolMax(); placed = 0;
   played = []; place(topCard);
   color = topCard.c; stack = 0; busy = false; mind = 0; picks = 0;
   shouted = { you: false, akira: false };

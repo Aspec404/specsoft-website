@@ -20,7 +20,7 @@ if (saved) {
   const m = saved.match;
   if (m) {
     ({ you, akira, played, color, stack, picks, mind, bonus, shouted } = m);
-    pool = m.pool ?? POOL; placed = m.placed || 0; // old saves start full
+    pool = Math.min(m.pool ?? poolMax(), poolMax()); placed = m.placed || 0; // old saves start full
     topCard = played.at(-1);
     started = true;
     pending = m.turn === 'akira';
