@@ -1,0 +1,3 @@
+.hold{position:absolute;max-width:none;pointer-events:none;transition:left .25s,top .25s}
+.hold.palm{z-index:-1;filter:drop-shadow(0 8px 10px #000b) drop-shadow(0 0 8px #a855f777)}
+.hold.thumb{z-index:4}

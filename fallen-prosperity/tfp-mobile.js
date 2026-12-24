@@ -11,3 +11,35 @@
   addEventListener('load', fit);
   fit();
 })();
+
+// the deck tucks itself away after you use a card or tap somewhere else
+(() => {
+  const close = () => { if ($('tray').classList.contains('open')) $('deck-tab').click(); };
+  let dragging = false;
+  addEventListener('pointerdown', e => {
+    dragging = !!e.target.closest?.('#tray button');
+    if (!e.target.closest?.('#tray, #deck-tab, dialog')) close();
+  }, true);
+  addEventListener('pointerup', () => { if (dragging) setTimeout(close); dragging = false; });
+})();
+
+// freeze rescue: if the table stays locked with nothing happening, unlock it and say why
+(() => {
+  let lastError = '', seen = '', since = Date.now();
+  addEventListener('error', e => { lastError = e.message; });
+  addEventListener('unhandledrejection', e => { lastError = String(e.reason?.message || e.reason); });
+  setInterval(() => {
+    const waiting = document.hidden || !started || !$('hall').hidden || !$('uno').hidden ||
+      document.body.classList.contains('lobby') || document.querySelector('dialog[open], #cut');
+    if (waiting) { since = Date.now(); return; }
+    // unlocked but still drawn as locked: just redraw
+    if (!busy) { since = Date.now(); if ($('draw').disabled) render(); return; }
+    const now = [sayId, played.length, you.length, akira.length].join();
+    if (now !== seen) { seen = now; since = Date.now(); return; }
+    if (Date.now() - since < 12000) return;
+    since = Date.now();
+    busy = false;
+    render();
+    $('info').textContent = 'Unstuck! ' + (lastError || 'No error caught.');
+  }, 1000);
+})();

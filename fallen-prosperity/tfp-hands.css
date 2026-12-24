@@ -1,0 +1,6 @@
+.glove{position:fixed;z-index:3;pointer-events:none;max-width:none;filter:drop-shadow(0 14px 14px #000a) drop-shadow(0 0 10px #a855f788)}
+#snap-btn{position:fixed;left:10px;top:44%;z-index:1;width:46px;height:46px;padding:0;border-radius:50%;border:1.5px solid #c79bff;background:#140a24dd;font-size:1.4rem;box-shadow:0 0 14px #a855f788}
+body.lobby #snap-btn{visibility:hidden}
+.snap-boom{position:fixed;z-index:3;width:60px;height:60px;translate:-50% -50%;border-radius:50%;border:3px solid #fff;pointer-events:none;box-shadow:0 0 30px #c084fc,inset 0 0 24px #ff4f9a;animation:boom .6s ease-out forwards}
+.snap-boom::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:44px;text-shadow:0 0 18px #ff4f9a}
+@keyframes boom{from{scale:.2;opacity:1}to{scale:5;opacity:0}}

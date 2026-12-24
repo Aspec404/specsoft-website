@@ -1,0 +1,8 @@
+.flip-btn{position:fixed;z-index:3;translate:-50% -70%;padding:6px 14px;border:1.5px solid #c79bff;border-radius:99px;background:#140a24;color:#fff;font:700 .85rem 'Chakra Petch',sans-serif;box-shadow:0 0 14px #a855f7}
+#view .flip-btn{position:absolute;left:50%;top:auto;bottom:12%;translate:-50% 0;font-size:1.1rem;padding:12px 26px}
+
+#lobby-row{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px}
+#lobby-row h3{font-size:1rem;letter-spacing:.14em;text-transform:uppercase;color:#c79bff}
+#lobby-row label{display:flex;align-items:center;gap:8px}
+#lobby-row input{accent-color:#a855f7}
+#lobby-row input[type=checkbox]{width:20px;height:20px}

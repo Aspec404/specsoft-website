@@ -1,0 +1,9 @@
+#hand{gap:0;overflow:visible;justify-content:center;padding:30px 8px 24px;touch-action:none}
+#hand .card{transform-origin:50% 100%}
+#hand .card+.card{margin-left:var(--overlap,0)}
+@media (hover:hover){#hand .card:hover{--up:-30px!important;z-index:2}}
+#hand .card.picked{--up:-34px!important;z-index:2;box-shadow:0 0 0 2px #fff,0 0 18px #c084fc}
+#hand .card.grab{z-index:3}
+@media (prefers-reduced-motion:no-preference){
+  #hand .card:not(.grab){transition:transform .2s cubic-bezier(.3,1.6,.5,1),rotate .25s,top .25s,margin .25s,scale .18s,filter .2s}
+}
