@@ -5,5 +5,11 @@
 #hand .card.picked{--up:-34px!important;z-index:2;box-shadow:0 0 0 2px #fff,0 0 18px #c084fc}
 #hand .card.grab{z-index:3}
 @media (prefers-reduced-motion:no-preference){
-  #hand .card:not(.grab){transition:transform .2s cubic-bezier(.3,1.6,.5,1),rotate .25s,top .25s,margin .25s,scale .18s,filter .2s}
+  /* only GPU-friendly properties animate: no layout work per card */
+  #hand .card:not(.grab){transition:transform .2s cubic-bezier(.3,1.6,.5,1),rotate .3s,translate .35s cubic-bezier(.3,1.2,.5,1),scale .18s}
 }
+/* big hands: shine and glow only on the card you are pointing at */
+#hand.crowd .card:not(.picked):not(:hover) span::after{display:none}
+#hand.crowd .card:not(.picked):not(:hover){box-shadow:0 0 0 1px var(--a)}
+#hand.crowd .card:not(.picked):not(:hover) span{box-shadow:none;text-shadow:2px 2px 0 var(--a)}
+#hand.crowd .card{contain:layout style}

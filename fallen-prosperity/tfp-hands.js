@@ -15,21 +15,24 @@
   const mid = id => { const r = $(id).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
   // reach for the deck, grab, carry the card home. The game's own card flies along.
-  function drawHand(isYou) {
-    const [dx, dy] = mid('draw'), [tx, ty] = mid(isYou ? 'hand' : 'sprite');
+  function drawHand() {
+    const [dx, dy] = mid('draw');
+    // the right glove lets go, does the job, and comes back to the same spot
+    const grip = document.querySelector('.hold.palm.right:not([hidden])')?.getBoundingClientRect();
+    const [tx, ty] = grip ? [grip.left + grip.width * .5, grip.top + grip.height * .35] : mid('hand');
+    const release = window.handsAway?.(['right']);
     const w = Math.min(190, innerWidth * .42);
     const el = hand('reach', `width:${w}px;left:0;top:0;transform-origin:35% 30%`);
-    const at = (x, y, s = 1) => ({ transform: `translate(${x - w * .35}px,${y - w * .3}px) scale(${s}) rotate(${isYou ? 0 : 180}deg)` });
-    const off = isYou ? [innerWidth + 40, innerHeight] : [tx + 60, -w];
+    const at = (x, y, s = 1) => ({ transform: `translate(${x - w * .35}px,${y - w * .3}px) scale(${s})` });
     play(el, [
-      { ...at(...off), offset: 0, opacity: 0 }, { ...at(dx, dy, 1.08), offset: .3, opacity: 1 },
-      { ...at(dx, dy, .92), offset: .42 }, { ...at(tx, ty), offset: .85, opacity: 1 }, { ...at(...off), offset: 1, opacity: 0 }
-    ], 1150);
+      { ...at(tx, ty), offset: 0 }, { ...at(dx, dy, 1.08), offset: .32 },
+      { ...at(dx, dy, .92), offset: .45 }, { ...at(tx, ty), offset: 1 }
+    ], 1100).then(() => release?.());
   }
   const flyBefore = fly;
   fly = (isYou, n) => {
-    if (calm()) return flyBefore(isYou, n);
-    drawHand(isYou);
+    if (calm() || !isYou) return flyBefore(isYou, n); // no third hand for Akira's turn
+    drawHand();
     // the card leaves the deck only once the fingers have reached it
     return wait(380).then(() => flyBefore(isYou, n));
   };
@@ -39,6 +42,7 @@
   async function snap() {
     if (snapping) return;
     snapping = true;
+    const release = window.handsAway?.(['right']);
     const w = Math.min(230, innerWidth * .5), left = innerWidth - w - 8, top = innerHeight * .42;
     const css = `width:${w}px;left:${left}px;top:${top}px`;
     const ready = hand('ready', css);
@@ -56,6 +60,7 @@
       document.querySelector('main').animate([{ translate: '0' }, { translate: '-7px 3px' }, { translate: '6px -2px' }, { translate: '0' }], 220);
     }
     await play(done, [{ scale: 1.14, opacity: 1 }, { scale: 1, opacity: 1, offset: .25 }, { opacity: 1, offset: .65 }, { translate: '30px 100px', opacity: 0 }], 750);
+    release?.();
     snapping = false;
   }
   // every deception card is cast with a snap
@@ -70,13 +75,17 @@
   const barkBefore = bark;
   bark = (key, n) => {
     if (key === 'youWin' && !calm()) ['left', 'right'].forEach((name, k) => {
+      const release = window.handsAway?.([name]);
       const el = hand(name, `width:min(200px,45vw);bottom:0;${name}:0`);
       play(el, [0, 1, 2, 3, 4, 5].map(i => ({
         translate: i === 0 || i === 5 ? '0 110%' : '0 0', rotate: i === 0 || i === 5 ? '0deg' : `${(i % 2 ? 1 : -1) * (k ? -10 : 10)}deg`
-      })), 1700);
+      })), 1700).then(() => release?.());
     });
     return barkBefore(key, n);
   };
+
+  // shouting UNO comes with a snap
+  $('uno').addEventListener('click', snap);
 
   // snap whenever you feel like it
   const button = Object.assign(document.createElement('button'), { id: 'snap-btn', textContent: '🫰' });

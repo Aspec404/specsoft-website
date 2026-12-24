@@ -1,3 +1,16 @@
 .hold{position:absolute;max-width:none;pointer-events:none;transition:left .25s,top .25s}
 .hold.palm{z-index:-1;filter:drop-shadow(0 8px 10px #000b) drop-shadow(0 0 8px #a855f777)}
 .hold.thumb{z-index:4}
+
+/* room under the fan so the palms show, and a soft edge where each thumb joins its palm */
+#hand{padding-bottom:62px}
+.hold.thumb{-webkit-mask:linear-gradient(#000 52%,#0000 67%);mask:linear-gradient(#000 52%,#0000 67%);filter:drop-shadow(0 2px 4px #000a)}
+@media (max-height:500px){#hand{padding-bottom:30px}}
+
+/* one hand leaves, the other secures the fan: cards gather left, then ease back */
+.hold{transition:left .25s,top .25s,translate .35s ease,opacity .15s}
+.away-left .hold.left,.away-right .hold.right{opacity:0}
+
+/* one card, or dragging one: the spare glove drops out of the way */
+.hold.right{transition:left .25s,top .25s,translate .35s ease,opacity .25s}
+.one-card .hold.right,section:has(#hand .card.grab) .hold.right{translate:0 110%;opacity:0}

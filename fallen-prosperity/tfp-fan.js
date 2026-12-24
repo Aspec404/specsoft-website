@@ -12,7 +12,19 @@
       c.style.rotate = (i - mid) * turn + 'deg';
       c.style.top = (mid ? ((i - mid) / mid) ** 2 : 0) * Math.min(20, n * 2.5) + 'px';
     });
+    // right glove away: square the cards into a pile on the left grip so nothing "falls"
+    const list = box.parentElement.classList;
+    const gather = list.contains('away-right') && !list.contains('away-left');
+    const base = cards[0].offsetLeft, lean = Math.min(3, 36 / n);
+    const moves = cards.map((c, i) => gather ? base - c.offsetLeft + i * lean : null);
+    cards.forEach((c, i) => {
+      c.style.translate = gather ? `${moves[i]}px 0` : '';
+      if (gather) { c.style.rotate = '-7deg'; c.style.top = '6px'; }
+    });
+    box.classList.toggle('crowd', n >= 16);
+    list.toggle('one-card', n === 1);
   }
+  window.refan = fan;
   const renderBefore = render;
   render = () => { renderBefore(); fan(); };
   new ResizeObserver(fan).observe(box);
