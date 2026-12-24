@@ -31,12 +31,20 @@ button{touch-action:manipulation}
   #tray button{width:54px}
 }
 
-/* portrait: give Akira her space back (the green monitor already shows level, coins and souls) */
+/* portrait: TV becomes a slim strip under the buttons, the hand sits lower, Akira gets the room between.
+   !important because later files (tv, hold, fan) set these too */
 @media (orientation:portrait) and (max-width:600px){
-  #stats{display:none}
-  .akira{top:58px}
-  .akira #who{width:104px;font-size:.72rem;margin:0 0 -4px}
-  .akira #say,.akira #say.glitch{min-height:48px;padding:6px 36px 9px 24px;font-size:.85rem;line-height:1.15}
+  #stats{display:none!important}
+  #tv.mini:not([hidden]){left:8px!important;top:58px!important;width:calc(100vw - 16px)!important;height:auto!important;
+    display:grid!important;grid-template-columns:1.1fr 1fr 1fr;align-items:center;gap:2px 12px;padding:4px 10px!important;border-width:3px!important;font-size:.72rem!important}
+  #tv.mini .title{text-align:left;font-size:1em;white-space:normal}
+  #tv.mini p:last-child,#tv.mini .wait{grid-column:span 2}
+  #deck-tab{top:114px!important}
+  #tray{top:114px!important}
+  .akira{top:110px!important}
+  .akira #who{width:104px!important;font-size:.72rem!important;margin:0 0 -4px!important}
+  .akira #say,.akira #say.glitch{min-height:46px!important;padding:5px 36px 8px 24px!important;font-size:.85rem!important;line-height:1.15!important}
+  #hand{padding:20px 8px 26px!important}
 }
 
 /* full screen button: touch screens in landscape only */
