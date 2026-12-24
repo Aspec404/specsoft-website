@@ -22,6 +22,10 @@ let mood = Math.random(); // rolled once per move, so The Mind stays truthful
 const smart = () => mood < skill();
 let level = 1, losses = 0, you, akira, topCard, color, stack, busy, sayId = 0;
 const tier = () => TIERS[Math.floor((level - 1) / 4)];
+// 20-card draw pool; once it is dry, 7 placed cards refill it
+const POOL = 20, RESTOCK = 7;
+let pool = POOL, placed = 0;
+const usePool = n => { pool = Math.max(0, pool - n); };
 
 function draw() {
   if (Math.random() < .18) return { v: pick(['+4', '+?', 'REFRESH', 'SWAP', 'COLOR', 'COLOR']), c: null };
@@ -29,7 +33,9 @@ function draw() {
 }
 const deal = n => Array.from({ length: n }, draw);
 const attack = c => ['+2','+4','+?'].includes(c.v);
-const playable = c => stack ? attack(c) || c.v === '⇄' || c.v === '⊘'
+// Obsidian: dead weight until the draw pile restocks
+const brick = c => c.v === 'OBS';
+const playable = c => brick(c) ? false : stack ? attack(c) || c.v === '⇄' || c.v === '⊘'
   : c.c === null || c.c === color || rank(c.v) === rank(topCard.v);
 
 // a 6 is a 9 upside down, so they count as the same number
@@ -67,8 +73,23 @@ async function say(third, first, eye = 'X') {
   box.className = ''; box.textContent = first;
 }
 
+function shatterBricks() {
+  const bricks = [...you, ...akira].filter(brick);
+  if (!bricks.length) return;
+  // same card objects, new faces, so both hands keep their size
+  bricks.forEach(c => Object.assign(c, draw(), { fresh: true }));
+  [990, 740, 520].forEach((f, k) => setTimeout(() => beep(f, .2, 'square'), k * 90));
+  if (!calm()) document.body.animate([{ translate: '-8px 0' }, { translate: '8px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], 350);
+}
+
 function face(card) {
   const el = document.createElement('button');
+  if (brick(card)) {
+    el.className = 'card obsidian';
+    el.setAttribute('aria-label', 'Obsidian card, cannot be played');
+    tilt(el);
+    return el;
+  }
   el.className = 'card ' + (card.c === null ? 'wild' : 'c' + card.c);
   const label = card.v === '+?' ? '+???' : card.v;
   // 6 and 9 are underlined, and each one may land upside down
@@ -107,7 +128,10 @@ function inspect(card) {
 }
 
 // every placed card lands a little crooked
-const place = card => { card.r = Math.random() * 30 - 15; played.push(card); };
+const place = card => {
+  card.r = Math.random() * 30 - 15; played.push(card);
+  if (!pool && ++placed >= RESTOCK) { pool = POOL; placed = 0; shatterBricks(); }
+};
 
 // ---------- hard mode brain: she only counts your cards, she never peeks ----------
 let lacks = null; // the color you last had to draw on
@@ -249,7 +273,7 @@ function drawPile() {
     else { el.tabIndex = -1; el.style.pointerEvents = 'none'; }
     return el;
   }));
-  $('pile').dataset.n = `${played.length - 1} placed`;
+  $('pile').dataset.n = pool ? `${played.length - 1} placed` : `Restock ${placed} / ${RESTOCK}`;
 }
 
 function render() {
@@ -267,6 +291,7 @@ function render() {
   $('hand').replaceChildren(...you.map((c, i) => {
     const el = face(c);
     el.card = c;
+    if (c.fresh) { el.classList.add('shards'); delete c.fresh; }
     const ok = !busy && playable(c);
     el.setAttribute('aria-disabled', !ok);
     if (combo(you, c).length > 1) el.dataset.n = combo(you, c).length;
@@ -276,7 +301,8 @@ function render() {
   }));
   slide(before);
   $('sort').disabled = $('shuffle').disabled = busy;
-  $('draw').textContent = stack ? `Take +${stack}` : 'Draw';
+  $('draw').textContent = `${!pool ? 'Spin' : stack ? `Take +${stack}` : 'Draw'}\n${pool} / ${POOL}`;
+  $('draw').classList.toggle('dry', !pool);
   $('draw').disabled = $('back').disabled = busy;
   $('tray').replaceChildren(...Object.entries(DECEPTION).map(([key, [icon, name]]) => {
     const b = document.createElement('button');
@@ -349,7 +375,7 @@ async function play(hand, other, i, isYou) {
       ? await ask('Refresh whose hand?', [['Mine', true], ["Akira's", false]])
       : hand.length > 3 && hand.filter(worth).length < 2; // reroll a weak hand, else wreck yours
     const target = self ? hand : other;
-    target.splice(0, target.length, ...deal(target.length));
+    target.splice(0, target.length, ...target.map(c => brick(c) ? c : draw()));
   }
   // 1v1: skip and reverse give another go, unless they're bouncing a stack
   return !stack && (card.v === '⊘' || card.v === '⇄');
@@ -410,6 +436,7 @@ function shatter() {
 
 function take(hand) {
   hand.push(...(hand === akira ? Array.from({ length: stack || 1 }, luckyDraw) : deal(stack || 1)));
+  usePool(stack || 1);
   stack = 0;
 }
 
@@ -460,14 +487,14 @@ async function uno() {
   else if (!shouted.you) {
     shouted.you = true;
     if (await shoutButton()) bark('youLast');
-    else { bark('unoMissed'); await fly(true, 2); you.push(...deal(2)); }
+    else { bark('unoMissed'); await fly(true, 2); you.push(...deal(2)); usePool(2); }
     render();
   }
   if (akira.length !== 1) shouted.akira = false;
   else if (!shouted.akira) {
     shouted.akira = true;
     await wait(1200);
-    if (Math.random() < .35 - .32 * skill()) { bark('akiraForgot'); await fly(false, 2); akira.push(...deal(2)); }
+    if (Math.random() < .35 - .32 * skill()) { bark('akiraForgot'); await fly(false, 2); akira.push(...deal(2)); usePool(2); }
     else bark('akiraLast');
     render();
   }
@@ -520,8 +547,8 @@ async function akiraTurn() {
     again = false;
     if (!card) {
       bark(stack ? 'akiraTakes' : 'akiraDraw');
-      await fly(false, stack || 1);
-      take(akira);
+      if (pool) await fly(false, stack || 1);
+      if (pool) take(akira); else await roulette(akira);
     } else {
       const set = akiraSet(card), n = set.length;
       again = await playSet(akira, you, set, false);
@@ -554,7 +581,7 @@ async function deceive(key) {
     await wait(2000);
     await fall('The Ice Pick took you'); return start();
   }
-  if (key === 'pick') { you = deal(5); stack = 0; bark('ice'); }
+  if (key === 'pick') { you = [...deal(5), ...you.filter(brick)]; stack = 0; bark('ice'); }
   if (key === 'eye') { seeing = true; setTimeout(() => { seeing = false; render(); }, 5000); bark('eye'); }
   if (key === 'mind') { mind = 3; bark('mind'); }
   busy = false;
@@ -589,7 +616,7 @@ async function turn(i) {
   }
   const n = set.length || 1;
   if (i === null && !stack) lacks = color; // she noticed
-  let again = i === null ? (await fly(true, stack || 1), take(you), false) : await playSet(you, akira, set, true);
+  let again = i === null ? (pool ? (await fly(true, stack || 1), take(you)) : await roulette(you, bonus ? 'you' : 'akira'), false) : await playSet(you, akira, set, true);
   if (card) again = await counter(card, n, true, again);
   again = spend(again);
   if (await over()) return;
@@ -607,6 +634,7 @@ async function turn(i) {
 function start() {
   you = deal(7); akira = deal(7);
   do topCard = draw(); while (!/^\d$/.test(topCard.v));
+  pool = POOL; placed = 0;
   played = []; place(topCard);
   color = topCard.c; stack = 0; busy = false; mind = 0; picks = 0;
   shouted = { you: false, akira: false };

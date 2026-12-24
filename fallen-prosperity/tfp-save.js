@@ -7,7 +7,7 @@ let frozen = false, pending = false;
 
 function snapshot(turn = 'you') {
   return { v: 1, when: Date.now(), level, wins, cross, losses, coins, inv: { ...inv },
-    match: started ? { you, akira, played, color, stack, picks, mind, bonus, shouted, turn } : null };
+    match: started ? { you, akira, played, color, stack, picks, mind, bonus, shouted, pool, placed, turn } : null };
 }
 function autosave(data) { if (!frozen) write(AUTO, data); }
 
@@ -20,6 +20,7 @@ if (saved) {
   const m = saved.match;
   if (m) {
     ({ you, akira, played, color, stack, picks, mind, bonus, shouted } = m);
+    pool = m.pool ?? POOL; placed = m.placed || 0; // old saves start full
     topCard = played.at(-1);
     started = true;
     pending = m.turn === 'akira';

@@ -64,3 +64,10 @@ button{touch-action:manipulation}
   body>button#mute{top:52px!important}
   body>button#disk{top:144px!important}
 }
+
+/* draw pool counter on phones: small emblem on top, big readable count below */
+@media (orientation:portrait) and (max-width:600px), (orientation:landscape) and (max-height:500px){
+  .table #draw{font-size:.8rem;font-weight:700;line-height:1.15;padding:0 0 4px;text-shadow:0 0 4px #000,0 0 4px #000}
+  .table #draw::before{inset:12% 24% 48%}
+  #pile::after{font-size:.8rem;font-weight:700}
+}

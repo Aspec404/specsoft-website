@@ -1,0 +1,16 @@
+#roulette{width:min(94vw,380px);padding:18px 12px;text-align:center;color:#fff;background:#08060df7;border:2px solid #c79bff;border-radius:18px;box-shadow:0 0 40px #a855f788}
+#roulette::backdrop{background:#000b}
+#roulette h2{margin:0 0 16px;font-size:1.05rem}
+#roulette div{display:flex;justify-content:center;gap:10px}
+.fate{width:calc((100% - 20px)/3);max-width:100px;aspect-ratio:2/3;border:3px solid #c79bff;border-radius:60px 60px 10px 10px;color:#fff;font:700 1rem 'Chakra Petch',sans-serif;background:repeating-linear-gradient(45deg,#a855f733 0 2px,#0000 2px 8px),#12081f}
+.fate.divine{border-color:#ffd54a;color:#3b2a00;background:radial-gradient(circle at 50% 30%,#fff 15%,#ffe9a0 55%,#c99a2e);box-shadow:0 0 22px #ffe27a}
+.fate.inferno{border-color:#ff7a1a;background:radial-gradient(circle at 50% 100%,#ffb020,#c2160f 45%,#2a0505);box-shadow:0 0 22px #ff3b1f}
+.fate.divine,.fate.inferno{font-size:1.2rem}
+.fate.chosen{scale:1.08;outline:3px solid #fff;outline-offset:3px}
+
+/* Obsidian bricks */
+#hand .card.obsidian,#foe .card.obsidian,.card.obsidian{border-color:#4a3b52;background:linear-gradient(115deg,#0000 47%,#ff5a1f 49%,#0000 51%),linear-gradient(60deg,#0000 62%,#ff5a1faa 63%,#0000 65%),linear-gradient(160deg,#2b2430,#08060a 70%)}
+@media (prefers-reduced-motion:no-preference){
+  .card.shards{animation:shards .7s ease-out}
+  @keyframes shards{0%{filter:brightness(4);scale:1.25;rotate:-8deg}40%{filter:brightness(2) drop-shadow(0 0 14px #ff7a1a);rotate:6deg}}
+}
