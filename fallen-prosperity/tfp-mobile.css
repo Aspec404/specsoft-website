@@ -30,3 +30,15 @@ button{touch-action:manipulation}
   #tray::before{display:none}
   #tray button{width:54px}
 }
+
+/* portrait: give Akira her space back (the green monitor already shows level, coins and souls) */
+@media (orientation:portrait) and (max-width:600px){
+  #stats{display:none}
+  .akira{top:58px}
+  .akira #who{width:104px;font-size:.72rem;margin:0 0 -4px}
+  .akira #say,.akira #say.glitch{min-height:48px;padding:6px 36px 9px 24px;font-size:.85rem;line-height:1.15}
+}
+
+/* full screen button: touch screens in landscape only */
+#fs{display:none;position:fixed;top:8px;right:70px;z-index:2}
+@media (orientation:landscape) and (pointer:coarse){#fs{display:block}}

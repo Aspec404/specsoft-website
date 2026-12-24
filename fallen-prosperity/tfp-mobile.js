@@ -43,3 +43,27 @@
     $('info').textContent = 'Unstuck! ' + (lastError || 'No error caught.');
   }, 1000);
 })();
+
+// full screen for phones held sideways (browsers only allow it from a tap)
+(() => {
+  const page = document.documentElement;
+  const enter = page.requestFullscreen || page.webkitRequestFullscreen;
+  if (!enter) return; // this browser can't do it (iPhone Safari), so no button
+  const leave = document.exitFullscreen || document.webkitExitFullscreen;
+  const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const b = document.createElement('button');
+  b.id = 'fs'; b.type = 'button'; b.className = 'orb'; b.textContent = '⛶';
+  b.setAttribute('aria-label', 'Full screen');
+  b.onclick = async () => {
+    try { await (isFull() ? leave.call(document) : enter.call(page)); }
+    catch (err) { console.log('Full screen failed:', err); }
+  };
+  document.body.append(b);
+  const label = () => b.setAttribute('aria-label', isFull() ? 'Exit full screen' : 'Full screen');
+  document.addEventListener('fullscreenchange', label);
+  document.addEventListener('webkitfullscreenchange', label);
+  // turning the phone upright leaves full screen
+  matchMedia('(orientation: portrait)').addEventListener('change', async e => {
+    if (e.matches && isFull()) try { await leave.call(document); } catch {}
+  });
+})();
