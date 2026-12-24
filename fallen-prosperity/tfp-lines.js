@@ -43,12 +43,13 @@ const LINES = (() => {
     ]
   };
 })();
-const lastLine = {};
-// random line for a moment in the game, never the same one twice in a row
+const lastLine = {}, bags = {};
+// shuffle bag: every line of a moment is used once before any of them comes back
 function bark(key, n) {
-  let line;
-  do line = LINES[key][Math.random() * LINES[key].length | 0];
-  while (LINES[key].length > 1 && line[1] === lastLine[key]);
+  let bag = bags[key];
+  if (!bag?.length) bag = bags[key] = [...LINES[key]].sort(() => Math.random() - .5);
+  let line = bag.pop();
+  if (line[1] === lastLine[key] && bag.length) { bag.unshift(line); line = bag.pop(); }
   lastLine[key] = line[1];
   const fill = t => t.replace('{n}', n);
   return say(fill(line[0]), fill(line[1]), line[2]);

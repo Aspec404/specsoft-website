@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8"><title>Akira voice maker</title>
+<style>body{font:16px sans-serif;background:#12081f;color:#eee;max-width:640px;margin:auto;padding:20px}input,textarea,button{font:inherit;width:100%;margin:6px 0;padding:8px;box-sizing:border-box}#deck-tab{display:none}</style>
+<h1>Akira voice maker (Leda)</h1>
+<input id="key" type="password" placeholder="Gemini API key (not saved)">
+<textarea id="persona" rows="3">yandere girl: sugary, soft and intimate, possessive underneath, unhurried, never cartoonish</textarea>
+<button id="test">Make 5 test lines</button><button id="all">Make all missing lines</button>
+<p id="log">Pick the akira-voice-lines folder when asked. Delete a file to redo that line.</p>
+<script>
+const T = {}, patterns = [], SET = { lang: 'en' }, inv = {}, DECEPTION = {};
+let you = null, losses = 0, render = () => {}, tr = s => s, say = () => {};
+const $ = () => document.createElement('div'), pick = a => a[0], tier = () => [35];
+</script>
+<script src="tfp-lines.js"></script><script src="tfp-deck.js"></script><script src="tfp-words.js"></script><script src="tfp-voice-id.js"></script>
+<script>
+(() => {
+  const el = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
+  const MOOD = { HI: 'warm welcome', HEART: 'breathy and adoring', CHECK: 'playful and smug', Q: 'curious, a little suspicious',
+    EX: 'startled', OW: 'pouting, hurt', PEEK: 'shy and embarrassed', SCARED: 'alarmed', GLEE: 'delighted, teasing',
+    VOID: 'very quiet, cold and unsettling', SLEEP: 'sleepy mumble', X: 'calm, watching closely' };
+  const jobs = new Map();
+  const add = (text, mood) => {
+    for (const t of text.includes('{n}') && !text.includes('+{n}') ? ['Violet', 'Bone', 'Ash', 'Rose'].map(c => text.replace('{n}', c)) : [text])
+      if (!/\{(wins|losses|deaths)\}/.test(t)) jobs.set(voiceId(t), [spoken(t), mood]);
+  };
+  Object.values(LINES).flat(1).flatMap(x => Array.isArray(x[0]) ? x : [x]).forEach(([, t, m]) => add(t, m));
+  Object.entries(MEME_LINES).forEach(([k, list]) => list.forEach(([en]) => add(en, LINES[k][0][2])));
+  NOTICES.forEach(([k, , en]) => add(en, LINES[k][0][2]));
+  [['Oh? You came for me, sweetie.', 'HEART'], ['You really want to play with ME?', 'Q'], ['Win, and I behave. Lose... well.', 'CHECK'],
+   ['Back already, sweetie?', 'HEART'], ['Well? Tell me anything, sweetie.', 'HEART'], ['You came back. I remember everything, sweetie.', 'HEART'],
+   ['Who... were we talking about?', 'Q']].forEach(([t, m]) => add(t, m));
+
+  async function speak(text, mood, id) {
+    // a few lines get a little breath or giggle so the deliveries don't all match
+    const tag = parseInt(id, 16) % 3 ? '' : ({ GLEE: '<giggle> ', HEART: '<breath> ', OW: '<sigh> ', EX: '<gasp> ' }[mood] || '');
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST', headers: { 'x-goog-api-key': el('key').value.trim(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gemini-3.8-flash-tts',
+        input: [{ type: 'user_input', content: [{ type: 'text', text: tag + text,
+          annotations: [{ type: 'speech_metadata', style: el('persona').value + '; now ' + MOOD[mood] }] }] }],
+        response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: 'Leda' }] } })
+    });
+    const json = await res.json();
+    if (!res.ok) throw Object.assign(new Error(json.error?.message || res.status), { status: res.status });
+    const audio = json.steps?.flatMap(s => s.content || []).filter(c => c.type === 'audio').pop();
+    if (!audio) throw new Error('No audio came back');
+    return Uint8Array.from(atob(audio.data), c => c.charCodeAt(0));
+  }
+  async function make(limit) {
+    if (!window.showDirectoryPicker) return el('log').textContent = 'Use Chrome or Edge on a computer.';
+    const dir = await showDirectoryPicker({ mode: 'readwrite' });
+    el('test').disabled = el('all').disabled = true;
+    let made = 0, n = 0;
+    try {
+      for (const [id, [text, mood]] of jobs) {
+        n++;
+        if (made >= limit) break;
+        try { await dir.getFileHandle(id + '.wav'); continue; } catch {}
+        el('log').textContent = `${n}/${jobs.size}: ${text}`;
+        let bytes;
+        for (let tries = 0; !bytes; tries++) {
+          try { bytes = await speak(text, mood, id); }
+          catch (e) { if (e.status !== 429 || tries > 3) throw e; el('log').textContent = 'Rate limit, waiting 30s...'; await sleep(30000); }
+        }
+        const file = await (await dir.getFileHandle(id + '.wav', { create: true })).createWritable();
+        await file.write(bytes); await file.close();
+        made++;
+      }
+      el('log').textContent = `Done. Made ${made} new files.`;
+    } catch (e) { el('log').textContent = `Stopped after ${made}: ${e.message}. Run again later to continue.`; }
+    el('test').disabled = el('all').disabled = false;
+  }
+  el('test').onclick = () => make(5);
+  el('all').onclick = () => make(Infinity);
+})();
+</script>

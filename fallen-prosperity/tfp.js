@@ -389,6 +389,7 @@ async function fall(title) {
   losses = 0;
   if (cross > 0) {
     cross--;
+    window.cloudWallet?.('use', 'cross');
     shatter();
     await wait(1600);
     await ask('Round saved: your Revival Cross shattered', [['Get back up', 1]]);
@@ -422,7 +423,7 @@ async function over() {
   if (won) {
     bark('youWin');
     const prize = pick(Object.keys(DECEPTION));
-    coins += 30; inv[prize]++;
+    coins += 30; inv[prize]++; window.cloudWallet?.('win', prize);
     await wait(1800);
     losses = 0; // every win refills your souls
     const done = level, up = ++wins >= need(), reward = `+30 coins and ${DECEPTION[prize][1]}`;
@@ -547,6 +548,7 @@ async function deceive(key) {
   busy = true;
   if (key === 'pick' && picks === 2 && !await ask('A third Ice Pick will kill you', [['Stop', false], ['Do it', true]])) { busy = false; return render(); }
   inv[key]--;
+  window.cloudWallet?.('use', key);
   if (key === 'pick' && ++picks === 3) {
     bark('iceDeath');
     await wait(2000);
@@ -566,8 +568,8 @@ async function openShop() {
       [`✝ Revival Cross 100 (own ${cross})`, 'cross'],
       ['Leave', null]]);
     if (!key) return;
-    if (key === 'cross') { if (coins >= 100) { coins -= 100; cross++; } }
-    else if (coins >= DECEPTION[key][2]) { coins -= DECEPTION[key][2]; inv[key]++; }
+    if (key === 'cross') { if (coins >= 100) { coins -= 100; cross++; window.cloudWallet?.('buy', key); } }
+    else if (coins >= DECEPTION[key][2]) { coins -= DECEPTION[key][2]; inv[key]++; window.cloudWallet?.('buy', key); }
   }
 }
 
