@@ -137,7 +137,7 @@ const place = card => {
 // ---------- hard mode brain: she only counts your cards, she never peeks ----------
 let lacks = null; // the color you last had to draw on
 const worth = c => c.v === '+?' ? 5 : c.v === '+4' ? 4 : c.c === null ? 3 : c.v === '+2' || c.v === '⊘' || c.v === '⇄' ? 2 : 0;
-const akiraCan = c => playable(c) && !(c.v === 'SWAP' && akira.length - 1 <= you.length);
+const akiraCan = c => playable(c) && !(c.v === 'SWAP' && akira.length > 1 && akira.length - 1 <= you.length);
 function score(card) {
   const set = order(combo(akira, card), card), n = set.length, last = set[n - 1];
   const left = akira.filter(c => !set.includes(c));
@@ -366,7 +366,7 @@ async function play(hand, other, i, isYou) {
       ? await ask('How cruel are we?', Array.from({ length: cap - 3 }, (_, k) => [`+${k + 4}`, k + 4]))
       : smart() ? cap : 4 + (Math.random() * (cap - 3) / 2 | 0); // sleepy Akira goes gentle
   }
-  if (card.v === 'SWAP') {
+  if (card.v === 'SWAP' && hand.length) { // as your last card it just wins
     const mine = hand.splice(0);
     hand.push(...other.splice(0));
     other.push(...mine);
