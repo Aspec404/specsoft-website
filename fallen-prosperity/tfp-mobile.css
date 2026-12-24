@@ -50,3 +50,17 @@ button{touch-action:manipulation}
 /* full screen button: touch screens in landscape only */
 #fs{display:none;position:fixed;top:8px;right:70px;z-index:2}
 @media (orientation:landscape) and (pointer:coarse){#fs{display:block}}
+
+/* phone held sideways: hand sits lower, Akira gets the middle, her bubble moves to the right */
+@media (orientation:landscape) and (max-height:500px){
+  #stats{display:none!important}
+  #hand{padding:10px 8px 8px!important}
+  .akira{top:4px!important}
+  .akira #who,.akira #say,.akira #say.glitch{position:absolute!important;left:calc(50% + 80px)!important;margin:0!important;translate:none!important}
+  .akira #who{top:40px!important;width:100px!important;font-size:.7rem!important;z-index:2}
+  .akira #say,.akira #say.glitch{top:62px!important;width:calc(50% - 160px)!important;min-height:52px!important;padding:6px 30px 10px 20px!important;font-size:.85rem!important;line-height:1.15!important}
+  /* sound, settings, save: a column on the left, clear of the TV */
+  body>button.orb:not(#fs){left:12px!important;top:98px!important;width:40px!important;height:40px!important}
+  body>button#mute{top:52px!important}
+  body>button#disk{top:144px!important}
+}
