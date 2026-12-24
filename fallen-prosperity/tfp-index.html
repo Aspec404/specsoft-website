@@ -22,6 +22,9 @@
 <link rel="stylesheet" href="tfp-hold.css?v=5">
 <link rel="stylesheet" href="tfp-tv.css?v=1">
 <link rel="stylesheet" href="tfp-roulette.css?v=6">
+<link rel="manifest" href="tfp.webmanifest">
+<meta name="theme-color" content="#08060d">
+<link rel="apple-touch-icon" href="tfp-icon-192.png">
 </head>
 <body>
 <div id="hall">
@@ -96,5 +99,6 @@
 <script src="tfp-cloud.js?v=1"></script>
 <script src="tfp-voice-id.js?v=1"></script>
 <script src="tfp-voice.js?v=1"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('tfp-sw.js').catch(e => console.log('Offline setup failed:', e));</script>
 </body>
 </html>
