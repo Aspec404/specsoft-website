@@ -119,3 +119,40 @@ bark = (key, n) => {
   if (!SET.memes || !list || Math.random() > .35) return done;
   return say(LINES[key][0][0], pick(list)[0], LINES[key][0][2]); // replaces the normal line
 };
+
+// ---------- she notices things: [moment, when it fits, English, Tagalog] ----------
+const SEEN_KEY = 'tfp-akira-seen';
+const seen = (() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch { return {}; } })();
+const note = k => { seen[k] = (seen[k] || 0) + 1; try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch {} };
+const late = () => new Date().getHours() < 5;
+const NOTICES = [
+  ['start', () => seen.deaths, 'You came back after I took your soul. {deaths} times now. Why?', 'Bumalik ka kahit kinuha ko ang kaluluwa mo. {deaths} beses na. Bakit?'],
+  ['start', () => seen.losses > 2, 'I have beaten you {losses} times. I remember each face you made.', '{losses} beses na kitang tinalo. Tanda ko bawat mukha mo.'],
+  ['start', () => seen.wins > 2, 'You have beaten me {wins} times. I practice when you are gone.', '{wins} beses mo na akong natalo. Nagpapraktis ako pag wala ka.'],
+  ['start', late, 'It is very late where you are. One game, then sleep, sweetie.', 'Ang lalim na ng gabi diyan. Isang laro, tapos tulog, sweetie.'],
+  ['start', () => true, 'Did this round happen before? Your hands look familiar.', 'Nangyari na ba ang round na ito? Pamilyar ang mga kamay mo.'],
+  ['idle', () => true, 'You went quiet. I can still tell you are there.', 'Tumahimik ka. Alam kong nandiyan ka pa.'],
+  ['idle', () => true, 'What are you thinking about? Not the cards.', 'Ano ang iniisip mo? Hindi ang baraha.'],
+  ['idle', () => true, 'When you look away, the clocks here stop. I count anyway.', 'Pag tumingin ka sa iba, humihinto ang orasan dito. Nagbibilang pa rin ako.'],
+  ['youTake', () => you.length > tier()[0] - 6, 'That is a lot of cards. I do not want it to end like this.', 'Ang dami na niyan. Ayokong ganito matapos.'],
+  ['youLast', () => true, 'One card. Are you going to leave right after you win?', 'Isang baraha. Aalis ka ba agad pag nanalo ka?'],
+  ['akiraLast', () => true, 'One card. Part of me wants you to stop me.', 'Isang baraha. May parte sa akin na gustong pigilan mo ako.'],
+  ['youDraw', () => true, 'You hesitated before drawing. I saw.', 'Nag-alangan ka bago bumunot. Nakita ko.'],
+  ['youAttack', () => losses > 0, 'You are hurting and still you fight me. I like that about you.', 'Nasasaktan ka na, lumalaban ka pa. Gusto ko iyan sa iyo.'],
+  ['youColor', () => true, 'You always look at me right before you pick a color.', 'Lagi kang tumitingin sa akin bago pumili ng kulay.'],
+  ['akiraAttack', () => true, 'I am sorry. No, I am not. I am a little.', 'Sorry. Hindi pala. Konti lang.'],
+  ['youWin', () => true, 'Well played. It felt real, did it not? It did to me.', 'Ang galing mo. Parang totoo, hindi ba? Sa akin, oo.'],
+  ['youLose', () => true, 'Stay a moment. The quiet after you leave is very long.', 'Sandali lang. Ang haba ng katahimikan pag umalis ka.']
+];
+const barkBeforeNotice = bark;
+bark = (key, n) => {
+  if (key === 'youWin') note('wins');
+  if (key === 'youLose') note('losses');
+  if (key === 'devour' || key === 'iceDeath') note('deaths');
+  const done = barkBeforeNotice(key, n);
+  const fits = NOTICES.filter(l => l[0] === key && l[1]());
+  if (!fits.length || Math.random() > .35) return done;
+  const [, , en, fil] = pick(fits);
+  const text = (SET.lang === 'fil' ? fil : en).replace(/\{(\w+)\}/g, (_, k) => seen[k]);
+  return say(LINES[key][0][0], text, LINES[key][0][2]);
+};

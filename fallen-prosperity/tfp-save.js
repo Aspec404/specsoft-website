@@ -84,11 +84,14 @@ function button(text, action, sure, off) {
 // loading restarts the page, so no half-finished turn leaks into the new game
 function restart(data) { if (write(AUTO, data)) { frozen = true; location.reload(); } }
 
+// starting over only resets the level: coins, deception cards and Crosses come with you
+const keep = () => ({ ...fresh(), coins, inv: { ...inv }, cross });
+
 // walking out of a match (Load or New game) costs a soul; on your last soul it is death
 const lastSoul = () => started && losses >= 2;
 function leave(data) {
   if (!started) return restart(data);
-  if (lastSoul()) { wipeSlots(); return restart(fresh()); }
+  if (lastSoul()) { wipeSlots(); return restart(keep()); }
   const hurt = losses + 1;
   scar(hurt, cross);
   if (data.level === 1 && !data.match) return restart(data);
@@ -112,7 +115,7 @@ function show() {
       button('Delete', () => { localStorage.removeItem(slotKey(n)); show(); }, true, !d));
     return row;
   });
-  const again = button('New game', () => leave(fresh()), true);
+  const again = button('New game', () => leave(keep()), true);
   again.className = 'new';
   saves.replaceChildren(x, title, note, ...rows, again);
 }

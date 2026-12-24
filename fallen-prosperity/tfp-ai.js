@@ -17,6 +17,18 @@ function recall(s) {
 }
 function remember(s, m) { try { localStorage.setItem(memKey(s), JSON.stringify(m)); } catch {} }
 
+// what she is allowed to notice about the game
+function akiraSees(mem) {
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem('tfp-akira-seen')) || {}; } catch {}
+  const match = started && you && akira;
+  return { level, soulsLeft: Math.max(0, 3 - losses), coins, maxCards: tier()[0],
+    yourCards: match ? you.length : null, herCards: match ? akira.length : null,
+    wins: seen.wins || 0, losses: seen.losses || 0, deaths: seen.deaths || 0,
+    minutesAway: mem.when ? Math.round((Date.now() - mem.when) / 60000) : null,
+    hour: new Date().getHours(), lastMood: mem.mood };
+}
+
 function closeChat() { $('chat').hidden = true; $('chat-text').value = ''; choices(true); }
 
 $('free').onclick = async () => {
@@ -57,7 +69,7 @@ $('chat').onsubmit = async e => {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/spectra-chat`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'akira', message, history: mem.log, memories: mem.facts, lang: SET.lang })
+        body: JSON.stringify({ mode: 'akira', message, history: mem.log, memories: mem.facts, lang: SET.lang, state: akiraSees(mem) })
       });
       status = res.status;
       data = await res.json();
@@ -83,8 +95,9 @@ $('chat').onsubmit = async e => {
     if (data.strike) return say(`(Warning ${data.strike} of 3: keep it respectful. At 3 the chat is cancelled.)`);
     mem.log = [...mem.log, { r: 'you', t: message }, { r: 'akira', t: data.text }].slice(-8);
     if (FACT.test(message)) mem.facts = [...mem.facts, message].slice(-12);
-    remember(session, mem);
     const mood = NARRATION[data.mood] ? data.mood : 'X';
+    mem.mood = mood; mem.when = Date.now();
+    remember(session, mem);
     say(NARRATION[mood], data.text, mood);
   } finally { waiting = false; }
 };
