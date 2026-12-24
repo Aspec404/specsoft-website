@@ -3,13 +3,20 @@
 <h1>Akira voice maker (Leda)</h1>
 <input id="key" type="password" placeholder="Gemini API key (not saved)">
 <textarea id="persona" rows="3">yandere girl: sugary, soft and intimate, possessive underneath, unhurried, never cartoonish</textarea>
-<button id="test">Make 5 test lines</button><button id="all">Make all missing lines</button>
-<p id="log">Pick the akira-voice-lines folder when asked. Delete a file to redo that line.</p>
+<button id="test">Make 5 test lines</button><button id="all">Make all missing lines</button><button id="zip">Download ZIP again</button><button id="clear">Erase saved takes (start over)</button>
+<p id="log">Loading...</p>
+<script>
+const problems = [], report = m => { problems.push(m); document.getElementById('log').textContent = 'Problem: ' + problems.join(' | '); };
+addEventListener('error', e => report(e.target.src ? 'missing file ' + e.target.src.split('/').pop() : e.message), true);
+addEventListener('unhandledrejection', e => report(String(e.reason?.message || e.reason)));
+addEventListener('load', () => { if (!problems.length) document.getElementById('log').textContent = 'Ready! All files loaded. Paste your key, then click a button.'; });
+</script>
 <script>
 const T = {}, patterns = [], SET = { lang: 'en' }, inv = {}, DECEPTION = {};
 let you = null, losses = 0, render = () => {}, tr = s => s, say = () => {};
 const $ = () => document.createElement('div'), pick = a => a[0], tier = () => [35];
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="tfp-lines.js"></script><script src="tfp-deck.js"></script><script src="tfp-words.js"></script><script src="tfp-voice-id.js"></script>
 <script>
 (() => {
@@ -45,31 +52,56 @@ const $ = () => document.createElement('div'), pick = a => a[0], tier = () => [3
     if (!audio) throw new Error('No audio came back');
     return Uint8Array.from(atob(audio.data), c => c.charCodeAt(0));
   }
+  // made lines are kept in this browser, so you can stop and continue later
+  const open = new Promise((ok, no) => {
+    const r = indexedDB.open('akira-voices', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('wav');
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+  const db = async (mode, run) => {
+    const store = (await open).transaction('wav', mode).objectStore('wav'), r = run(store);
+    return new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  };
+  async function download() {
+    const zip = new JSZip(), ids = await db('readonly', s => s.getAllKeys());
+    if (!ids.length) return;
+    for (const id of ids) zip.file(id + '.wav', await db('readonly', s => s.get(id)));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+    a.download = 'akira-voice-lines.zip';
+    a.click();
+  }
   async function make(limit) {
-    if (!window.showDirectoryPicker) return el('log').textContent = 'Use Chrome or Edge on a computer.';
-    const dir = await showDirectoryPicker({ mode: 'readwrite' });
-    el('test').disabled = el('all').disabled = true;
-    let made = 0, n = 0;
+    const busy = on => ['test', 'all', 'zip', 'clear'].forEach(id => { el(id).disabled = on; });
+    busy(true);
+    let made = 0, n = 0, note = '';
     try {
       for (const [id, [text, mood]] of jobs) {
         n++;
         if (made >= limit) break;
-        try { await dir.getFileHandle(id + '.wav'); continue; } catch {}
+        if (await db('readonly', s => s.getKey(id))) continue;
         el('log').textContent = `${n}/${jobs.size}: ${text}`;
         let bytes;
         for (let tries = 0; !bytes; tries++) {
           try { bytes = await speak(text, mood, id); }
           catch (e) { if (e.status !== 429 || tries > 3) throw e; el('log').textContent = 'Rate limit, waiting 30s...'; await sleep(30000); }
         }
-        const file = await (await dir.getFileHandle(id + '.wav', { create: true })).createWritable();
-        await file.write(bytes); await file.close();
+        await db('readwrite', s => s.put(bytes, id));
         made++;
       }
-      el('log').textContent = `Done. Made ${made} new files.`;
-    } catch (e) { el('log').textContent = `Stopped after ${made}: ${e.message}. Run again later to continue.`; }
-    el('test').disabled = el('all').disabled = false;
+      note = `Done. Made ${made} new lines.`;
+    } catch (e) { note = `Stopped after ${made}: ${e.message}. Run again later to continue.`; }
+    try { await download(); } catch (e) { note += ' ZIP failed: ' + e.message; }
+    el('log').textContent = note;
+    busy(false);
   }
   el('test').onclick = () => make(5);
   el('all').onclick = () => make(Infinity);
+  el('zip').onclick = download;
+  el('clear').onclick = async () => {
+    if (!confirm('Erase all saved takes and start over?')) return;
+    await db('readwrite', s => s.clear());
+    el('log').textContent = 'Cleared.';
+  };
 })();
 </script>
