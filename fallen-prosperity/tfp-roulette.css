@@ -52,3 +52,11 @@
 #zone:disabled i{opacity:.4;filter:grayscale(1)}
 #zone.live:not(:disabled) i{border-color:#ffd54a;box-shadow:0 0 10px #ff7a1a}
 body.lobby #zone{visibility:hidden}
+
+/* solid cards: the hidden face is fully gone, so no see-through and no red glow giving it away */
+.fate .face{transition:visibility 0s}
+.fate.hidden .face{visibility:hidden;transition:visibility 0s .5s}
+.fate .void{background-color:#08030f}
+.fate .inferno{box-shadow:0 0 8px #ff3b1f88}
+#zone:disabled i{opacity:.85}
+#zone.live:not(:disabled) i{box-shadow:0 0 6px #ff7a1a88}

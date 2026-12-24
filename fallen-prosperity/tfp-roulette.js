@@ -69,16 +69,27 @@ async function roulette(hand, next) {
   buttons.forEach((_, k) => cover(k));
   await wait(800);
 
-  // gather into one deck, reshuffle while stacked, spin, then deal back out
-  const to = buttons.map(b => `translateX(${buttons[1].offsetLeft - b.offsetLeft}px)`);
-  const move = (frames, ms) => Promise.all(buttons.map((b, k) => b.animate(frames(k), { duration: ms, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' }).finished));
-  if (!calm()) await move(k => [{ transform: 'translateX(0)' }, { transform: to[k] }], 380);
-  cards.sort(() => Math.random() - .5);
-  cards.forEach((c, k) => buttons[k].innerHTML = faceHTML(c));
-  if (!calm()) {
-    sweep([180, 240, 320, 420]);
-    await move(k => [0, 1, 2, 3, 4].map(q => ({ transform: `${to[k]} rotate(${q * 180}deg) scale(${q % 2 ? 1.18 : 1})` })), 900);
-    await move(k => [{ transform: to[k] }, { transform: 'translateX(0)' }], 420);
+  // cup game: two cards trade places at a time, so sharp eyes can follow
+  if (calm()) { // no motion means nothing to follow, so just reshuffle
+    cards.sort(() => Math.random() - .5);
+    cards.forEach((c, k) => buttons[k].innerHTML = faceHTML(c));
+  } else {
+    const at = [0, 0, 0]; // how far each card has moved from where it started
+    let last = -1;
+    for (let r = 0; r < 8; r++) {
+      let skip; do skip = Math.random() * 3 | 0; while (skip === last);
+      last = skip;
+      const [a, b] = [0, 1, 2].filter(k => k !== skip);
+      const gap = buttons[b].offsetLeft + at[b] - buttons[a].offsetLeft - at[a];
+      beep(260 + r * 40, .08, 'square');
+      await Promise.all([[a, gap, -28], [b, -gap, 28]].map(([k, dx, dy]) => {
+        const from = at[k], to = at[k] += dx;
+        buttons[k].style.zIndex = dy > 0 ? 2 : 1; // one passes in front, one behind
+        return buttons[k].animate([{ transform: `translate(${from}px,0)` },
+          { transform: `translate(${(from + to) / 2}px,${dy}px) scale(${dy > 0 ? 1.08 : .92})` },
+          { transform: `translate(${to}px,0)` }], { duration: 360 - r * 18, easing: 'ease-in-out', fill: 'forwards' }).finished;
+      }));
+    }
   }
 
   // The Eye is still open: a short peek at where they landed
