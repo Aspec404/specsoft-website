@@ -18,10 +18,6 @@
   @keyframes twinkle{from{opacity:.25;rotate:-10deg}to{opacity:1;rotate:10deg}}}
 .s1{left:44%;top:12%}.s2{right:8%;top:18%;scale:.7}.s3{left:52%;bottom:14%;scale:.5}
 @media (orientation:portrait){.menu-col{margin:auto}.s1{left:80%}}
-/* phone held sideways: two columns of buttons */
-@media (orientation:landscape) and (max-height:500px){#menu{--w:min(280px,40vw)}
-  .menu-col{width:auto;display:grid;grid-template-columns:var(--w) var(--w);gap:8px 14px}
-  #menu h1,.menu-note{grid-column:1/-1}#menu h1 br,#menu .bow{display:none}#menu h1 small{display:inline;margin-right:8px}}
 dialog#credits{width:min(420px,92vw);max-height:85dvh;padding:20px;color:#eeeaf5;background:#111014;border:3px solid #eeeaf5;border-image:none;border-radius:4px 22px}
 #credits dt{margin-top:12px;font-weight:700;color:#c79bff}
 #credits dd{font-size:.88rem}
@@ -48,3 +44,18 @@ dialog#credits[open]{display:flex;flex-direction:column;overflow:hidden}
 #credits h2,#credits button{flex:none;align-self:center}
 #credits dl{flex:1;min-height:0;overflow:auto}
 #credits dd{white-space:pre-line}
+
+/* phone held sideways: slim buttons, one big Continue, the rest in pairs, lots of air */
+@media (orientation:landscape) and (max-height:500px){
+  #menu{padding:10px max(6vw,28px,env(safe-area-inset-left))}
+  .menu-col{width:min(400px,56vw);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #menu h1{grid-column:1/-1;margin:0 0 6px;font-size:1.7rem}
+  #menu h1 br,#menu .bow,.spark{display:none}
+  #menu h1 small{display:inline;margin-right:8px}
+  #menu .menu-col button{width:100%;min-width:0;aspect-ratio:auto;min-height:46px;padding:6px 14px;font-size:.85rem;white-space:normal;
+    border:1px solid #c79bff66;border-radius:12px;background:#160d20cc}
+  #menu .menu-col button[hidden]{display:none}
+  #menu .menu-col button:hover,#menu .menu-col button:focus-visible{translate:none;filter:none;border-color:#c79bff;background:#2a1540}
+  #menu .menu-col button[data-go=continue],#menu .menu-col button[data-go=continue][hidden]+button{grid-column:1/-1;background:#6b21a8;border-color:#c79bff}
+  .menu-note{grid-column:1/-1;margin:0;min-height:0}
+}
