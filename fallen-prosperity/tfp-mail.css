@@ -77,3 +77,23 @@
 #mailbox::after{content:"";position:absolute;right:18px;bottom:14px;width:150px;height:185px;background:url(tfp-mail-bunny.webp) center/contain no-repeat;filter:invert(1);opacity:.06;pointer-events:none}
 #mailbox nav{border-color:#e8e2f233}
 #mailbox article,#mailbox ul{position:relative;z-index:1}
+
+/* phone held sideways: a compact card instead of a stretched banner */
+@media (orientation:landscape) and (max-height:500px){
+  #mailbox{width:min(620px,84vw);height:94dvh;max-height:94dvh}
+  #mailbox header{padding:6px 12px 0}
+  #mailbox h2{width:180px;padding-left:68px;font-size:.8rem}
+  #mailbox .mail-x{width:36px;height:33px;min-height:0}
+  #mailbox nav{padding:4px 12px 6px;gap:4px}
+  #mailbox nav button{min-height:30px;padding:2px 0;font-size:.72rem}
+  #mailbox ul{padding:6px;gap:4px}
+  #mailbox li button{min-height:46px;border-width:6px 14px;border-image-width:6px 14px;grid-template-columns:28px minmax(0,1fr);column-gap:8px}
+  #mailbox li strong{font-size:.78rem;line-height:1.2}
+  #mailbox small{font-size:.65rem}
+  #mailbox li .mail-icon{width:28px;height:31px}
+  #mailbox article:has(h3){margin:4px;padding:2px 6px;border-width:14px;border-image-width:14px}
+  #mailbox article h3{font-size:1rem;margin:4px 0 6px;padding-bottom:6px}
+  #mailbox article p{font-size:.82rem;line-height:1.5;margin:6px 0}
+  #mailbox article>.mail-icon{width:34px;height:38px}
+  #mailbox::after{display:none}
+}

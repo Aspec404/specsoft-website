@@ -92,9 +92,12 @@ $('door').addEventListener('click', () => { if (++knocks % 10 === 0) meme('door'
 
   let readyAt = 0, stun = null;
   try { readyAt = +sessionStorage.getItem('tfp-yeet') || 0; } catch {}
-  // only at the table, and only while memes are allowed
+  // is she really there? not in the lobby, not away, not still walking in
+  const here = () => started && $('hall').hidden && !['lobby', 'empty', 'walking'].some(c => document.body.classList.contains(c)) &&
+    $('sprite').getClientRects().length > 0 && getComputedStyle($('sprite')).visibility !== 'hidden';
+  // only when Akira is at the table, and only while memes are allowed
   setInterval(() => {
-    btn.hidden = !(SET.memes && started && $('hall').hidden && $('sprite').getClientRects().length);
+    btn.hidden = !(SET.memes && here());
     const left = Math.ceil((readyAt - Date.now()) / 1000);
     btn.classList.toggle('cooling', left > 0);
     btn.querySelector('b').textContent = left > 0 ? left : '';
@@ -109,21 +112,22 @@ $('door').addEventListener('click', () => { if (++knocks % 10 === 0) meme('door'
   }
 
   async function yeet() {
-    if (busy || stun || Date.now() < readyAt) return;
+    if (busy || stun || !here() || Date.now() < readyAt) return;
     readyAt = Date.now() + COOLDOWN;
     try { sessionStorage.setItem('tfp-yeet', readyAt); } catch {}
     let wake;
     stun = new Promise(done => wake = done);
-    const at = head(), from = btn.getBoundingClientRect(), still = calm();
+    const at = head(), still = calm();
 
     const chair = document.createElement('div');
     chair.className = 'flying-chair'; chair.innerHTML = CHAIR;
     document.body.append(chair);
+    // thrown from your side of the counter: huge and close, shrinking as it flies at her
     if (!still) await chair.animate([
-      { left: from.left + 'px', top: from.top + 'px', rotate: '0deg', scale: .6 },
-      { left: (from.left + at.x) / 2 + 'px', top: at.y - 120 + 'px', rotate: '540deg', scale: 1.4, offset: .55 },
-      { left: at.x - 32 + 'px', top: at.y - 32 + 'px', rotate: '1080deg', scale: 1.8 }
-    ], { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished;
+      { left: innerWidth / 2 - 32 + 'px', top: innerHeight - 20 + 'px', rotate: '0deg', scale: 6 },
+      { left: (innerWidth / 2 + at.x) / 2 - 32 + 'px', top: at.y - 80 + 'px', rotate: '400deg', scale: 3, offset: .6 },
+      { left: at.x - 32 + 'px', top: at.y - 32 + 'px', rotate: '720deg', scale: 1.4 }
+    ], { duration: 650, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' }).finished;
 
     // BONK
     meme('chair');

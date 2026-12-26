@@ -18,3 +18,5 @@ body{background-position:calc(50% + var(--sx,0px)) calc(var(--line) - var(--bh) 
 #dizzy{position:fixed;z-index:4;pointer-events:none}
 #dizzy i{position:absolute;left:-13px;top:-13px;width:26px;height:27px;background:url(tfp-ui-spark.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #ffe96b)}
 #dizzy b{position:absolute;translate:-50% 26px;font:700 1.5rem 'Chakra Petch';color:#fff;text-shadow:0 0 8px #000,2px 0 var(--rose)}
+/* don't sit on top of the open deception tray */
+body:has(#tray.open) #yeet{visibility:hidden}
