@@ -5,11 +5,14 @@ document.body.append(wheel);
 
 // biggest Inferno hit shrinks with the hand limit: 35 cards -> 15, 13 cards -> 5
 const infernoCap = () => Math.max(5, Math.min(15, Math.floor(tier()[0] * .45)));
-const rollRoulette = () => [
-  { hot: false, n: Math.random() < .35 ? 0 : 1 },
-  { hot: false, n: Math.random() < .35 ? 0 : 1 },
-  { hot: true, n: 5 + (Math.random() * (infernoCap() - 4) | 0) }
-].sort(() => Math.random() - .5);
+// 1 Inferno usually, sometimes 2, rarely all 3. The weakest Inferno is +2 (Ember)
+const rollRoulette = () => {
+  const r = Math.random(), hots = r < .1 ? 3 : r < .4 ? 2 : 1;
+  return [0, 1, 2].map(k => k < hots
+    ? { hot: true, n: Math.random() < .25 ? 2 : 2 + (Math.random() * (infernoCap() - 1) | 0) }
+    : { hot: false, n: Math.random() < .35 ? 0 : 1 }
+  ).sort(() => Math.random() - .5);
+};
 
 // little bits that fly off a rectangle: dust for the void, shards for Obsidian
 function burst(rect, parent, color, count, size) {
@@ -40,13 +43,16 @@ const sweep = list => list.forEach((f, k) => setTimeout(() => beep(f, .25, 'sawt
 
 const ANGEL = '<svg viewBox="0 0 60 50"><ellipse cx="30" cy="7" rx="11" ry="3.5" fill="none" stroke="#b8860b" stroke-width="2.5"/><path d="M27 22C19 10 8 11 2 16c8 0 6 5 3 7 7-1 8 3 5 7 6-3 9 0 8 4 5-5 9-5 11-3zM33 22c8-12 19-11 25-6-8 0-6 5-3 7-7-1-8 3-5 7-6-3-9 0-8 4-5-5-9-5-11-3z" fill="#fff" stroke="#b8860b"/><path d="M30 14l4 14-4 18-4-18z" fill="#ffd54a" stroke="#8a6100"/></svg>';
 const FLAME = '<svg viewBox="0 0 60 50"><path d="M31 2c3 11 17 15 17 29a18 18 0 0 1-36 0c0-7 3-11 7-15 0 6 3 8 6 8-4-9 1-17 6-22z" fill="#ff5a1f" stroke="#ffb020" stroke-width="1.5"/><path d="M30 20c2 8 10 10 10 18a10 10 0 0 1-20 0c0-6 7-9 10-18z" fill="#ffd54a"/></svg>';
-const faceHTML = ({ hot, n }) => `<span class="face ${hot ? 'inferno' : 'divine'}">${hot ? FLAME : ANGEL}<strong>+${n}</strong><small>${hot ? 'Inferno' : 'Divine'}</small>${'<i></i>'.repeat(6)}</span><span class="void">?</span>`;
+const faceHTML = ({ hot, n }) => {
+  const low = hot && n === 2;
+  return `<span class="face ${hot ? 'inferno' : 'divine'}${low ? ' ember' : ''}">${hot ? FLAME : ANGEL}<strong>+${n}</strong><small>${low ? 'Ember' : hot ? 'Inferno' : 'Divine'}</small><b>+${n}</b><b>+${n}</b>${'<i></i>'.repeat(6)}</span><span class="void"></span>`;
+};
 
 async function roulette(hand, next) {
   const mine = hand === you, cards = rollRoulette();
-  stack = 0;
+  const owed = stack; // stacked +cards still count, on top of the pick
   const title = document.createElement('h2'), row = document.createElement('div'), note = document.createElement('p');
-  title.textContent = mine ? 'Roulette: your turn' : 'Roulette: Akira\'s turn';
+  title.textContent = (mine ? 'Roulette: your turn' : 'Roulette: Akira\'s turn') + (owed ? ` (+${owed} stacked)` : '');
   note.textContent = 'Look closely...';
   const buttons = cards.map(({ hot, n }) => {
     const b = Object.assign(document.createElement('button'), { className: 'fate', type: 'button', disabled: true });
@@ -75,20 +81,27 @@ async function roulette(hand, next) {
     cards.forEach((c, k) => buttons[k].innerHTML = faceHTML(c));
   } else {
     const at = [0, 0, 0]; // how far each card has moved from where it started
-    let last = -1;
-    for (let r = 0; r < 8; r++) {
-      let skip; do skip = Math.random() * 3 | 0; while (skip === last);
-      last = skip;
-      const [a, b] = [0, 1, 2].filter(k => k !== skip);
-      const gap = buttons[b].offsetLeft + at[b] - buttons[a].offsetLeft - at[a];
-      beep(260 + r * 40, .08, 'square');
-      await Promise.all([[a, gap, -28], [b, -gap, 28]].map(([k, dx, dy]) => {
-        const from = at[k], to = at[k] += dx;
-        buttons[k].style.zIndex = dy > 0 ? 2 : 1; // one passes in front, one behind
-        return buttons[k].animate([{ transform: `translate(${from}px,0)` },
-          { transform: `translate(${(from + to) / 2}px,${dy}px) scale(${dy > 0 ? 1.08 : .92})` },
-          { transform: `translate(${to}px,0)` }], { duration: 360 - r * 18, easing: 'ease-in-out', fill: 'forwards' }).finished;
-      }));
+    const x = k => buttons[k].offsetLeft + at[k];
+    const glide = (k, to, lift, ms, back) => {
+      const from = at[k];
+      if (!back) at[k] = to;
+      buttons[k].style.zIndex = lift > 0 ? 2 : 1;
+      return buttons[k].animate([{ transform: `translate(${from}px,0)` },
+        { transform: `translate(${(from + to) / 2}px,${lift}px) scale(${lift > 0 ? 1.1 : .9})` },
+        { transform: `translate(${back ? from : to}px,0)` }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    };
+    // 18 moves that speed up: swaps, three-way spins and fake-outs
+    for (let r = 0; r < 18; r++) {
+      const ms = Math.max(120, 300 - r * 12), roll = Math.random();
+      beep(260 + r * 30, .06, 'square');
+      const order = [0, 1, 2].sort(() => Math.random() - .5);
+      if (roll < .25) { // all three move at once
+        const spots = order.map(x), shift = order.map((k, j) => at[k] + spots[(j + 1) % 3] - spots[j]);
+        await Promise.all(order.map((k, j) => glide(k, shift[j], [-34, 34, 0][j], ms)));
+      } else {
+        const [a, b] = order, gap = x(b) - x(a), fake = roll < .4 && r < 17;
+        await Promise.all([glide(a, at[a] + gap, -30, ms, fake), glide(b, at[b] - gap, 30, ms, fake)]);
+      }
     }
   }
 
@@ -114,13 +127,15 @@ async function roulette(hand, next) {
 
   // cards land and save before the reveal, so a refresh can't undo an Inferno
   const { hot, n } = cards[choice];
+  if (owed) take(hand); // hands over the stack and clears it
   hand.push(...Array.from({ length: n }, hot ? () => ({ v: 'OBS', c: null }) : mine ? draw : luckyDraw));
   if (mine && typeof autosave === 'function') autosave(snapshot(next));
 
   buttons[choice].classList.add('chosen');
   uncover(choice);
   beep(hot ? 110 : 880, .5, hot ? 'sawtooth' : 'sine');
-  note.textContent = n ? `${mine ? 'You take' : 'Akira takes'} ${n}${hot ? ' Obsidian' : ''}.` : 'Lucky blank. No cards.';
+  const parts = [owed && `${owed} stacked`, n && `${n}${hot ? ' Obsidian' : ''}`].filter(Boolean).join(' + ');
+  note.textContent = parts ? `${mine ? 'You take' : 'Akira takes'} ${parts}.` : 'Lucky blank. No cards.';
   await wait(1100);
   buttons.forEach((_, k) => k !== choice && uncover(k));
   await wait(1100);
@@ -137,5 +152,6 @@ render = () => {
   renderNoZone();
   zone.classList.toggle('live', !pool);
   zone.disabled = !!pool || busy;
+  if (!pool && stack) $('draw').textContent = `Spin +${stack}\n${pool} / ${poolMax()}`;
   zone.setAttribute('aria-label', pool ? 'Roulette, locked until the draw pile is empty' : 'Spin the roulette');
 };

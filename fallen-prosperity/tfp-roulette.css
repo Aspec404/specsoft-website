@@ -60,3 +60,19 @@ body.lobby #zone{visibility:hidden}
 .fate .inferno{box-shadow:0 0 8px #ff3b1f88}
 #zone:disabled i{opacity:.85}
 #zone.live:not(:disabled) i{box-shadow:0 0 6px #ff7a1a88}
+
+/* revamp: tarot-style fate cards */
+.fate span{border-width:2px;border-radius:14px}
+.fate .face::after{inset:6px;border-width:2px;border-style:double;border-radius:9px}
+.fate .face strong{font-size:2rem;line-height:1}
+.fate .face small{font-size:.7rem;letter-spacing:.2em;text-transform:uppercase}
+.fate b{position:absolute;top:10px;left:11px;font-size:.75rem}
+.fate b:last-of-type{top:auto;left:auto;bottom:10px;right:11px;rotate:180deg}
+.fate .inferno{background:radial-gradient(circle at 50% 105%,#ffcf4a,#e0340f 35%,#5a0a0a 65%,#120303)}
+.fate .ember{--ray:#ff8a1f22;border-color:#b86b3a;background:radial-gradient(circle at 50% 105%,#c96a28,#4a1c10 45%,#120806)}
+.fate .void{border:2px solid #e8d9ff;background:repeating-linear-gradient(45deg,#c79bff14 0 1px,#0000 1px 12px),repeating-linear-gradient(-45deg,#c79bff14 0 1px,#0000 1px 12px),radial-gradient(circle,#3b1a6b,#120a22 60%,#050309) #08030f}
+.fate .void::before{content:"";width:58%;aspect-ratio:4/5;background:url(tfp-mail-bunny.webp) center/contain no-repeat;filter:invert(1) drop-shadow(0 0 8px #3bd)}
+.fate .void::after{content:"";position:absolute;inset:6px;border:3px double #c79bffaa;border-radius:9px}
+.fate:not(:disabled){cursor:pointer}
+.fate:not(:disabled):hover{translate:0 -10px;filter:drop-shadow(0 0 14px #c79bff)}
+.fate.chosen{scale:1.1;transition:scale .3s}
