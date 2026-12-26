@@ -29,14 +29,12 @@
 
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fade = (from, to, ms) => dark.animate([{ opacity: from }, { opacity: to }], { duration: ms, fill: 'forwards' }).finished;
-  let moving = false, wasQuiet = true;
+  let moving = false;
 
   door.onclick = async () => {
     if (moving) return;
     if (LOCKED_UNTIL_RANK_5) return tfpTapFx.toast('🔒 Unlocks at Rank 5');
     moving = true;
-    wasQuiet = ost.paused;
-    music(); // same track as the counter; must start inside the tap
     tfpTapFx.burst(door, ['👻', '✧']);
 
     // walk: centre the doorway, move closer, bob with each step
@@ -65,7 +63,6 @@
     moving = true;
     await fade(0, 1, 400);
     room.hidden = true; hall.hidden = false;
-    if (wasQuiet) ost.pause(); // leave the lobby the way you found it
     await fade(1, 0, 500);
     moving = false;
   };

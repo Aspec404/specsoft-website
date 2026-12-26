@@ -9,7 +9,8 @@
   const sync = () => {
     song.volume = set.vol / 100;
     song.muted = ost.muted;
-    const want = set.on && !$('hall').hidden && ost.paused && !document.hidden;
+    const inLobby = !$('hall').hidden || document.getElementById('spirit')?.hidden === false; // spirit hall too
+    const want = set.on && inLobby && ost.paused && !document.hidden;
     if (!want) song.pause();
     else if (song.paused) song.play().catch(() => {}); // browsers wait for your first tap
   };

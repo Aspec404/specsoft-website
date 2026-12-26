@@ -412,6 +412,7 @@
         { id: 'gevents',   label: 'General events', ico: 'sparkle', min: 'admin' },
         { id: 'cases',     label: 'Cases',     ico: 'flag',   min: 'moderator' },
         { id: 'news',      label: 'News',      ico: 'news',   min: 'admin' },
+        { id: 'tfpmail',   label: 'TFP Mail', ico: 'mail',  min: 'admin' },
         { id: 'content',   label: 'Content',   ico: 'file',   min: 'moderator', soon: true }
     ];
 
@@ -477,7 +478,7 @@
 
         var token = nextToken();
         stopViewTimers();                                  // auto refresh belongs to the dashboard only
-        var title = { dashboard: 'Dashboard', users: 'Users', roles: 'Roles', audit: 'Audit log', staff: 'Staff', notifications: 'Notifications', seasons: 'Seasons', events: 'Events', appeals: 'Appeals', cases: 'Cases', news: 'News', gevents: 'General events', reports: 'Reports' }[view];
+        var title = { dashboard: 'Dashboard', users: 'Users', roles: 'Roles', audit: 'Audit log', staff: 'Staff', notifications: 'Notifications', seasons: 'Seasons', events: 'Events', appeals: 'Appeals', cases: 'Cases', news: 'News', gevents: 'General events', reports: 'Reports', tfpmail: 'TFP Mail' }[view];
         $('adTitle').textContent = title;
         $('adTopSub').textContent = '';
         var root = clear($('adView'));
@@ -495,6 +496,7 @@
         else if (view === 'news') viewNews(root, token);
         else if (view === 'gevents') viewGeneralEvents(root, token);
         else if (view === 'reports') viewReports(root, token);
+        else if (view === 'tfpmail') viewTfpMail(root, token);
         else if (view === 'cases') { if (parts[1] && UUID_RE.test(parts[1])) viewCase(root, parts[1].toLowerCase(), token); else viewCases(root, token); }
     }
 
@@ -508,6 +510,7 @@
         panel_unlock: 'Console unlock', hub_hide: 'Hub visibility changed', sanction_details: 'Ban details updated',
         appeal_submit: 'Mistake report sent', appeal_resolve: 'Mistake report answered',
         nuke_settings_set: 'Nuke event settings changed', nuke_launch: 'Nuke event launched', nuke_abort: 'Nuke event aborted', glitch_settings_set: 'Glitchware settings changed', glitch_launch: 'Glitchware launched', glitch_abort: 'Glitchware aborted', blackout_settings_set: 'Blackout settings changed', blackout_launch: 'Blackout launched', blackout_abort: 'Blackout aborted', kawaii_settings_set: 'Kawaii settings changed', kawaii_launch: 'Kawaii event launched', kawaii_abort: 'Kawaii event aborted', thethe_settings_set: 'tHE THE settings changed', thethe_launch: 'tHE THE event launched', thethe_abort: 'tHE THE event aborted', rain_settings_set: 'Rain settings changed', rain_launch: 'Rain event launched', rain_abort: 'Rain event aborted', seasons_set: 'Seasonal theme changed', seasons_schedule_save: 'Seasonal event saved', seasons_schedule_delete: 'Seasonal event deleted', turkey_set: 'Turkey hunt settings changed', turkey_reset: 'Turkey hunt restarted',
+        tfp_mail_publish: 'TFP letter published', tfp_mail_delete: 'TFP letter deleted',
         news_save: 'News saved', news_delete: 'News deleted', gevent_save: 'General event saved', gevent_delete: 'General event deleted', gevent_comment_delete: 'Event comment deleted', report_set: 'Report updated', reports_list: 'Reports viewed',
         case_assign: 'Case assigned', case_status: 'Case status changed', case_resolve: 'Case closed', case_note: 'Case note added'
     };
@@ -1067,6 +1070,59 @@
     /* ----------------------------------------------------------------------
        APPEALS ("report this as a mistake" from the ban screen)
        ---------------------------------------------------------------------- */
+    /* ----------------------------------------------------------------------
+       TFP MAIL: letters for The Fallen Prosperity's mailbox
+       ---------------------------------------------------------------------- */
+    function viewTfpMail(root, token) {
+        var list = el('div');
+        root.appendChild(el('div', { class: 'ad-toolbar' },
+            el('button', { type: 'button', class: 'ad-btn', text: 'Write a letter', onclick: compose })));
+        root.appendChild(list);
+
+        function compose() {
+            var type = el('select', { class: 'ad-select' }, ['Update', 'Announcement', 'News', 'Reward'].map(function (t) { return el('option', { value: t, text: t }); }));
+            var sender = el('input', { class: 'ad-input', maxlength: '40', value: 'SPECSOFT' });
+            var title = el('input', { class: 'ad-input', maxlength: '80' });
+            var body = el('textarea', { class: 'ad-input', maxlength: '4000', rows: '7' });
+            dialog({
+                title: 'New letter',
+                body: [field('Type', type), field('From', sender), field('Title', title), field('Message', body, 'Every player sees this as soon as you publish.')],
+                buttons: [{ text: 'Cancel' }, { text: 'Publish', primary: true, onClick: async function () {
+                    if (!title.value.trim() || !body.value.trim() || !sender.value.trim()) { toast('Fill in From, Title and Message.', true); return false; }
+                    var d = await rpc('admin_tfp_mail_publish', { p_type: type.value, p_title: title.value, p_body: body.value, p_sender: sender.value });
+                    if (!d.ok) return false;
+                    toast('Letter published');
+                    if (!stale(token)) load();
+                } }]
+            });
+        }
+
+        function remove(m) {
+            dialog({
+                title: 'Delete this letter?',
+                body: el('p', { class: 'ad-help', text: m.title }),
+                buttons: [{ text: 'Keep it' }, { text: 'Delete', primary: true, onClick: async function () {
+                    var d = await rpc('admin_tfp_mail_delete', { p_id: m.id });
+                    if (!d.ok) return false;
+                    if (!stale(token)) load();
+                } }]
+            });
+        }
+
+        async function load() {
+            var res = await sb.from('tfp_mail').select('*').order('created_at', { ascending: false }).limit(100);
+            if (stale(token)) return;
+            clear(list);
+            if (res.error) { list.appendChild(el('p', { class: 'ad-empty', text: 'Could not load letters. Is supabase-tfp-mail.sql installed?' })); return; }
+            res.data.forEach(function (m) {
+                list.appendChild(panel(m.title, [el('p', { class: 'ad-help', text: m.type + ' \u00B7 from ' + m.sender + ' \u00B7 ' + fmt(m.created_at) }), el('p', { text: m.body })],
+                    el('button', { type: 'button', class: 'ad-btn ad-btn--sm ad-btn--ghost', text: 'Delete', onclick: function () { remove(m); } })));
+            });
+            if (!res.data.length) list.appendChild(el('p', { class: 'ad-empty', text: 'No letters yet.' }));
+        }
+        load();
+    }
+
     function viewAppeals(root, token) {
         var statusSel = el('select', { class: 'ad-select', 'aria-label': 'Filter by status' },
             [['open', 'New'], ['reviewing', 'In review'], ['accepted', 'Accepted'], ['rejected', 'Answered / rejected'], ['', 'All']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));

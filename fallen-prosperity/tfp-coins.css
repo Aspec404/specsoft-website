@@ -1,0 +1,6 @@
+#coinbar{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:5;display:flex;align-items:center;gap:6px}
+#coinbar .amount{width:210px;aspect-ratio:259/47;display:flex;align-items:center;justify-content:flex-end;padding-right:28px;box-sizing:border-box;background:url(tfp-coin-bar.webp) center/100% 100%;color:#fff;font-weight:700;font-size:1rem;letter-spacing:.05em;white-space:nowrap}
+#coinbar button{width:42px;height:42px;padding:0;border:0;background:url(tfp-coin-plus.webp) center/contain no-repeat;cursor:pointer}
+#coinbar button:hover{filter:drop-shadow(0 0 8px #c79bff)}
+#coinbar button:active{scale:.92}
+@media (max-width:480px){#coinbar .amount{width:160px;font-size:.85rem;padding-right:16px}}
