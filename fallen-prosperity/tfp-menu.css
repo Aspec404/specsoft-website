@@ -43,3 +43,8 @@ dialog#trophies[open]{display:flex;flex-direction:column;align-items:stretch;ove
 #trophies li img{flex:none}
 #trophies button{align-self:center}
 @media (min-width:700px){dialog#trophies{width:700px}#trophies ul{grid-template-columns:1fr 1fr}}
+/* long credits: the list scrolls, Close stays put */
+dialog#credits[open]{display:flex;flex-direction:column;overflow:hidden}
+#credits h2,#credits button{flex:none;align-self:center}
+#credits dl{flex:1;min-height:0;overflow:auto}
+#credits dd{white-space:pre-line}

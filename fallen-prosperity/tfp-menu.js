@@ -1,8 +1,14 @@
 // Main menu. Loads last.
 (() => {
-  // EDIT ME: who made what
+  // EDIT ME: who made what (one name or reference per line)
   const CREDITS = [
-    ['Created by', 'SPECSOFT'],
+    ['Creation by', 'SPECSOFT Productions Team'],
+    ['Lead Developer', 'Aspec_404'],
+    ['Development Team', 'RIASEC, Anthrospec, Nxyon, Sorachii'],
+    ['Quality Assurance', 'Solarnamer, Zulia'],
+    ['OST Team', 'AspecLite, Voxel×64'],
+    ['Honorable Credits', 'Chara, Verdancyx, Mainframe, Theodore, Andea, Inaproporiate Name, Escobedo, Halyova, mith0809'],
+    ['References and inspirations', 'Mattel: UNO\nGameboyJones: Jackpot Hakari dance meme\nDrunken Goddess Reflux: inspiration'],
     ['Fonts', 'Chakra Petch and Rubik Glitch, Google Fonts (SIL Open Font License)'],
     ['Online services', 'supabase-js (MIT License)']
   ];

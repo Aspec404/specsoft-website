@@ -77,3 +77,88 @@ start = () => { digits = ''; return inner.start(); };
 let pokes = 0, knocks = 0;
 $('sprite').addEventListener('click', () => { if (++pokes % 7 === 0) meme('poke'); });
 $('door').addEventListener('click', () => { if (++knocks % 10 === 0) meme('door'); });
+
+// ---------- meme exclusive: yeet a chair at Akira ----------
+(() => {
+  const STUN = 3500, COOLDOWN = 60000;
+  const CHAIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v10M17 3v10M7 6h10M7 9h10M5 13h14v3H5zM7 16v5M17 16v5"/></svg>';
+  MEMES.chair = ['BONK', 'Akira has been introduced to furniture'];
+
+  const btn = document.createElement('button');
+  btn.id = 'yeet'; btn.type = 'button'; btn.hidden = true;
+  btn.setAttribute('aria-label', 'Yeet a chair to Akira');
+  btn.innerHTML = CHAIR + '<b></b><span>Yeet a chair to Akira</span>';
+  document.body.append(btn);
+
+  let readyAt = 0, stun = null;
+  try { readyAt = +sessionStorage.getItem('tfp-yeet') || 0; } catch {}
+  // only at the table, and only while memes are allowed
+  setInterval(() => {
+    btn.hidden = !(SET.memes && started && $('hall').hidden && $('sprite').getClientRects().length);
+    const left = Math.ceil((readyAt - Date.now()) / 1000);
+    btn.classList.toggle('cooling', left > 0);
+    btn.querySelector('b').textContent = left > 0 ? left : '';
+    btn.querySelector('span').textContent = left > 0 ? `Chair restocking: ${left}s` : busy ? 'Wait for your turn' : 'Yeet a chair to Akira';
+  }, 250);
+
+  // where her head is (the picture sits at the bottom of its box)
+  function head() {
+    const img = $('sprite'), r = img.getBoundingClientRect();
+    const h = Math.min(r.height, r.width * (img.naturalHeight / img.naturalWidth || 1));
+    return { x: r.left + r.width / 2, y: r.bottom - h * .86 };
+  }
+
+  async function yeet() {
+    if (busy || stun || Date.now() < readyAt) return;
+    readyAt = Date.now() + COOLDOWN;
+    try { sessionStorage.setItem('tfp-yeet', readyAt); } catch {}
+    let wake;
+    stun = new Promise(done => wake = done);
+    const at = head(), from = btn.getBoundingClientRect(), still = calm();
+
+    const chair = document.createElement('div');
+    chair.className = 'flying-chair'; chair.innerHTML = CHAIR;
+    document.body.append(chair);
+    if (!still) await chair.animate([
+      { left: from.left + 'px', top: from.top + 'px', rotate: '0deg', scale: .6 },
+      { left: (from.left + at.x) / 2 + 'px', top: at.y - 120 + 'px', rotate: '540deg', scale: 1.4, offset: .55 },
+      { left: at.x - 32 + 'px', top: at.y - 32 + 'px', rotate: '1080deg', scale: 1.8 }
+    ], { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished;
+
+    // BONK
+    meme('chair');
+    say('Akira got hit by a chair.', 'OW! Who installed flying furniture?!', 'OW');
+    if (still) chair.remove();
+    else {
+      chair.animate([{ translate: '0 0', opacity: 1 }, { translate: '140px 70vh', rotate: '1700deg', opacity: 0 }],
+        { duration: 800, easing: 'ease-in', fill: 'forwards' }).finished.then(() => chair.remove());
+      document.body.animate([0, -14, 12, -8, 5, 0].map(x => ({ translate: x + 'px 0' })), 350);
+      $('sprite').animate([0, -7, 6, -5, 4, -2, 0].map(d => ({ rotate: d + 'deg' })), { duration: STUN / 2, iterations: 2 });
+    }
+    const dizzy = document.createElement('div');
+    dizzy.id = 'dizzy';
+    dizzy.style.left = at.x + 'px'; dizzy.style.top = at.y - 24 + 'px';
+    dizzy.innerHTML = '<i></i><i></i><i></i><i></i><i></i><b>@_@</b>';
+    document.body.append(dizzy);
+    [...dizzy.querySelectorAll('i')].forEach((star, i) => {
+      // five stars chasing each other around a flat ring
+      const ring = Array.from({ length: 25 }, (_, k) => {
+        const a = (k / 24 + i / 5) * Math.PI * 2;
+        return { translate: `${Math.cos(a) * 70}px ${Math.sin(a) * 20}px`, scale: 1 + Math.sin(a) * .35 };
+      });
+      star.animate(ring, { duration: 1100, iterations: still ? 1 : Infinity });
+    });
+    await new Promise(done => setTimeout(done, STUN));
+    dizzy.remove();
+    stun = null; wake();
+    if (!busy) say('Akira shakes the stars out of her head.', 'I saw three of you. All rude.', 'OW');
+  }
+  btn.onclick = yeet;
+
+  // stunned means stunned: her turn waits until the stars are gone
+  const turn = akiraTurn;
+  akiraTurn = async () => {
+    if (stun) { autosave(snapshot('akira')); await stun; }
+    return turn();
+  };
+})();

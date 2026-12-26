@@ -5,3 +5,16 @@ body{background-position:calc(50% + var(--sx,0px)) calc(var(--line) - var(--bh) 
 #sprite{pointer-events:auto}
 #meme{position:fixed;left:50%;top:38%;translate:-50% -50%;z-index:4;width:92vw;pointer-events:none;font:400 clamp(3rem,14vw,7rem) 'Rubik Glitch';color:#fff;text-shadow:4px 0 var(--neon),-4px 0 var(--rose),0 0 20px #000}
 #meme small{display:block;font:700 1.2rem 'Chakra Petch'}
+
+/* the chair button: icon only, the words show on hover */
+#yeet{position:fixed;right:12px;top:calc(var(--line,57vh) - 70px);z-index:3;width:54px;height:54px;padding:11px;border-radius:50%;background:#111014;border:2px solid #eeeaf5;color:#eeeaf5}
+#yeet[hidden]{display:none}
+#yeet svg{width:100%;height:100%}
+#yeet span{position:absolute;right:62px;top:50%;translate:0 -50%;white-space:nowrap;padding:6px 12px;font:700 .8rem 'Chakra Petch';background:#111014;border:1.5px solid #eeeaf5;border-radius:3px 12px;opacity:0;pointer-events:none;transition:opacity .15s}
+#yeet:hover span,#yeet:focus-visible span{opacity:1}
+#yeet.cooling{color:#6d6978;border-color:#6d6978}
+#yeet b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:1.1rem;text-shadow:0 0 6px #000,0 0 6px #000}
+.flying-chair{position:fixed;left:0;top:0;width:64px;height:64px;z-index:5;pointer-events:none;color:#fff;filter:drop-shadow(0 0 10px var(--neon))}
+#dizzy{position:fixed;z-index:4;pointer-events:none}
+#dizzy i{position:absolute;left:-13px;top:-13px;width:26px;height:27px;background:url(tfp-ui-spark.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #ffe96b)}
+#dizzy b{position:absolute;translate:-50% 26px;font:700 1.5rem 'Chakra Petch';color:#fff;text-shadow:0 0 8px #000,2px 0 var(--rose)}
