@@ -1,0 +1,24 @@
+#couch{position:fixed;inset:0;z-index:5;background:#0b0414}
+#couch[hidden]{display:none}
+.couch-scroll{width:100%;height:100%;overflow:auto;display:flex;scrollbar-width:none;overscroll-behavior:contain}
+.couch-scroll::-webkit-scrollbar{display:none}
+/* always covers the screen and keeps the art's shape, so the tap zone stays on the book */
+.couch-stage{flex:none;position:relative;margin:auto;aspect-ratio:1346/758;
+  width:max(100vw,calc(var(--app-h,100dvh)*1346/758));background:url(tfp-couch.webp) center/100% 100%}
+/* the same pulsing circle as the lobby (.spot in tfp.css), sitting on the book */
+#journal{left:44.3%;top:79%}
+
+/* bunny name plate from the UI sheet, for "Back to the bar" and "Stand up" */
+#spirit #spirit-back,#couch #stand{width:220px;height:49px;padding:0 16px 0 76px!important;border:0!important;border-radius:0!important;
+  background:url(tfp-ui-button.png) center/100% 100% no-repeat!important;box-shadow:none!important;
+  color:#fff;font:600 .8rem 'Chakra Petch',sans-serif;text-align:center;white-space:nowrap;cursor:pointer}
+#couch #stand{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#spirit #spirit-back:hover,#couch #stand:hover{filter:drop-shadow(0 0 8px #c79bff)}
+
+/* the slamming doors on the way back to the lobby */
+#slam{position:fixed;inset:0;z-index:999;display:flex;overflow:hidden}
+#slam[hidden]{display:none}
+#slam div{flex:1;border:3px solid #c79bff;box-shadow:inset 0 0 0 14px #0d0616,inset 0 0 0 16px #c79bff66,inset 0 0 80px #000;
+  background:radial-gradient(circle at var(--knob) 50%,#f3e9ff 0 9px,#c79bff 10px 13px,#0000 14px),repeating-linear-gradient(90deg,#1b0b2b 0 46px,#14081f 46px 50px)}
+#slam div:first-child{--knob:calc(100% - 34px)}
+#slam div:last-child{--knob:34px}

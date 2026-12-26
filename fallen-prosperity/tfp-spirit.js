@@ -21,9 +21,14 @@
     ['Memory Table', 23.4, 87.7, '✦♥'], ['Spirit Couch', 24.5, 57.4, '♥✧']
   ]) {
     const b = document.createElement('button');
-    b.className = 'spot spirit-spot'; // same circle as the lobby b.setAttribute('aria-label', name);
+    b.className = 'spot spirit-spot'; // same circle as the lobby
+    b.setAttribute('aria-label', name);
     b.style.left = x + '%'; b.style.top = y + '%';
-    b.onclick = () => { tfpTapFx.burst(b, [...bits]); tfpTapFx.toast(name + ': coming soon'); };
+    b.onclick = () => {
+      tfpTapFx.burst(b, [...bits]);
+      if (name === 'Spirit Couch') tfpCouch.sit();
+      else tfpTapFx.toast(name + ': coming soon');
+    };
     floor.append(b);
   }
 
@@ -58,12 +63,35 @@
     moving = false;
   };
 
+  // two doors that slam shut while the room swaps behind them
+  const doors = document.createElement('div');
+  doors.id = 'slam'; doors.hidden = true;
+  doors.innerHTML = '<div></div><div></div>';
+  document.body.append(doors);
+
   document.getElementById('spirit-back').onclick = async () => {
     if (moving) return;
     moving = true;
-    await fade(0, 1, 400);
-    room.hidden = true; hall.hidden = false;
-    await fade(1, 0, 500);
+    if (calm()) {
+      await fade(0, 1, 400);
+      room.hidden = true; hall.hidden = false;
+      await fade(1, 0, 500);
+    } else {
+      doors.hidden = false;
+      const shut = [...doors.children].map((d, i) => d.animate(
+        [{ translate: (i ? 101 : -101) + '% 0' }, { translate: '0 0' }],
+        { duration: 380, easing: 'cubic-bezier(.7,0,1,.6)', fill: 'forwards' }));
+      await Promise.all(shut.map(a => a.finished));
+      // the thud
+      await doors.animate([0, -10, 8, -5, 2, 0].map(y => ({ translate: '0 ' + y + 'px' })), 300).finished;
+      room.hidden = true; hall.hidden = false;
+      await new Promise(done => setTimeout(done, 300));
+      // doors melt away and the lobby fades in
+      const gone = doors.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' });
+      await gone.finished;
+      doors.hidden = true;
+      gone.cancel(); shut.forEach(a => a.cancel());
+    }
     moving = false;
   };
 })();
