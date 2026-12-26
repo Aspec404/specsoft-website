@@ -76,3 +76,34 @@ body.lobby #zone{visibility:hidden}
 .fate:not(:disabled){cursor:pointer}
 .fate:not(:disabled):hover{translate:0 -10px;filter:drop-shadow(0 0 14px #c79bff)}
 .fate.chosen{scale:1.1;transition:scale .3s}
+
+/* glow-up 2: gold bunny card back, holo sheen, aura */
+#roulette{width:min(96vw,460px,120dvh)}
+#roulette h2{font-size:1.25rem;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 0 12px #c79bff}
+#roulette div{gap:4%;padding:14px 0}
+.fate .void{border:0;border-radius:14px;overflow:hidden;isolation:isolate;background:url(tfp-fate-back.svg) center/100% 100% #07030f;box-shadow:0 0 0 1px #000,0 0 22px #a855f7,0 14px 26px #000c}
+.fate .void::before{content:"";position:absolute;inset:-20% -80%;width:auto;aspect-ratio:auto;filter:none;background:linear-gradient(105deg,#0000 42%,#7ff6ff33 46%,#fff8 50%,#ff8ad833 54%,#0000 58%);transform:translateX(-60%)}
+.fate .void::after{display:none}
+.fate:not(:disabled) .void{box-shadow:0 0 0 2px #ffe59a,0 0 30px #c79bff,0 14px 26px #000c}
+@media (prefers-reduced-motion:no-preference){
+  .fate .void::before{animation:sheen 2.6s ease-in-out infinite}
+  .fate:nth-child(2) .void::before{animation-delay:.3s}
+  .fate:nth-child(3) .void::before{animation-delay:.6s}
+  .fate{animation:deal .5s cubic-bezier(.2,1.4,.4,1) backwards}
+  .fate:nth-child(2){animation-delay:.1s}.fate:nth-child(3){animation-delay:.2s}
+  .fate.chosen .face{animation:flash .6s ease-out}
+}
+@keyframes sheen{55%,100%{transform:translateX(60%)}}
+@keyframes deal{from{opacity:0;translate:0 -60px;rotate:-12deg}}
+@keyframes flash{from{filter:brightness(4)}}
+/* the little spot on the counter wears the same back */
+#zone i{font-size:0;border:0;background:url(tfp-fate-back.svg) center/100% 100%;box-shadow:0 3px 6px #000a}
+#zone.live:not(:disabled) i{box-shadow:0 0 8px #ffd54a}
+
+/* smooth shuffle: no idle bobbing while cards travel, and the GPU does the moving */
+#roulette .shuffling .fate{will-change:transform}
+#roulette .shuffling .fate span{animation:none}
+#roulette .shuffling .void::before{display:none}
+
+/* tfp.css lets every dialog row wrap, which pushed the third card to a second line */
+#roulette div{flex-wrap:nowrap;margin-top:0}

@@ -80,29 +80,42 @@ async function roulette(hand, next) {
     cards.sort(() => Math.random() - .5);
     cards.forEach((c, k) => buttons[k].innerHTML = faceHTML(c));
   } else {
-    const at = [0, 0, 0]; // how far each card has moved from where it started
-    const x = k => buttons[k].offsetLeft + at[k];
-    const glide = (k, to, lift, ms, back) => {
-      const from = at[k];
-      if (!back) at[k] = to;
-      buttons[k].style.zIndex = lift > 0 ? 2 : 1;
-      return buttons[k].animate([{ transform: `translate(${from}px,0)` },
-        { transform: `translate(${(from + to) / 2}px,${lift}px) scale(${lift > 0 ? 1.1 : .9})` },
-        { transform: `translate(${back ? from : to}px,0)` }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    // a tornado shuffle: each card follows one long curved path, sampled ~60 times a second
+    const left = buttons.map(b => b.offsetLeft);
+    const R = (left[2] - left[0]) * .46, H = buttons[0].offsetHeight * .42; // how big the flight is
+    const end = [0, 1, 2].sort(() => Math.random() - .5); // which slot each card lands in
+    const dir = Math.random() < .5 ? 1 : -1, T = 5.4, N = 320;
+    const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+    const mix = (p, q, m) => p.map((v, i) => v + (q[i] - v) * m);
+    // where card k is at second t: [x from centre, y, depth -1..1]
+    const path = (k, t) => {
+      const off = k * Math.PI * 2 / 3;
+      const ring = a => [R * Math.cos(a + off), H * Math.sin(a + off), Math.sin(a + off)];
+      const eight = a => [R * 1.1 * Math.sin(a + off), H * .9 * Math.sin(2 * (a + off)), Math.cos(a + off)];
+      let p = ring(dir * (2.2 * t + 1.1 * t * t));                 // whirl, speeding up
+      p = mix(p, eight(dir * 5.6 * t), ease((t - 1.7) / .5));       // weave in a figure eight
+      p = mix(p, ring(-dir * 8.2 * t), ease((t - 3.3) / .5));       // snap into a reverse whirl
+      p = mix([left[k] - left[1], 0, 0], p, ease(t / .5));          // take off from the row
+      return mix(p, [left[end[k]] - left[1], 0, 0], ease((t - 4.5) / .9)); // land
     };
-    // 18 moves that speed up: swaps, three-way spins and fake-outs
-    for (let r = 0; r < 18; r++) {
-      const ms = Math.max(120, 300 - r * 12), roll = Math.random();
-      beep(260 + r * 30, .06, 'square');
-      const order = [0, 1, 2].sort(() => Math.random() - .5);
-      if (roll < .25) { // all three move at once
-        const spots = order.map(x), shift = order.map((k, j) => at[k] + spots[(j + 1) % 3] - spots[j]);
-        await Promise.all(order.map((k, j) => glide(k, shift[j], [-34, 34, 0][j], ms)));
-      } else {
-        const [a, b] = order, gap = x(b) - x(a), fake = roll < .4 && r < 17;
-        await Promise.all([glide(a, at[a] + gap, -30, ms, fake), glide(b, at[b] - gap, 30, ms, fake)]);
+    const moves = buttons.map((btn, k) => {
+      const frames = [];
+      let before = path(k, 0);
+      for (let i = 0; i <= N; i++) {
+        const t = T * i / N, [x, y, z] = path(k, t);
+        const bank = Math.max(-28, Math.min(28, (x - before[0]) * 1.6)); // lean into the turn
+        const flip = 360 * (ease((t - 1.5 - k * .12) / .6) + ease((t - 3.1 - k * .12) / .6));
+        frames.push({ transform: `translate3d(${left[1] - left[k] + x}px,${y}px,0) perspective(700px) rotateY(${flip}deg) rotate(${bank}deg) scale(${1 + z * .15})`, zIndex: Math.round(z * 10) + 20 });
+        before = [x, y, z];
       }
-    }
+      return btn.animate(frames, { duration: T * 1000, fill: 'forwards' });
+    });
+    const ticks = Array.from({ length: 24 }, (_, r) => setTimeout(() => beep(220 + r * 22, .04, 'triangle'), 4600 * Math.pow(r / 24, .75)));
+    row.classList.add('shuffling');
+    await moves[0].finished;
+    ticks.forEach(clearTimeout);
+    buttons.forEach((b, k) => { b.style.transform = `translate3d(${left[end[k]] - left[k]}px,0,0)`; moves[k].cancel(); });
+    row.classList.remove('shuffling');
   }
 
   // The Eye is still open: a short peek at where they landed
