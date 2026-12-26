@@ -31,3 +31,8 @@
   /* "Draw 8 / 8" stays on one line */
   body .table #draw{font-size:.5rem!important;white-space:nowrap;letter-spacing:0}
 }
+
+/* deception toggle sits well below the chair button */
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  body #deck-tab{top:156px!important}
+}
