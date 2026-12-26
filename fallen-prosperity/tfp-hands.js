@@ -76,6 +76,32 @@
     return barkBefore(key, n);
   };
 
+  // ---------- new moves ----------
+  // slap your card onto the pile
+  function slapHand() {
+    const release = window.handsAway?.(['right']);
+    const [x, y] = mid('pile'), w = Math.min(180, innerWidth * .4);
+    const el = hand('reach', `width:${w}px;left:${x - w * .35}px;top:${y - w * .3}px`);
+    play(el, [{ translate: '40px 220px', opacity: 0 }, { translate: '0 -30px', opacity: 1, offset: .4 },
+      { translate: '0 0', scale: .9, offset: .55 }, { translate: '0 0', opacity: 1, offset: .7 }, { translate: '30px 180px', opacity: 0 }], 650)
+      .then(() => release?.());
+  }
+  const playBefore = playSet;
+  playSet = (from, to, set, isYou) => {
+    if (isYou && !calm()) slapHand();
+    return playBefore(from, to, set, isYou);
+  };
+  // both palms tremble when the Inferno gets you
+  window.panicHands = () => {
+    if (calm()) return;
+    ['left', 'right'].forEach(name => {
+      const release = window.handsAway?.([name]);
+      const el = hand(name, `width:min(200px,45vw);bottom:0;${name}:0`);
+      const shake = [-14, 14, -12, 12, -8, 8].map(x => ({ translate: `${x}px 0` }));
+      play(el, [{ translate: '0 110%' }, ...shake, { translate: '0 110%' }], 1300).then(() => release?.());
+    });
+  };
+
   // shouting UNO comes with a snap
   $('uno').addEventListener('click', snap);
 

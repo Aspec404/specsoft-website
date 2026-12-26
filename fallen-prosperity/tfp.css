@@ -52,7 +52,7 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 body::after{opacity:.4}
 #hall{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
 .stage{position:relative;width:max(100vw,177.6vh);width:max(100vw,177.6dvh);aspect-ratio:1346/758;background:url(tfp-hall.webp) center/cover}
-.spot{position:absolute;width:52px;height:52px;padding:0;translate:-50% -50%;border-radius:50%;border:1.5px solid var(--bone);background:#0003;backdrop-filter:blur(3px)}
+.spot{position:absolute;width:52px;height:52px;padding:0;translate:-50% -50%;border-radius:50%;border:1.5px solid var(--bone);background:#0008}
 .spot::before{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:var(--bone)}
 .spot:hover{background:#a855f766;box-shadow:0 0 20px var(--neon)}
 .spot.locked{opacity:.5;border-style:dashed}

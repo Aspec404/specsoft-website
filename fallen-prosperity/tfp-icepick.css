@@ -1,0 +1,26 @@
+#pickscene{margin:auto auto 6vh;border:0;outline:0;background:none;padding:0;overflow:visible;width:min(94vw,520px,90dvh)}
+#pickscene::backdrop{background:transparent}
+.gloves{position:relative;aspect-ratio:1;container-type:inline-size}
+/* .cut hides whatever part of the pick is inside the palm */
+.victim,.cut{position:absolute;inset:0;transform-origin:15% 87%;will-change:transform}
+.cut{clip-path:polygon(-153% -3%,214% 157%,214% -200%,-153% -200%)}
+.hole{position:absolute;left:30.6%;top:77.4%;width:5.2%;height:2.6%;translate:-50% -50%;rotate:23.6deg;border-radius:50%;background:#000;border:1px solid #8a8a94;box-shadow:0 0 0 2px #0009;opacity:0}
+.struck .hole{opacity:1}
+.gloves img{position:absolute;display:block;filter:drop-shadow(0 8px 14px #000)}
+.gloves .palm{left:8.6%;top:54.3%;width:56.7%}
+.gloves .pick{left:29.9%;top:3.4%;width:58.7%;transform-origin:10% 84%;will-change:transform;filter:drop-shadow(0 8px 14px #000a)}
+.hit{position:absolute;left:30%;top:77.9%;width:0;height:0}
+.hit::before{content:"";position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:3px solid #e0f7ff;box-shadow:0 0 24px #38bdf8,inset 0 0 24px #38bdf8;opacity:0}
+.struck .hit::before{animation:frost .8s ease-out forwards}
+.hit i{position:absolute;width:9px;height:16px;margin:-8px -4px;background:#e0f7ff;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+@keyframes frost{from{transform:scale(.15);opacity:1}to{transform:scale(1.7);opacity:0}}
+#pickscene .hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 70px 26px #e0001bcc,inset 0 0 160px 50px #7a0010aa}
+
+/* black fluid, with a violet shine so it reads against the dark gloves */
+.goo,.stain{position:absolute;pointer-events:none;background:radial-gradient(circle at 35% 30%,#d9c8ff 0 6%,#08050d 30%);box-shadow:0 0 0 1px #a855f7aa}
+.goo{translate:-50% -50%;margin:-.7cqw 0 0 -.7cqw;border-radius:50% 50% 50% 50%/65% 65% 38% 38%}
+/* the run that oozes from the hole down the palm, plus the splotch around it */
+.stain{left:29.6%;top:77.4%;width:2.2%;height:13%;border-radius:40% 40% 50% 50%/10% 10% 16% 16%;transform-origin:50% 0;transform:scaleY(0);opacity:0}
+.stain::before{content:"";position:absolute;left:-190%;top:-2cqw;width:480%;height:3.8cqw;background:#08050d;border-radius:55% 40% 60% 45%;box-shadow:0 0 0 1px #a855f788}
+.struck .stain{opacity:1;animation:ooze 2.6s cubic-bezier(.3,.5,.4,1) forwards}
+@keyframes ooze{from{transform:scaleY(.1)}to{transform:scaleY(1)}}

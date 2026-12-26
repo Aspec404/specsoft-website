@@ -2,12 +2,44 @@ const $ = id => document.getElementById(id);
 const TIERS = [[45,15,20],[18,13,8],[16,11,7],[15,10,7],[13,8,6]]; // [hand limit, +??? cap, draw pool]
 const SUITS = [['Violet','☾'],['Bone','✦'],['Ash','▲'],['Rose','♥']];
 const MOODS = {
-  X: ['smirk', 'stare'], HI: ['reach'], HEART: ['dreamy', 'giggle', 'yandere'], CHECK: ['smirk', 'wink'],
-  Q: ['bored', 'dots'], EX: ['shock', 'flustered', 'shy'], OW: ['angry', 'cry', 'flustered'],
-  PEEK: ['hide'], SCARED: ['scared'], GLEE: ['laugh', 'yandere'], VOID: ['void', 'menace'], SLEEP: ['sleep']
+  X: ['smirk', 'stare', 'grin'], HI: ['reach', 'offering_hand'], HEART: ['dreamy', 'giggle', 'yandere', 'obsessed'], CHECK: ['smirk', 'wink', 'grin'],
+  Q: ['confused', 'bored', 'dots'], EX: ['shock', 'confused'], OW: ['angry', 'flustered'],
+  PEEK: ['hide', 'shy', 'flustered'], SCARED: ['scared', 'shock'], GLEE: ['laugh', 'joyful', 'wink_laugh'], VOID: ['void', 'menace', 'dark_stare'], SLEEP: ['sleep']
 };
+// exact face for a written line; any other line (AI replies too) uses its mood group above
+const FACES = {
+  smirk: ["I shuffled with love. Mostly.", "Sit. Let me look at you.", "Your turn, sweetie.", "I practiced that flick all night.", "I call that one Gerald.", "Kitty overcharges you. I checked.", "Skill issue, sweetheart.", "I am hotel-maxxing today.", "Cards first. Feelings later."],
+  grin: ["My card is prettier than yours.", "Neat, is it not?", "Behold. A rectangle.", "Special delivery! +{n}.", "No refunds. +{n}.", "Get mogged, sweetie.", "That was plus one thousand aura for me.", "Aura farming. Do not interrupt.", "Anyway! Cards?", "I was saving those."],
+  wink: ["No peeking, sweetie.", "A new round. A new chance to keep you.", "You had ONE job.", "Too slow! +2 for you."],
+  reach: ["I've been waiting for you, sweetheart.", "Oh? You came for me, sweetie.", "Come here. Losers get headpats.", "Back already, sweetie?"],
+  giggle: ["A little present. +{n}.", "More cards, more time with me. +{n}.", "I saved your seat. Forever, actually.", "You make this hotel less quiet."],
+  dreamy: ["Stay a little longer, sweetheart.", "Are you eating well, sweetie?", "Take your time. I have forever.", "Oh? Stay a while."],
+  obsessed: ["Now I only need one person.", "Say violet. Say it.", "I can almost taste you, sweetheart.", "So close. So very close.", "I want your soul nice and healthy."],
+  yandere: ["Keep drawing. Stay a while.", "Take it for me, sweetie. +{n}.", "Do not stop visiting.", "Spend it all. Then stay here broke."],
+  laugh: ["+{n}! Hold them close.", "All of those for you, sweetie.", "They suit you.", "Look, you are building a house.", "So many cards. So few braincells.", "Buy one, cry for all of them.", "Huss. Huss. HUSS."],
+  wink_laugh: ["Surprise! It is homework. +{n}.", "UNO! Scared?", "I win. Act surprised.", "All at once, just for you."],
+  teasing: ["Fishing again, sweetie?", "The deck does not love you like I do.", "Did that scare you?", "Say goodbye to your lead, sweetie.", "Cry. I will collect the tears.", "One card. Start begging.", "Hoarder behavior.", "Nothing to play? Poor thing.", "Do not look so pleased."],
+  stare: ["What are you hiding from me?", "Snacks do not count, sweetie.", "Is that how you treat a lady?", "Fresh cards, same fate.", "New cards, same you."],
+  confused: ["Where did all of those come from?", "What did you eat today?", "What is your favorite color?", "Running to a new color?", "Running from your choices?", "That color? In this economy?", "You really want to play with ME?"],
+  shock: ["One? Already?!", "Wait, wait. Not so fast.", "Those were MINE.", "You kept these? Really?", "Put that card down. Slowly.", "My cortisol just spiked."],
+  sigh: ["The deck is being shy.", "Hm. The deck is being shy.", "This deck is bullying me.", "The deck and I are not speaking.", "I let you have that one, sweetie.", "...Fairs."],
+  bored: ["Five more minutes...", "I have counted every ceiling tile.", "I aged a hundred years waiting."],
+  sleep: ["Wake me when you decide, sweetie.", "Did you fall asleep in MY hotel?"],
+  dots: ["Do not ask which one is me.", "Do not ignore me.", "Your fingers are shaking."],
+  smug_tired: ["One more will not hurt.", "Change it all you like. I adapt.", "I meant to do that.", "I will adapt. The wheel is turning."],
+  cry: ["Ow. You meanie.", "My beautiful small hand. Ruined.", "Do that again and I will cry."],
+  sobbing: ["I did not want to win anyway!", "My hands are too small for this!"],
+  angry: ["Rude, sweetheart.", "You did that on purpose!", "I will remember this, sweetie.", "You skipped me?", "Again. I was not looking.", "Oh, you have claws.", "Writing that in my diary.", "I am telling the turtle."],
+  flustered: ["Wait, I forgot to say it! ...+2.", "That was your fault. You distracted me.", "I was distracted by your face.", "You saw nothing. Nothing!"],
+  hide: ["Are you peeking at me?", "Those are private!", "Nosy little thing."],
+  scared: ["Careful, sweetie. That is MY soul.", "Stop hurting what is mine!"],
+  void: ["Now I never have to let you go."],
+  menace: ["Shh. It only hurts for a moment.", "I told you to stop, sweetie."],
+  dark_stare: ["Nobody really leaves this place.", "Welcome home. For real this time."],
+};
+const FACE_OF = Object.fromEntries(Object.entries(FACES).flatMap(([face, says]) => says.map(t => [t, face])));
 let idle;
-Object.values(MOODS).flat().forEach(m => { new Image().src = `tfp-akira-${m}.webp`; }); // preload
+[...new Set([...Object.values(MOODS).flat(), ...Object.keys(FACES)])].forEach(m => { new Image().src = `tfp-akira-${m}.webp?v=2`; }); // preload
 const DECEPTION = { pick: ['⛏', 'Ice Pick', 40], eye: ['👁', 'The Eye', 25], mind: ['✦', 'The Mind', 30] };
 let played = [], coins = 50, inv = { pick: 1, eye: 1, mind: 1 }, started = false, seeing = false, mind = 0, picks = 0;
 const pick = a => a[Math.random() * a.length | 0];
@@ -62,7 +94,9 @@ async function playSet(hand, other, set, isYou) {
 // third person first, then she "hijacks" it
 async function say(third, first, eye = 'X') {
   const id = ++sayId, box = $('say');
-  $('sprite').src = `tfp-akira-${MOODS[eye][Math.random() * MOODS[eye].length | 0]}.webp`;
+  const line = first || third; // +2, +9 and so on all count as +{n}
+  const face = FACE_OF[line] || FACE_OF[line.replace(/\+\d+/, '+{n}')] || pick(MOODS[eye]);
+  $('sprite').src = `tfp-akira-${face}.webp?v=2`;
   $('sprite').classList.toggle('mad', eye === 'VOID');
   box.className = ''; box.textContent = third;
   if (!first) return;
@@ -577,6 +611,7 @@ async function deceive(key) {
   if (key === 'pick' && picks === 2 && !await ask('A third Ice Pick will kill you', [['Stop', false], ['Do it', true]])) { busy = false; return render(); }
   inv[key]--;
   window.cloudWallet?.('use', key);
+  if (key === 'pick') await window.pickStab?.();
   if (key === 'pick' && ++picks === 3) {
     bark('iceDeath');
     await wait(2000);
@@ -679,7 +714,7 @@ const scene = (lobby, empty) => {
 async function arrive() {
   if (!document.body.classList.contains('empty')) return;
   sayId++;
-  $('sprite').src = 'tfp-akira-smirk.webp';
+  $('sprite').src = 'tfp-akira-smirk.webp?v=2';
   $('sprite').classList.remove('mad');
   $('say').className = ''; $('say').textContent = '';
   document.body.classList.add('walking');
@@ -734,7 +769,7 @@ $('challenge').onclick = async () => {
   started = true; start();
 };
 $('nevermind').onclick = () => $('back').onclick();
-$('back').onclick = () => { clearTimeout(idle); $('chat').hidden = true; ost.pause(); $('hall').hidden = false; };
+$('back').onclick = () => { clearTimeout(idle); choices(false); $('chat').hidden = true; ost.pause(); $('hall').hidden = false; };
 $('shop').onclick = openShop;
 $('door').onclick = e => { // locked for now: just rattle
   const b = e.currentTarget; b.classList.remove('rattle'); void b.offsetWidth; b.classList.add('rattle');
@@ -743,9 +778,17 @@ $('door').onclick = e => { // locked for now: just rattle
 $('hall').scrollTo($('enter').offsetLeft - innerWidth / 2, ($('hall').scrollHeight - innerHeight) / 2);
 
 // the room drifts after your mouse (skipped on touch and reduced motion)
+let drift = null;
 addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || calm()) return;
-  const root = document.documentElement.style;
-  root.setProperty('--px', (e.clientX / innerWidth - .5) * 32 + 'px');
-  root.setProperty('--py', (e.clientY / innerHeight - .5) * 12 + 'px');
+  const waiting = drift;
+  drift = e;
+  if (waiting) return; // one update per frame is enough
+  requestAnimationFrame(() => {
+    // in the lobby only the room restyles, not the whole page
+    const el = $('hall').hidden ? document.documentElement : $('hall').firstElementChild;
+    el.style.setProperty('--px', (drift.clientX / innerWidth - .5) * 32 + 'px');
+    el.style.setProperty('--py', (drift.clientY / innerHeight - .5) * 12 + 'px');
+    drift = null;
+  });
 });

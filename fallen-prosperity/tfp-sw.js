@@ -1,7 +1,8 @@
 // Offline play: newest files when online, saved copies when not.
 const CACHE = 'tfp-v1';
 const CORE = ['tfp-index.html', 'tfp.webmanifest', 'tfp-icon-192.png', 'tfp-icon-512.png', 'tfp-ost.mp3?v=10',
-  'tfp-akira-smirk.webp', 'tfp-hall.webp', 'tfp-card-pick.webp', 'tfp-card-eye.webp', 'tfp-card-mind.webp'];
+  'tfp-akira-smirk.webp', 'tfp-hall.webp', 'tfp-card-pick.webp', 'tfp-card-eye.webp', 'tfp-card-mind.webp',
+  'tfp-glove-left.webp', 'tfp-glove-pick.webp'];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
 // one missing file must not stop the whole install

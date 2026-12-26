@@ -125,6 +125,7 @@ async function roulette(hand, next) {
   buttons.forEach((_, k) => k !== choice && uncover(k));
   await wait(1100);
   wheel.close();
+  if (mine && hot) window.panicHands?.();
 }
 
 // the roulette spot on the counter: asleep until the draw pile is dry
