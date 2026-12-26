@@ -1,0 +1,45 @@
+/* --w is the button width. Everything scales from it, so the art is never stretched */
+#menu{--w:min(340px,88vw,54dvh);position:fixed;inset:0;z-index:900;overflow:auto;display:flex;padding:14px max(6vw,16px);
+  background:linear-gradient(90deg,#07040cf5 0 30%,#07040c99 55%,#07040c33),url(tfp-hall.webp) center/cover,#0d0616}
+.menu-col{position:relative;z-index:1;margin:auto 0;width:var(--w);display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left}
+#menu h1{font:700 calc(var(--w)*.14)/1 'Chakra Petch',sans-serif;color:#eeeaf5;text-shadow:3px 3px 0 #6b21a8,0 0 24px #a855f7}
+#menu h1 small{display:block;font-size:.4em;text-shadow:none}
+#menu .bow{flex:none;width:calc(var(--w)*.12);aspect-ratio:1.05;margin:2px 0 4px;background:url(tfp-ui-bow.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #fff8)}
+#menu button{flex:none;width:var(--w);aspect-ratio:274/61;padding:0 10% 0 38%;border:0;border-radius:0;text-align:left;white-space:nowrap;line-height:1.15;
+  font:700 calc(var(--w)*.047)/1.15 'Chakra Petch',sans-serif;color:#fff;background:url(tfp-ui-menu.png) center/100% 100% no-repeat;cursor:pointer;transition:translate .15s,filter .15s}
+#menu button:hover,#menu button:focus-visible{translate:10px 0;filter:drop-shadow(0 0 10px #c79bff);outline:none}
+#menu button[hidden]{display:none}
+#menu button small{display:block;font-size:.75em;font-weight:400;color:#c9c5d6}
+#menu button[data-go=credits]{font-size:calc(var(--w)*.043)}
+.menu-note{min-height:2.4em;font:600 .8rem 'Chakra Petch',sans-serif;color:#ff8fbd}
+.spark{position:absolute;width:44px;height:46px;background:url(tfp-ui-spark.png) center/contain no-repeat;filter:drop-shadow(0 0 8px #c79bff);pointer-events:none}
+.s1{left:44%;top:12%}.s2{right:8%;top:18%;scale:.7}.s3{left:52%;bottom:14%;scale:.5}
+@media (prefers-reduced-motion:no-preference){.spark{animation:twinkle 2.6s ease-in-out infinite alternate}.s2{animation-delay:.9s}.s3{animation-delay:1.7s}
+  @keyframes twinkle{from{opacity:.25;rotate:-10deg}to{opacity:1;rotate:10deg}}}
+.s1{left:44%;top:12%}.s2{right:8%;top:18%;scale:.7}.s3{left:52%;bottom:14%;scale:.5}
+@media (orientation:portrait){.menu-col{margin:auto}.s1{left:80%}}
+/* phone held sideways: two columns of buttons */
+@media (orientation:landscape) and (max-height:500px){#menu{--w:min(280px,40vw)}
+  .menu-col{width:auto;display:grid;grid-template-columns:var(--w) var(--w);gap:8px 14px}
+  #menu h1,.menu-note{grid-column:1/-1}#menu h1 br,#menu .bow{display:none}#menu h1 small{display:inline;margin-right:8px}}
+dialog#credits{width:min(420px,92vw);max-height:85dvh;padding:20px;color:#eeeaf5;background:#111014;border:3px solid #eeeaf5;border-image:none;border-radius:4px 22px}
+#credits dt{margin-top:12px;font-weight:700;color:#c79bff}
+#credits dd{font-size:.88rem}
+#credits button{margin-top:16px;width:160px;height:40px;border:0;border-image:url(tfp-ui-plate2.png) 0 24 fill/0 14px stretch;border-style:solid;border-width:0 14px;background:none;color:#eeeaf5}
+dialog#trophies{width:min(420px,94vw);max-height:88dvh;padding:18px;color:#eeeaf5;background:#111014;border:3px solid #eeeaf5;border-image:none;border-radius:4px 22px}
+#trophies progress{width:100%;height:8px;accent-color:#c79bff;margin:8px 0}
+#trophies ul{list-style:none;display:grid;gap:8px}
+#trophies li{display:flex;align-items:center;gap:12px;padding:8px 10px;text-align:left;font-size:.8rem;border:1.5px solid #eeeaf5;border-radius:3px 14px;background:#1b1a21}
+#trophies li img{width:44px;height:46px;object-fit:contain}
+#trophies li b{display:block;font-size:.95rem}
+#trophies li em{display:block;font-style:normal;color:#c79bff}
+#trophies li.locked{border-style:dashed;border-color:#8b8796;color:#a9a5b5}
+#trophies li.locked img{filter:grayscale(1) brightness(.5)}
+#trophies li.locked em{color:#8b8796}
+#trophies button{margin-top:14px;width:160px;height:40px;background:none;color:#eeeaf5;border-style:solid;border-width:0 14px;border-image:url(tfp-ui-plate2.png) 0 24 fill/0 14px stretch}
+dialog#trophies[open]{display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+#trophies h2,#trophies p,#trophies progress,#trophies button{flex:none}
+#trophies ul{flex:1;min-height:0;overflow:auto;align-content:start;padding-right:4px}
+#trophies li img{flex:none}
+#trophies button{align-self:center}
+@media (min-width:700px){dialog#trophies{width:700px}#trophies ul{grid-template-columns:1fr 1fr}}
