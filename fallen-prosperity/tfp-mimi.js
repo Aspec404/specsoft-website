@@ -38,6 +38,20 @@
   el('button', { type: 'button', textContent: 'Done', onclick: () => main() }, form);
 
   const arrow = bar.querySelector('.way.l');
+
+  // bond meter, 1 to 100, saved with her memory
+  const meter = el('div', { id: 'mimi-bond', hidden: true, innerHTML: '<img src="tfp-bond-heart.webp" alt=""><div><i></i><span></span></div>' }, bar);
+  const bondOf = m => m.bond || 1;
+  const addBond = (m, n) => { m.bond = Math.min(100, Math.max(1, bondOf(m) + n)); showBond(m); };
+  function showBond(m) {
+    meter.hidden = false;
+    meter.querySelector('i').style.width = bondOf(m) * .84 + '%';
+    meter.querySelector('span').textContent = `Bond ${bondOf(m)}/100`;
+  }
+  async function loadBond() {
+    const session = await getSession();
+    if (session) showBond(await recall(session, 'mimi')); else meter.hidden = true;
+  }
   let timer, full = '', after = null, visit = 0, leaving = false, throwing = false;
 
   const options = list => {
@@ -91,6 +105,7 @@
     arrow.hidden = true; // no leaving mid-conversation
     clearInterval(timer); timer = null; after = null;
     visit++; leaving = throwing = false;
+    loadBond();
     if (walk) walk.cancel();
     mimi.hidden = box.hidden = form.hidden = true;
     options([['Call the bartender', call], ['Talk freely', free], ['Actually, nevermind', () => { menu.replaceChildren(); arrow.hidden = false; }]]);
@@ -193,7 +208,9 @@
       const session = await getSession();
       if (gone()) return;
       if (!session) return say('neutral', '(Log in to SPECSOFT first, then come back.)');
-      const mem = recall(session, 'mimi');
+      await noting;
+      const mem = await recall(session, 'mimi');
+      if (gone()) return;
       input.value = '';
       say('thinking', 'Mimi is listening...');
       let status = 0, data = null;
@@ -201,7 +218,7 @@
         const res = await fetch(`${SUPABASE_URL}/functions/v1/spectra-chat`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'mimi', message, history: mem.log.slice(-16), memories: [...memoriesFor(mem, message), ...chairFact(mem)] }),
+          body: JSON.stringify({ mode: 'mimi', message, history: mem.log.slice(-16), memories: [...memoriesFor(mem, message), ...chairFact(mem), `Your bond with the player is ${bondOf(mem)} out of 100. Low means polite and shy, high means close and comfortable.`] }),
           signal: AbortSignal.timeout(30000)
         });
         status = res.status;
@@ -223,9 +240,14 @@
       if (!data.care) {
         mem.log = [...mem.log, { r: 'you', t: message }, { r: 'mimi', t: data.text }].slice(-200);
         if (FACT.test(message)) mem.facts = [...mem.facts, message].slice(-40);
-        remember(session, mem, 'mimi');
+        mem.when = Date.now();
+        const sweet = ['happy', 'excited', 'content', 'shy', 'flustered', 'cheer', 'wink'];
+        const upset = ['annoyed', 'crying', 'scared', 'grumpy'];
+        addBond(mem, sweet.includes(data.mood) ? 2 : upset.includes(data.mood) ? -2 : 1);
+        await remember(session, mem, 'mimi');
       }
       say(data.mood || 'neutral', data.text);
+      act(mimi, data.action, data.emote);
     } finally { waiting = false; }
   };
 
@@ -252,13 +274,17 @@
   }, 250);
 
   // saves a button moment (chair, sorry) so the AI knows it happened
-  async function note(did, line, chair) {
+  let noting = Promise.resolve(); // one save at a time, so none gets overwritten
+  const note = (...a) => noting = noting.then(() => saveNote(...a)).catch(e => console.log('Mimi note failed:', e));
+  async function saveNote(did, line, chair) {
     const session = await getSession();
     if (!session) return;
-    const mem = recall(session, 'mimi');
+    const mem = await recall(session, 'mimi');
     mem.log = [...mem.log, { r: 'you', t: did }, { r: 'mimi', t: line }].slice(-200);
     if (chair) { mem.chairs = (mem.chairs || 0) + 1; mem.chairAt = Date.now(); }
-    remember(session, mem, 'mimi');
+    mem.when = Date.now();
+    addBond(mem, chair ? -5 : 1);
+    await remember(session, mem, 'mimi');
   }
   const chairFact = m => m.chairs
     ? [`The player (not anyone else) has thrown a chair at you, Mimi, ${m.chairs} time(s). The last one was ${Math.round((Date.now() - m.chairAt) / 60000)} minute(s) ago.`]
@@ -341,6 +367,7 @@
     const [mood, line] = HITS[Math.min(count++ % HITS.length, HITS.length - 1)];
     note('(I just threw a chair at you)', line, true);
     say(mood, line, guilt);
+    act(mimi, null, 'shock');
   };
 
   // Reset each time the counter is opened

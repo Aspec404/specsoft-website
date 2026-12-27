@@ -24,3 +24,11 @@
 /* chair sits middle right; chat buttons make room for it */
 #yeet-mimi{left:auto;right:12px;top:50%;translate:0 -50%}
 #vn #vn-menu{right:86px}
+
+/* Mimi bond meter */
+#mimi-bond{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));translate:-50% 0;display:flex;align-items:center;gap:4px;z-index:5;pointer-events:none;font:700 12px 'Chakra Petch',sans-serif;color:#fff}
+#mimi-bond[hidden]{display:none}
+#mimi-bond img{width:38px}
+#mimi-bond div{position:relative;width:187px;height:35px;background:url(tfp-bond-bar.webp) center/100% 100%}
+#mimi-bond i{position:absolute;left:8%;top:28%;height:44%;max-width:84%;background:linear-gradient(90deg,#7e3bc4,#e6b3ff);transition:width .5s}
+#mimi-bond span{position:absolute;inset:0;display:grid;place-items:center;text-shadow:0 1px 3px #000,0 0 3px #000}
