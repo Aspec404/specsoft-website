@@ -7,3 +7,74 @@
 #cut p,#cut small{z-index:2}
 .fx.jackpot{z-index:5}
 #uno{z-index:6}
+
+/* ---------- visual novel stage ---------- */
+#cut.vn .vn-bg{position:absolute;inset:-20px;background:url(tfp-hall.webp) center/cover,#16081f;filter:blur(5px) brightness(.45)}
+/* slow police lights, no strobing */
+#cut.vn .vn-lights{position:absolute;inset:0;background:linear-gradient(90deg,#e11d4855,#0000 35% 65%,#2563eb55);pointer-events:none}
+@media (prefers-reduced-motion:no-preference){#cut.vn .vn-lights{animation:vn-police 1.8s ease-in-out infinite alternate}@keyframes vn-police{to{transform:scaleX(-1)}}}
+#cut.vn img{height:88%;transition:filter .25s}
+#cut.vn.calling img{filter:brightness(.55) saturate(.7)}
+#cut.vn nav{position:absolute;top:11%;right:10px;z-index:3;display:flex;flex-direction:column;gap:6px}
+#cut.vn nav button{min-width:86px;min-height:32px;font:700 .75rem 'Chakra Petch';color:#fff;background:#0d0c11dd;border:1.5px solid #eeeaf5;border-radius:2px 12px;cursor:pointer}
+.vn-caller{position:absolute;top:28%;left:10px;z-index:2;width:118px;padding:10px 6px;text-align:center;font:700 .72rem 'Chakra Petch';color:#7dd3fc;background:#08111fee;border:2px solid #7dd3fc;border-radius:4px 20px}
+.vn-caller[hidden]{display:none}
+.vn-caller i{display:block;font-size:2rem;font-style:normal}
+.vn-caller span{display:block;height:12px;margin-top:6px;background:repeating-linear-gradient(90deg,#7dd3fc 0 4px,#0000 4px 8px)}
+@media (prefers-reduced-motion:no-preference){.vn-caller span{animation:vn-voice .35s ease-in-out infinite alternate}@keyframes vn-voice{from{scale:1 .25}to{scale:1 1.2}}}
+/* the dialogue box and name plate from the UI sheet */
+.vn-box{position:absolute;left:50%;translate:-50% 0;bottom:calc(9% + 4px);z-index:2;width:min(760px,98vw);min-height:150px;box-sizing:border-box;cursor:pointer;
+  border-style:solid;border-width:22px 56px 36px 30px;border-image:url(tfp-ui-slot.png) 45 110 75 60 fill stretch}
+.vn-name{position:absolute;left:-18px;bottom:calc(100% + 8px);width:210px;height:44px;box-sizing:border-box;padding:6px 0 0 62px;display:grid;place-items:center;font:700 1rem 'Chakra Petch';color:#fff;background:url(tfp-ui-title.png) center/100% 100% no-repeat}
+.vn-text{font:600 clamp(.95rem,4vw,1.2rem)/1.4 'Chakra Petch';color:#fff;text-align:left;margin-right:-24px}
+.vn-choices{position:absolute;left:0;right:0;top:36%;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px}
+.vn-choices button{width:min(330px,92vw);aspect-ratio:274/61;padding:0 8% 0 36%;border:0;text-align:left;font:700 .9rem 'Chakra Petch';color:#fff;background:url(tfp-ui-menu.png) center/100% 100% no-repeat;cursor:pointer}
+.vn-choices button:hover,.vn-choices button:focus-visible{filter:drop-shadow(0 0 12px #c79bff);scale:1.05}
+/* phone held sideways */
+@media (orientation:landscape) and (max-height:500px){.vn-box{min-height:96px;border-width:14px 56px 22px 26px;bottom:9%}.vn-name{height:34px;width:170px;font-size:.85rem}.vn-choices{top:10%}.vn-choices button{width:260px}.vn-caller{top:14%;width:96px}}
+/* choices: sizes come from the button's own width, and nothing sits behind them */
+.vn-choices{--w:min(330px,92vw)}
+.vn-choices button{width:var(--w);padding:0 calc(var(--w)*.08) 0 calc(var(--w)*.36);white-space:nowrap;font-size:calc(var(--w)*.045)}
+#cut.vn.choosing .vn-box{visibility:hidden}
+@media (orientation:landscape) and (max-height:500px){.vn-choices{--w:270px;top:24%}.vn-choices button{width:var(--w)}#cut.vn.choosing>div:not([class]){display:none!important}}
+
+/* ---------- red and blue sirens: two soft lamps taking turns ---------- */
+#cut.vn .vn-lights{background:none;animation:none}
+#cut.vn .vn-lights::before,#cut.vn .vn-lights::after{content:"";position:absolute;inset:0;opacity:.6}
+#cut.vn .vn-lights::before{background:radial-gradient(ellipse 65% 90% at 0 45%,#ff1f3dcc,#ff1f3d44 45%,#0000 75%)}
+#cut.vn .vn-lights::after{background:radial-gradient(ellipse 65% 90% at 100% 45%,#1f6bffcc,#1f6bff44 45%,#0000 75%)}
+@media (prefers-reduced-motion:no-preference){
+  #cut.vn .vn-lights::before{animation:vn-siren 1.2s ease-in-out infinite}
+  #cut.vn .vn-lights::after{animation:vn-siren 1.2s ease-in-out -.6s infinite}
+  @keyframes vn-siren{0%,100%{opacity:.15}50%{opacity:1}}}
+/* Akira stands higher, so the box never covers her face */
+#cut.vn img{bottom:calc(9% + 100px);height:calc(82% - 100px);-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}
+.vn-box{width:min(860px,96vw)}
+#cut.vn small{display:none}
+/* the Auto / Skip / Log / Settings bar, sitting in the black strip on top */
+#cut.vn nav{--w:min(440px,94vw,75vh);top:calc(4.5% - var(--w)*.044);right:8px;width:var(--w);aspect-ratio:579/51;display:block;background:url(tfp-ui-vnbar.png) center/100% 100% no-repeat}
+#cut.vn nav button{position:absolute;top:8%;height:84%;min-width:0;min-height:0;padding:0;border:0;border-radius:8px;background:transparent}
+#cut.vn nav button:nth-child(1){left:2%;width:23%}
+#cut.vn nav button:nth-child(2){left:27%;width:22%}
+#cut.vn nav button:nth-child(3){left:51%;width:19%}
+#cut.vn nav button:nth-child(4){left:72%;width:26%}
+#cut.vn nav button:hover,#cut.vn nav button:focus-visible{background:#ffffff33}
+#cut.vn nav button[aria-pressed=true]{background:#a855f755;box-shadow:0 0 12px #c79bff}
+.vn-panel{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:5;width:min(520px,92vw);max-height:70%;overflow:auto;box-sizing:border-box;padding:16px;cursor:default;
+  color:#fff;font:400 .9rem/1.4 'Chakra Petch';background:#0d0c11f5;border:3px solid #eeeaf5;border-radius:4px 22px}
+.vn-panel[hidden]{display:none}
+.vn-panel h3{margin:0 0 10px;text-align:center}
+.vn-panel p{margin:0 0 8px}
+.vn-panel b{color:#ff8fbd}
+.vn-panel button{display:block;width:180px;margin:8px auto 0;padding:8px;font:700 .85rem 'Chakra Petch';color:#fff;background:#000;border:1.5px solid #eeeaf5;border-radius:2px 12px;cursor:pointer}
+.vn-panel button[aria-pressed=true]{color:#111014;background:#eeeaf5}
+@media (orientation:landscape) and (max-height:500px){#cut.vn img{bottom:calc(9% + 50px);height:calc(82% - 50px)}}
+/* the old caption style must not grab the log lines */
+#cut.vn .vn-panel p{position:static;translate:none;width:auto;margin:0 0 8px;padding:0;border:0;background:none;font-size:.9rem;text-align:left}
+
+/* Akira stands ON the bottom strip (no floating), big enough that her chin clears the box */
+#cut.vn img{bottom:9%;height:88%;-webkit-mask:none;mask:none}
+@media (orientation:landscape) and (max-height:500px){#cut.vn img{bottom:9%;height:88%}}
+/* choices never cover her face: to the side on wide screens, low down on tall ones */
+@media (orientation:landscape){.vn-choices{left:auto;right:3vw;top:34%}#cut.vn .vn-choices{--w:min(330px,30vw)}}
+@media (orientation:portrait){.vn-choices{top:auto;bottom:12%}}

@@ -78,20 +78,42 @@ let pokes = 0, knocks = 0;
 $('sprite').addEventListener('click', () => { if (++pokes % 7 === 0) meme('poke'); });
 $('door').addEventListener('click', () => { if (++knocks % 10 === 0) meme('door'); });
 
-// ---------- meme exclusive: yeet a chair at Akira ----------
+// ---------- meme exclusive: yeet the bar stool at Akira ----------
 (() => {
-  const STUN = 3500, COOLDOWN = 60000;
-  const CHAIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v10M17 3v10M7 6h10M7 9h10M5 13h14v3H5zM7 16v5M17 16v5"/></svg>';
-  MEMES.chair = ['BONK', 'Akira has been introduced to furniture'];
+  const STUN = 4000, COOLDOWN = 60000;
+  // [narration, what she says]. The first three go in order, so it gets more personal each time
+  const HITS = [
+    ['Akira wears the stool like a hat.', 'MY STOOL! I warm that one up for you every night!'],
+    ['The stool explodes on her halo.', 'Again?! I named that one. His name was Gerald.'],
+    ['Akira stares through the splinters.', 'Sweetie. I know where you sit. I know where you SLEEP.'],
+    ['Akira spits out a chair leg.', 'Was it something I said? Was it the soul thing?'],
+    ['Akira hugs a broken stool leg.', 'You can throw furniture, but you cannot text me back?'],
+    ['Akira counts her remaining stools.', 'Kitty is charging ME for that. I will charge YOU. In kisses.'],
+    ['Akira lies down on the counter.', 'I am telling everyone you did this. All two of my friends.'],
+    ['Akira fixes her hair. It does not help.', 'I did my hair for you. FOR YOU.']
+  ];
+  const AFTER = [
+    ['Akira gets up, still wobbling.', 'I can see three of you. I want to keep all three.'],
+    ['Akira picks splinters out of her sleeve.', 'This goes in my diary. With a drawing.'],
+    ['Akira pouts at you.', 'Say sorry to Gerald. Say it.'],
+    ['Akira forces a smile.', 'I am not mad. I am just never forgetting it.']
+  ];
+  const calmSound = () => {
+    if (!SET.meme) return;
+    const sound = (file, fallback) => { const a = new Audio(file); a.volume = SET.meme / 100; a.onerror = fallback; a.play().catch(() => {}); };
+    sound('tfp-meme-chair.mp3', () => sound('tfp-meme.mp3', () => beep(90, .35, 'sawtooth')));
+  };
+  const el = (cls, parent = document.body) => { const d = document.createElement('div'); d.className = cls; parent.append(d); return d; };
+  const stool = '<img src="tfp-stool.png" alt="">';
 
   const btn = document.createElement('button');
   btn.id = 'yeet'; btn.type = 'button'; btn.hidden = true;
   btn.setAttribute('aria-label', 'Yeet a chair to Akira');
-  btn.innerHTML = CHAIR + '<b></b><span>Yeet a chair to Akira</span>';
+  btn.innerHTML = stool + '<b></b><span>Yeet a chair to Akira</span>';
   document.body.append(btn);
 
-  let readyAt = 0, stun = null;
-  try { readyAt = +sessionStorage.getItem('tfp-yeet') || 0; } catch {}
+  let readyAt = 0, count = 0, stun = null;
+  try { readyAt = +sessionStorage.getItem('tfp-yeet') || 0; count = +sessionStorage.getItem('tfp-yeet-n') || 0; } catch {}
   // is she really there? not in the lobby, not away, not still walking in
   const here = () => started && $('hall').hidden && !['lobby', 'empty', 'walking'].some(c => document.body.classList.contains(c)) &&
     $('sprite').getClientRects().length > 0 && getComputedStyle($('sprite')).visibility !== 'hidden';
@@ -101,50 +123,92 @@ $('door').addEventListener('click', () => { if (++knocks % 10 === 0) meme('door'
     const left = Math.ceil((readyAt - Date.now()) / 1000);
     btn.classList.toggle('cooling', left > 0);
     btn.querySelector('b').textContent = left > 0 ? left : '';
-    btn.querySelector('span').textContent = left > 0 ? `Chair restocking: ${left}s` : busy ? 'Wait for your turn' : 'Yeet a chair to Akira';
+    btn.querySelector('span').textContent = left > 0 ? `Finding another stool: ${left}s` : busy ? 'Wait for your turn' : 'Yeet a chair to Akira';
   }, 250);
 
   // where her head is (the picture sits at the bottom of its box)
   function head() {
     const img = $('sprite'), r = img.getBoundingClientRect();
     const h = Math.min(r.height, r.width * (img.naturalHeight / img.naturalWidth || 1));
-    return { x: r.left + r.width / 2, y: r.bottom - h * .86 };
+    return { x: r.left + r.width / 2, y: r.bottom - h * .82 };
+  }
+
+  // the stool breaks into pieces of its own picture: [shape, fly x, fly y, spin]
+  const PIECES = [
+    ['polygon(0 0,55% 0,45% 33%,0 33%)', -190, -90, -420], ['polygon(55% 0,100% 0,100% 33%,45% 33%)', 200, -130, 380],
+    ['polygon(0 33%,42% 33%,36% 68%,0 68%)', -230, 20, -600], ['polygon(42% 33%,62% 33%,66% 68%,36% 68%)', 30, -190, 260],
+    ['polygon(62% 33%,100% 33%,100% 68%,66% 68%)', 230, -10, 560], ['polygon(0 68%,50% 68%,44% 100%,0 100%)', -140, 110, -300],
+    ['polygon(50% 68%,100% 68%,100% 100%,44% 100%)', 150, 130, 340]
+  ];
+  function smash(at) {
+    const boom = el('boom');
+    boom.style.left = at.x + 'px'; boom.style.top = at.y + 'px';
+    const fx = (cls, frames, ms, easing = 'ease-out') => {
+      const d = el(cls, boom);
+      return d.animate(frames, { duration: ms, easing, fill: 'forwards' });
+    };
+    fx('flash', [{ scale: .2, opacity: 1 }, { scale: 2.4, opacity: 0 }], 350);
+    fx('ring', [{ scale: .1, opacity: 1 }, { scale: 3.2, opacity: 0 }], 600);
+    for (let i = 0; i < 22; i++) {
+      const a = Math.random() * Math.PI * 2, far = 70 + Math.random() * 170;
+      const x = Math.cos(a) * far, y = Math.sin(a) * far;
+      fx(i % 3 ? 'splinter' : 'dust', [{ translate: '0 0', rotate: '0deg', opacity: 1 },
+        { translate: `${x}px ${y}px`, rotate: a * 200 + 'deg', opacity: 1, offset: .5 },
+        { translate: `${x * 1.2}px ${y + 130}px`, rotate: a * 320 + 'deg', opacity: 0 }], 800 + Math.random() * 600);
+    }
+    for (const [shape, x, y, spin] of PIECES) {
+      const part = el('piece', boom);
+      part.innerHTML = stool;
+      part.style.clipPath = shape;
+      // burst out, then gravity takes them off the screen
+      part.animate([{ translate: '0 0', rotate: '0deg' },
+        { translate: `${x}px ${y}px`, rotate: spin * .5 + 'deg', offset: .35, easing: 'ease-in' },
+        { translate: `${x * 1.5}px 80vh`, rotate: spin + 'deg' }], { duration: 1500, easing: 'ease-out', fill: 'forwards' });
+    }
+    setTimeout(() => boom.remove(), 1700);
+    document.body.animate([0, -20, 18, -13, 9, -5, 0].map((x, i) => ({ translate: `${x}px ${i % 2 ? -x / 2 : x / 3}px` })), 500);
   }
 
   async function yeet() {
     if (busy || stun || !here() || Date.now() < readyAt) return;
     readyAt = Date.now() + COOLDOWN;
-    try { sessionStorage.setItem('tfp-yeet', readyAt); } catch {}
+    const [third, line] = HITS[count < 3 ? count : 3 + Math.floor(Math.random() * (HITS.length - 3))];
+    count++;
+    try { sessionStorage.setItem('tfp-yeet', readyAt); sessionStorage.setItem('tfp-yeet-n', count); } catch {}
     let wake;
     stun = new Promise(done => wake = done);
     const at = head(), still = calm();
 
-    const chair = document.createElement('div');
-    chair.className = 'flying-chair'; chair.innerHTML = CHAIR;
-    document.body.append(chair);
-    // thrown from your side of the counter: huge and close, shrinking as it flies at her
-    if (!still) await chair.animate([
-      { left: innerWidth / 2 - 32 + 'px', top: innerHeight - 20 + 'px', rotate: '0deg', scale: 6 },
-      { left: (innerWidth / 2 + at.x) / 2 - 32 + 'px', top: at.y - 80 + 'px', rotate: '400deg', scale: 3, offset: .6 },
-      { left: at.x - 32 + 'px', top: at.y - 32 + 'px', rotate: '720deg', scale: 1.4 }
-    ], { duration: 650, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' }).finished;
-
-    // BONK
-    meme('chair');
-    say('Akira got hit by a chair.', 'OW! Who installed flying furniture?!', 'OW');
-    if (still) chair.remove();
-    else {
-      chair.animate([{ translate: '0 0', opacity: 1 }, { translate: '140px 70vh', rotate: '1700deg', opacity: 0 }],
-        { duration: 800, easing: 'ease-in', fill: 'forwards' }).finished.then(() => chair.remove());
-      document.body.animate([0, -14, 12, -8, 5, 0].map(x => ({ translate: x + 'px 0' })), 350);
-      $('sprite').animate([0, -7, 6, -5, 4, -2, 0].map(d => ({ rotate: d + 'deg' })), { duration: STUN / 2, iterations: 2 });
+    if (!still) {
+      say('Akira sees you pick up a stool. "Sweetie... no."', '', 'EX');
+      const chair = el('flying-chair');
+      chair.innerHTML = stool;
+      // thrown from your side of the counter: huge and close, shrinking as it flies at her
+      const near = { left: innerWidth / 2 - 45 + 'px', top: innerHeight - 190 + 'px', scale: 3 };
+      await chair.animate([
+        { ...near, top: innerHeight + 'px', rotate: '0deg' },
+        { ...near, rotate: '-20deg', offset: .3 },
+        { ...near, rotate: '14deg', offset: .42 },
+        { ...near, rotate: '-35deg', scale: 3.4, offset: .55 },
+        { left: (innerWidth / 2 + at.x) / 2 - 45 + 'px', top: at.y - 170 + 'px', rotate: '380deg', scale: 1.8, offset: .82 },
+        { left: at.x - 45 + 'px', top: at.y - 90 + 'px', rotate: '720deg', scale: 1 }
+      ], { duration: 1300, easing: 'ease-in', fill: 'forwards' }).finished;
+      chair.remove();
+      smash(at);
     }
-    const dizzy = document.createElement('div');
+    calmSound();
+    say(third, line, 'OW');
+    if (!still) {
+      // knocked back, then swaying
+      $('sprite').animate([{ rotate: '0deg', scale: 1 }, { rotate: '-14deg', scale: '1.12 .85', offset: .08 },
+        { rotate: '9deg', scale: '.93 1.06', offset: .2 }, { rotate: '-7deg', scale: 1, offset: .4 },
+        { rotate: '6deg', offset: .6 }, { rotate: '-4deg', offset: .8 }, { rotate: '0deg', scale: 1 }], STUN);
+    }
+    const dizzy = el('');
     dizzy.id = 'dizzy';
-    dizzy.style.left = at.x + 'px'; dizzy.style.top = at.y - 24 + 'px';
-    dizzy.innerHTML = '<i></i><i></i><i></i><i></i><i></i><b>@_@</b>';
-    document.body.append(dizzy);
-    [...dizzy.querySelectorAll('i')].forEach((star, i) => {
+    dizzy.style.left = at.x + 'px'; dizzy.style.top = at.y - 34 + 'px';
+    dizzy.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
+    [...dizzy.children].forEach((star, i) => {
       // five stars chasing each other around a flat ring
       const ring = Array.from({ length: 25 }, (_, k) => {
         const a = (k / 24 + i / 5) * Math.PI * 2;
@@ -155,7 +219,7 @@ $('door').addEventListener('click', () => { if (++knocks % 10 === 0) meme('door'
     await new Promise(done => setTimeout(done, STUN));
     dizzy.remove();
     stun = null; wake();
-    if (!busy) say('Akira shakes the stars out of her head.', 'I saw three of you. All rude.', 'OW');
+    if (!busy) say(...AFTER[(count - 1) % AFTER.length], 'OW');
   }
   btn.onclick = yeet;
 

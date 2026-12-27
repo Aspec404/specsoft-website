@@ -116,59 +116,157 @@ render = () => {
   jackpot();
 };
 
-// ---------- 911: Akira answers the emergency line ----------
+// ---------- 911: you dialed it WITH CARDS, and nobody knows how ----------
 async function emergency() {
   if (playing) return;
   playing = true;
   document.querySelectorAll('dialog#settings[open], dialog#saves[open]').forEach(d => d.close());
-  const fil = SET.lang === 'fil', say911 = (en, tl) => (fil ? tl : en);
+  const fil = SET.lang === 'fil';
   const resumeOst = !ost.paused;
   ost.pause();
-  const cut = Object.assign(document.createElement('div'), { id: 'cut',
-    innerHTML: '<img src="tfp-akira-bored.webp" alt="Akira on the phone"><p></p><small>tap to continue</small>' });
+  const cut = Object.assign(document.createElement('div'), { id: 'cut', className: 'vn', innerHTML:
+    '<div class="vn-bg"></div><div class="vn-lights"></div><div class="vn-caller" hidden><i>📞</i><b>911 Dispatcher</b><span></span></div>' +
+    '<img src="tfp-akira-dots.webp" alt="Akira looking very confused">' +
+    '<nav>' + ['Auto', 'Skip', 'Log', 'Settings'].map(n => `<button type="button" aria-label="${n}"></button>`).join('') + '</nav><div class="vn-panel" hidden></div>' +
+    '<div class="vn-box"><b class="vn-name"></b><div class="vn-text" aria-live="polite"></div></div><div class="vn-choices"></div>' });
   document.body.append(cut);
-  const img = cut.querySelector('img'), box = cut.querySelector('p');
-  let next = () => {};
-  cut.onclick = () => next();
-  // each line waits for a tap, or moves on by itself
-  const line = (text, face, ms = 2600) => new Promise(done => {
+  const img = cut.querySelector('img'), text = cut.querySelector('.vn-text'), name = cut.querySelector('.vn-name');
+  const caller = cut.querySelector('.vn-caller'), choices = cut.querySelector('.vn-choices');
+  const [autoButton, skipButton, logButton, setButton] = cut.querySelectorAll('nav button');
+  const panelBox = cut.querySelector('.vn-panel'), history = [];
+  let speed = 24;
+  autoButton.setAttribute('aria-pressed', 'true');
+  // Log and Settings share one window; the story waits while it is open
+  const openPanel = (title, fill) => {
+    const same = !panelBox.hidden && panelBox.dataset.title === title;
+    panelBox.hidden = same;
+    if (same) return;
+    panelBox.dataset.title = title;
+    const head = document.createElement('h3'), close = document.createElement('button');
+    head.textContent = title; close.textContent = 'Close'; close.type = 'button';
+    close.onclick = () => { panelBox.hidden = true; };
+    panelBox.replaceChildren(head, ...fill(), close);
+  };
+  panelBox.onclick = e => e.stopPropagation();
+  logButton.onclick = e => { e.stopPropagation(); openPanel('Log', () => history.map(([who, words]) => {
+    const p = document.createElement('p'), b = document.createElement('b');
+    b.textContent = who + ': '; p.append(b, words);
+    return p;
+  })); };
+  setButton.onclick = e => { e.stopPropagation(); openPanel('Text speed', () => [['Slow', 45], ['Normal', 24], ['Fast', 8]].map(([label, ms]) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+    b.setAttribute('aria-pressed', ms === speed);
+    b.onclick = () => { speed = ms; panelBox.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+    return b;
+  })); };
+  let next = () => {}, auto = true, skipping = false, waiting = null;
+  cut.onclick = () => { if (panelBox.hidden) next(); };
+  autoButton.onclick = e => { e.stopPropagation(); auto = !auto; autoButton.setAttribute('aria-pressed', auto); if (auto) waiting?.(); };
+  // skip jumps ahead to your choice, or to the end
+  skipButton.onclick = e => { e.stopPropagation(); skipping = true; panelBox.hidden = true; next(); next(); };
+  // the three cards you "dialed", slapped on the screen
+  const cards = document.createElement('div');
+  cards.style.cssText = 'position:absolute;top:11%;left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:2';
+  for (const [i, n] of ['9', '1', '1'].entries()) {
+    const c = document.createElement('b');
+    c.textContent = n;
+    c.style.cssText = `width:56px;height:80px;display:grid;place-items:center;font-size:2.4rem;color:#111;background:#fff;border:4px solid #e11d48;border-radius:10px;rotate:${(i - 1) * 9}deg`;
+    cards.append(c);
+    if (!calm()) c.animate([{ translate: '0 -40vh', scale: 2 }, { translate: '0 0', scale: 1 }], { duration: 300, delay: i * 180, fill: 'backwards' });
+  }
+  cut.append(cards);
+  // question marks popping out of Akira's head
+  const huh = amount => {
+    for (let i = 0; i < amount && !calm(); i++) {
+      const q = document.createElement('b');
+      q.textContent = Math.random() < .7 ? '?' : '?!';
+      q.style.cssText = `position:absolute;left:${30 + Math.random() * 40}%;top:${22 + Math.random() * 22}%;z-index:2;font-size:${2 + Math.random() * 2}rem;color:#ffe96b;text-shadow:0 0 8px #000;pointer-events:none`;
+      cut.append(q);
+      q.animate([{ scale: 0, opacity: 1 }, { scale: 1.2, opacity: 1, offset: .25 }, { translate: '0 -70px', opacity: 0 }],
+        { duration: 1400, delay: i * 90, fill: 'both' }).finished.then(() => q.remove());
+    }
+  };
+  // words type out; tap once to finish them, again to move on
+  const line = (who, en, tl, face, marks = 0, ms = 0) => new Promise(done => {
+    if (skipping) return done();
     if (face) img.src = `tfp-akira-${face}.webp`;
-    box.textContent = text;
-    beep(face === 'shock' ? 700 : 260, .07, 'sine');
-    const timer = setTimeout(done, ms);
-    next = () => { clearTimeout(timer); done(); };
+    const words = [...(fil ? tl : en)];
+    name.textContent = who ? 'Akira' : '911';
+    history.push([name.textContent, words.join('')]);
+    cut.classList.toggle('calling', !who); // she dims while the phone talks
+    caller.hidden = !!who;
+    const typed = document.createElement('span'), rest = document.createElement('span');
+    rest.style.visibility = 'hidden'; // holds the space, so lines do not jump while typing
+    text.replaceChildren(typed, rest);
+    huh(marks);
+    if (who && !calm()) img.animate(marks > 4
+      ? [{ scale: 1 }, { scale: 1.18, offset: .2 }, { scale: 1.1 }]
+      : [{ translate: '-50% 0' }, { translate: '-50% 12px' }, { translate: '-50% 0' }], { duration: 320 });
+    if (marks > 4 && !calm()) cut.animate([0, -16, 14, -9, 5, 0].map(x => ({ translate: x + 'px 0' })), 400);
+    let n = 0, timer;
+    const go = () => { clearTimeout(timer); waiting = null; done(); };
+    const finish = () => {
+      clearInterval(typing);
+      typed.textContent = words.join(''); rest.textContent = '';
+      next = go;
+      const advance = () => { if (!panelBox.hidden) timer = setTimeout(advance, 500); else if (auto) go(); };
+      waiting = () => { clearTimeout(timer); timer = setTimeout(advance, ms || 1400 + words.length * 30); };
+      if (auto) waiting();
+    };
+    const typing = setInterval(() => {
+      typed.textContent = words.slice(0, ++n).join(''); rest.textContent = words.slice(n).join('');
+      if (n % 3 === 0) beep(who ? 520 : 210, .03, who ? 'triangle' : 'square');
+      if (n >= words.length) finish();
+    }, calm() ? 0 : speed);
+    next = finish;
   });
-  // slow red and blue police lights (slow on purpose, no strobing)
-  if (!calm()) cut.animate([{ background: '#3a0710' }, { background: '#071040' }, { background: '#3a0710' }], { duration: 1800, iterations: Infinity });
-  const siren = setInterval(() => beep(Date.now() % 1400 < 700 ? 760 : 560, .3, 'sine'), 700);
+  const lines = async list => { for (const l of list) await line(...l); };
 
-  await line('📞 RING... RING...', 'bored', 2000);
-  clearInterval(siren);
-  await line(say911("911. What's your emergency?", '911. Ano ang emergency mo?'), 'bored', 3200);
+  await lines([
+    [0, "911, what's your... hold on. Is this call coming from a PLAYING CARD?", '911, ano ang... teka. Galing ba sa BARAHA ang tawag na ito?', 'dots'],
+    [1, '...Did you just call 911. With CARDS.', '...Tumawag ka ba sa 911. Gamit ang BARAHA.', 'stare', 6],
+    [0, 'Sir, I am seeing a nine, a one, and a one. That is not a phone.', 'Sir, nine, one, at one ang nakikita ko. Hindi iyan telepono.', 'dots'],
+    [1, 'It is not even plugged into anything. I CHECKED.', 'Wala man lang nakasaksak. TINIGNAN KO.', 'stare', 3]
+  ]);
 
-  // your turn to report
+  // your turn to explain yourself
   const choice = await new Promise(done => {
     next = () => {};
-    box.textContent = '';
-    [say911('She keeps giving me +4s', 'Puro +4 ang binibigay niya'), say911('I forgot to shout UNO', 'Nakalimutan kong sumigaw ng UNO'), say911('A lady stole my soul', 'May nagnakaw ng kaluluwa ko')]
-      .forEach((text, k) => {
-        const b = Object.assign(document.createElement('button'), { textContent: text });
-        b.style.cssText = 'display:block;width:100%;margin:6px 0';
-        b.onclick = e => { e.stopPropagation(); done(k); };
-        box.append(b);
+    skipping = false;
+    caller.hidden = true; cut.classList.remove('calling'); cut.classList.add('choosing');
+    name.textContent = fil ? 'Ikaw' : 'You';
+    text.textContent = fil ? 'Ipaliwanag mo ang sarili mo...' : 'Explain yourself...';
+    (fil ? ['Binaba ko lang ang mga baraha', 'Puro +4 ang binibigay niya', 'UNO emergency ito']
+      : ['I just put the cards down', 'She keeps giving me +4s', 'It is an UNO emergency'])
+      .forEach((label, k) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+        b.onclick = e => { e.stopPropagation(); choices.replaceChildren(); cut.classList.remove('choosing'); done(k); };
+        choices.append(b);
+        if (!calm()) b.animate([{ translate: '-60vw 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 350, delay: k * 110, easing: 'ease-out', fill: 'backwards' });
       });
   });
-  const replies = [
-    [[say911('Plus four?', 'Plus four?'), 'dots'], [say911('Have you tried... being better at cards?', 'Nasubukan mo na bang... gumaling?'), 'smirk']],
-    [[say911('...You forgot.', '...Nakalimutan mo.'), 'stare'], [say911('Sir, this line is for REAL emergencies. Like MY turn.', 'Sir, para ito sa TOTOONG emergency. Gaya ng tira KO.'), 'angry']],
-    [[say911('Can you describe the suspect?', 'Pakilarawan ang suspek?'), 'dots'], [say911('Pretty? Halo? Excellent taste?', 'Maganda? May halo? Ang ganda ng taste?'), 'wink'], [say911('...Never heard of her.', '...Hindi ko kilala.'), 'shy']]
-  ];
-  for (const [text, face] of replies[choice]) await line(text, face);
-  await line(say911('Stay where you are. Do NOT move.', 'Diyan ka lang. HUWAG kang gagalaw.'), 'menace');
-  await line(say911("I'm already behind you.", 'Nasa likod mo na ako.'), 'yandere', 3000);
-  if (!calm()) img.animate([{ scale: 1 }, { scale: 3.2 }], { duration: 350, fill: 'forwards', easing: 'ease-in' });
-  beep(120, .5, 'sawtooth');
-  await line(say911('*click*', '*klik*'), null, 1200);
+  await lines([
+    [
+      [0, 'You "put the cards down". And then I was on the line. Ma\'am, I was EATING.', '"Binaba mo lang." Tapos nasa linya na ako. KUMAKAIN ako.', 'dots'],
+      [1, 'Put down a seven. Let us see if a pizza shows up.', 'Magbaba ka ng seven. Tingnan natin kung may darating na pizza.', 'smirk', 2]
+    ], [
+      [0, 'Plus four what? Intruders? Injuries? PLUS FOUR WHAT, SIR?', 'Plus four na ano? Magnanakaw? Sugat? PLUS FOUR NA ANO, SIR?', 'dots', 2],
+      [1, 'They are love letters. He is reporting my love letters.', 'Love letter iyon. Nire-report niya ang love letter ko.', 'angry', 3]
+    ], [
+      [0, 'We have police, fire and ambulance. We do not have an UNO.', 'May pulis, bumbero at ambulansya kami. Wala kaming UNO.', 'dots'],
+      [1, 'Tell him to send the UNO police. I want to see this.', 'Sabihin mong ipadala ang UNO police. Gusto ko itong makita.', 'giggle', 2]
+    ]
+  ][choice]);
+  await lines([
+    [0, 'Who is that laughing? Is she a card too?', 'Sino iyon? Baraha rin ba siya?', 'dots'],
+    [1, 'I am a GODDESS.', 'DIYOSA ako.', 'angry', 4],
+    [0, 'Okay. I am writing down "talking queen of hearts".', 'Sige. Isusulat ko: "nagsasalitang queen of hearts".', 'dots'],
+    [1, 'How. HOW is he still on the line. You have no phone. You have no signal. You have a NINE.', 'Paano. PAANO pa siya nasa linya. Wala kang telepono. Wala kang signal. NINE ang hawak mo.', 'stare', 9, 5000],
+    [0, "I'm hanging up and taking a very long nap.", 'Ibababa ko na ito at matutulog nang matagal.', 'dots'],
+    [0, '*click*', '*klik*', null, 0, 1300],
+    [1, '...', '...', 'stare', 0, 1800],
+    [1, 'Teach me.', 'Turuan mo ako.', 'shy', 3, 3000]
+  ]);
 
   cut.remove();
   if (resumeOst) music();

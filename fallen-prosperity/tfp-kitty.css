@@ -1,0 +1,18 @@
+/* Right side of the lobby: Kitty's Store */
+#kitty{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
+#kitty[hidden]{display:none}
+#kitty .stage{aspect-ratio:1672/941;background-image:url(tfp-kitty-store.webp)}
+.way{position:absolute;top:56%;translate:-50% -50%;width:56px;height:56px;padding:0;border:0;background:center/contain no-repeat;filter:drop-shadow(0 0 8px var(--neon))}
+.way.r{left:94%;background-image:url(tfp-arrow-r.webp)}
+.way.l{left:6%;background-image:url(tfp-arrow-l.webp)}
+.way:hover,.way:focus-visible{scale:1.15}
+#soon{width:min(560px,92vw);aspect-ratio:780/163;max-width:none;padding:0;border:0;background:url(tfp-kitty-panel.webp) center/100% 100%;color:#fff;font-family:'Chakra Petch',sans-serif;overflow:visible}
+#soon[open]{display:flex;flex-direction:column;justify-content:center;align-items:center}
+#soon::backdrop{background:#000a}
+#soon h2{margin:0;font-size:clamp(16px,4vw,24px)}
+#soon p{margin:4px 0 0;font-size:clamp(12px,3vw,15px)}
+#soon button{position:absolute;inset:0;width:100%;background:none;border:0;cursor:pointer}
+
+/* Mimi's bar counter */
+#kbar{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
+#kbar .stage{aspect-ratio:1672/941;background-image:url(tfp-bar-counter.webp)}

@@ -1,0 +1,297 @@
+// Mimi the Bartender: visual novel at the bar counter
+(() => {
+  const bar = document.getElementById('kbar');
+  if (!bar) return;
+  const DIR = 'mimi-expressions/';
+  const el = (tag, props, parent) => parent.appendChild(Object.assign(document.createElement(tag), props));
+  const pick = a => a[Math.random() * a.length | 0];
+
+  const mimi = el('img', { id: 'mimi', alt: 'Mimi the Bartender', hidden: true }, bar.querySelector('.stage'));
+  // Counter items are drawn again on top of her, so she stands behind them
+  el('img', { id: 'bar-front', alt: '', src: 'tfp-bar-front.webp?v=1' }, bar.querySelector('.stage'));
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let walk = null;
+  // Walks in from the right, or away to the right, bobbing with each step
+  function stroll(leaving, then) {
+    if (walk) walk.cancel();
+    walk = null;
+    if (still.matches) { if (then) then(); return; }
+    const frames = [];
+    for (let i = 0; i <= 12; i++) {
+      const away = leaving ? i / 12 : 1 - i / 12;
+      frames.push({ left: 63 + away * 52 + '%', transform: `translateY(${i % 2 ? -1.8 : 0}%) rotate(${i % 2 ? (i % 4 === 1 ? 1 : -1) : 0}deg)` });
+    }
+    walk = mimi.animate(frames, { duration: 1700, easing: 'linear', fill: leaving ? 'forwards' : 'none' });
+    if (then) walk.onfinish = then;
+  }
+
+  const ui = el('div', { id: 'vn' }, bar);
+  const menu = el('nav', { id: 'vn-menu' }, ui);
+  const box = el('div', { id: 'vn-box', hidden: true }, ui);
+  const who = el('b', { textContent: 'Mimi' }, box);
+  const text = el('p', {}, box);
+  text.setAttribute('aria-live', 'polite');
+  const form = el('form', { id: 'vn-form', hidden: true, autocomplete: 'off' }, ui);
+  const input = el('input', { maxLength: 200, placeholder: 'Say something to Mimi...' }, form);
+  input.setAttribute('aria-label', 'Message to Mimi');
+  el('button', { textContent: 'Send' }, form);
+  el('button', { type: 'button', textContent: 'Done', onclick: () => main() }, form);
+
+  const arrow = bar.querySelector('.way.l');
+  let timer, full = '', after = null, visit = 0, leaving = false, throwing = false;
+
+  const options = list => {
+    menu.replaceChildren();
+    list.forEach(([label, fn]) => el('button', { type: 'button', textContent: label, onclick: fn }, menu));
+  };
+  const face = name => {
+    mimi.src = DIR + name + '.webp?v=1';
+    if (mimi.hidden) { mimi.hidden = false; stroll(false); }
+  };
+
+  // Typewriter, one sentence per page. A click finishes the page; the next click moves on.
+  let pages = [], page = 0;
+  function say(mood, line, next) {
+    face(mood);
+    menu.replaceChildren();
+    box.hidden = false;
+    pages = line.match(/.+?(?:[.!?]+(?=\s|$)|$)/g).map(t => t.trim());
+    page = 0; after = next;
+    type();
+  }
+  function type() {
+    clearInterval(timer);
+    full = pages[page];
+    box.classList.remove('more');
+    let i = 0;
+    text.textContent = '';
+    timer = setInterval(() => {
+      text.textContent = full.slice(0, ++i);
+      if (i >= full.length) done();
+    }, 30);
+  }
+  function done() {
+    clearInterval(timer); timer = null;
+    text.textContent = full;
+    box.classList.toggle('more', page < pages.length - 1 || !!after);
+  }
+  box.onclick = () => {
+    if (timer) return done();
+    if (page < pages.length - 1) { page++; return type(); }
+    const next = after;
+    after = null;
+    box.classList.remove('more');
+    if (next) next();
+  };
+  box.tabIndex = 0;
+  box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); box.click(); } };
+
+  // [label, function]
+  function main() {
+    arrow.hidden = true; // no leaving mid-conversation
+    clearInterval(timer); timer = null; after = null;
+    visit++; leaving = throwing = false;
+    if (walk) walk.cancel();
+    mimi.hidden = box.hidden = form.hidden = true;
+    options([['Call the bartender', call], ['Talk freely', free], ['Actually, nevermind', () => { menu.replaceChildren(); arrow.hidden = false; }]]);
+  }
+
+  function call() {
+    say(...pick([
+      ['cheer', 'Coming, coming! Welcome to my counter, dear Spirit.'],
+      ['happy', 'You called? I was hoping you would.'],
+      ['wondering', 'Oh! You look tired. Sit, sit. What can I do for you?'],
+      ['excited', 'A customer! I mean, you! I polished this glass three times waiting.'],
+      ['wink', 'Your usual seat is free. I may have been guarding it.'],
+      ['sleepy', 'Mm... I was not napping. I was resting my eyes professionally.']
+    ]), service);
+  }
+  const service = () => options([['Buy a drink', drinks], ['Ask Mimi', ask], ['Goodbye', bye]]);
+  const bye = () => say(...pick([
+    ['content', 'Take care out there. My counter is always warm for you.'],
+    ['happy', 'Bye bye! Eat something proper, okay?'],
+    ['wink', 'Go on. Win a round for me.']
+  ]), () => {
+    box.hidden = true;
+    leaving = true;
+    stroll(true, main);
+  });
+
+  const DRINKS = [
+    ['Special Drink', '50', 'happy', 'My special! I put a little extra care in this one.'],
+    ['Memory Tea', '50', 'content', 'Memory Tea. Sip slowly, some things come back gently.'],
+    ['Void Soda', '40', 'surprised', 'Void Soda! It fizzes even when the glass is empty.'],
+    ['Rabbit Latte', '45', 'cheer', 'Rabbit Latte! Please look at the foam before you drink it.'],
+    ['Mystery Drink', '???', 'wink', 'Mystery Drink. No peeking, and no complaining.']
+  ];
+  function drinks() {
+    say('wondering', 'What would you like? Tonight it is on the house.', () => options([
+      ...DRINKS.map(([name, price, mood, line]) =>
+        [`${name} (${price})`, () => say(mood, line, service)]),
+      ['Back', service]
+    ]));
+  }
+
+  const TOPICS = {
+    'About you': [
+      ['drinking', 'I taste-test everything. For safety. Mostly for safety.'],
+      ['sleepy', 'Deer are early risers. Nobody told me that, so I nap.'],
+      ['curious', 'My ears? Yes, they are real. No, you may not pull them.'],
+      ['shy', 'Me? I am just a deer who likes making people feel a bit better.'],
+      ['content', 'I mix drinks, I listen, and I worry about everyone. Mostly the last one.'],
+      ['happy', 'My favorite sound is someone sighing happily after the first sip.']
+    ],
+    'About Lady Akira': [
+      ['content', 'Under all that drama, she likes being asked how her day was.'],
+      ['scared', 'When the lights flicker, do not ask her about her wings.'],
+      ['thinking', 'I serve Lady Akira. She is... more lonely than she lets on.'],
+      ['suspicious', 'Watch her hands when she smiles. That is all I will say.'],
+      ['flustered', 'You want me to gossip about my Lady? Absolutely not! ...Later, maybe.']
+    ],
+    'Card tips': [
+      ['suspicious', 'If she suddenly goes quiet, she is probably holding something nasty.'],
+      ['cheer', 'Do not forget to shout UNO! I will be cheering from here.'],
+      ['thinking', 'Do not spend your wild cards too early. Save one for trouble.'],
+      ['wink', 'Count her cards. When she runs low, hit her with a draw card.'],
+      ['wondering', 'Keep more than one color in hand if you can. It gives you choices.']
+    ],
+    'You look cute': [
+      ['excited', 'Really?! I brushed my hair for an hour. I mean, five minutes.'],
+      ['flustered', 'W-what?! You cannot just say that while I am holding glassware!'],
+      ['shy', '...Thank you. I will pretend my ears are not twitching.']
+    ],
+    'Tease her': [
+      ['surprised', 'My ears are not too big! They are exactly the right size!'],
+      ['annoyed', 'Hmph. Keep that up and your drink gets no straw.'],
+      ['grumpy', 'I am not talking to you for three whole seconds.'],
+      ['crying', 'Was that... really what you think? Waaah!']
+    ]
+  };
+  function ask() {
+    say('neutral', 'You can ask me anything. Well, almost.', () => options([
+      ...Object.keys(TOPICS).map(t => [t, () => say(...pick(TOPICS[t]), ask)]),
+      ['Back', service]
+    ]));
+  }
+
+  // Keyword replies for now (no AI yet)
+  const REPLIES = [
+    [/hate|stupid|ugly|shut up|dumb/i, [['crying', 'That hurt... Please be a little gentler with me.']]],
+    [/love|cute|pretty|beautiful/i, [['flustered', 'S-so sudden! Drink some water, you are clearly unwell.']]],
+    [/sad|tired|lonely|hurt|bad day/i, [['content', 'Then stay a while. You do not have to be cheerful here.']]],
+    [/hi\b|hello|hey/i, [['cheer', 'Hello, hello! I am so glad you stopped by.']]],
+    [/akira/i, TOPICS['About Lady Akira']],
+    [/thank/i, [['happy', 'You are very welcome.']]]
+  ];
+  function free() {
+    say('wondering', 'I am listening. Tell me anything.');
+    form.hidden = false;
+  }
+  form.onsubmit = e => {
+    e.preventDefault();
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    const hit = REPLIES.find(([re]) => re.test(msg));
+    say(...pick(hit ? hit[1] : [['thinking', 'Mm, I see. Tell me more.'], ['neutral', 'Go on. I have all night.'], ['curious', 'Oh? And then what happened?'], ['content', 'I am listening. Take your time.']]));
+  };
+
+  // ---------- meme mode only: yeet a chair at Mimi (and regret it) ----------
+  const stool = '<img src="tfp-stool.png" alt="">';
+  const yeetBtn = el('button', { id: 'yeet-mimi', type: 'button', hidden: true, innerHTML: stool + '<b></b>' }, bar);
+  yeetBtn.setAttribute('aria-label', 'Yeet a chair at Mimi');
+  yeetBtn.title = 'Yeet a chair at Mimi';
+  const HITS = [
+    ['crying', 'Why...? I was just about to make you something warm...'],
+    ['scared', 'Did I do something wrong? Please tell me. I will fix it, I promise.'],
+    ['crying', 'I polished that chair for you. So you would have a nice place to sit.'],
+    ['content', 'It is okay. If throwing it makes your day better... I can take it.'],
+    ['crying', 'I even carved a tiny heart under that one. You will never see it now.'],
+    ['shy', 'I thought we were friends. Were we not friends?'],
+    ['neutral', 'That makes a lot of chairs. I will just stand for the rest of my shift.']
+  ];
+  let count = 0, readyAt = 0;
+  setInterval(() => {
+    yeetBtn.hidden = bar.hidden || !SET.memes;
+    const left = Math.ceil((readyAt - Date.now()) / 1000);
+    yeetBtn.lastChild.textContent = left > 0 ? left : '';
+    yeetBtn.classList.toggle('cooling', left > 0);
+  }, 250);
+
+  const guilt = () => options([
+    ['Say sorry', () => say('shy', 'You mean it? ...Okay. I forgive you. I already made your tea.', service)],
+    ['Stay silent', () => say('crying', 'I see... I will just sweep up the pieces, then.', service)]
+  ]);
+
+  function thud() {
+    if (!SET.meme) return;
+    const a = new Audio('tfp-meme-chair.mp3');
+    a.volume = SET.meme / 100;
+    a.onerror = () => beep(90, .35, 'sawtooth');
+    a.play().catch(() => {});
+  }
+
+  // same break-apart as Akira's stool: [shape, fly x, fly y, spin]
+  const PIECES = [
+    ['polygon(0 0,55% 0,45% 33%,0 33%)', -190, -90, -420], ['polygon(55% 0,100% 0,100% 33%,45% 33%)', 200, -130, 380],
+    ['polygon(0 33%,42% 33%,36% 68%,0 68%)', -230, 20, -600], ['polygon(42% 33%,62% 33%,66% 68%,36% 68%)', 30, -190, 260],
+    ['polygon(62% 33%,100% 33%,100% 68%,66% 68%)', 230, -10, 560], ['polygon(0 68%,50% 68%,44% 100%,0 100%)', -140, 110, -300],
+    ['polygon(50% 68%,100% 68%,100% 100%,44% 100%)', 150, 130, 340]
+  ];
+  function smash(x, y) {
+    const boom = el('div', { className: 'boom' }, document.body);
+    boom.style.left = x + 'px'; boom.style.top = y + 'px';
+    const fx = (className, frames, ms) => el('div', { className }, boom).animate(frames, { duration: ms, easing: 'ease-out', fill: 'forwards' });
+    fx('flash', [{ scale: .2, opacity: 1 }, { scale: 2.4, opacity: 0 }], 350);
+    fx('ring', [{ scale: .1, opacity: 1 }, { scale: 3.2, opacity: 0 }], 600);
+    for (let i = 0; i < 22; i++) {
+      const a = Math.random() * Math.PI * 2, far = 70 + Math.random() * 170;
+      const dx = Math.cos(a) * far, dy = Math.sin(a) * far;
+      fx(i % 3 ? 'splinter' : 'dust', [{ translate: '0 0', rotate: '0deg', opacity: 1 },
+        { translate: `${dx}px ${dy}px`, rotate: a * 200 + 'deg', opacity: 1, offset: .5 },
+        { translate: `${dx * 1.2}px ${dy + 130}px`, rotate: a * 320 + 'deg', opacity: 0 }], 800 + Math.random() * 600);
+    }
+    for (const [shape, dx, dy, spin] of PIECES) {
+      const part = el('div', { className: 'piece', innerHTML: stool }, boom);
+      part.style.clipPath = shape;
+      part.animate([{ translate: '0 0', rotate: '0deg' },
+        { translate: `${dx}px ${dy}px`, rotate: spin * .5 + 'deg', offset: .35, easing: 'ease-in' },
+        { translate: `${dx * 1.5}px 80vh`, rotate: spin + 'deg' }], { duration: 1500, easing: 'ease-out', fill: 'forwards' });
+    }
+    setTimeout(() => boom.remove(), 1700);
+    bar.animate([0, -20, 18, -13, 9, -5, 0].map((n, i) => ({ translate: `${n}px ${i % 2 ? -n / 2 : n / 3}px` })), 500);
+  }
+
+  yeetBtn.onclick = async () => {
+    if (!SET.memes || throwing || leaving || Date.now() < readyAt) return;
+    throwing = true;
+    readyAt = Date.now() + 30000;
+    if (mimi.hidden) face('surprised');
+    if (walk) walk.cancel();
+    clearInterval(timer); timer = null; after = null;
+    const now = ++visit;
+    menu.replaceChildren();
+    box.hidden = form.hidden = true;
+    face('scared');
+    if (!calm()) {
+      const r = mimi.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height * .4;
+      const chair = el('div', { className: 'flying-chair', innerHTML: stool }, document.body);
+      await chair.animate([
+        { left: innerWidth / 2 - 45 + 'px', top: innerHeight + 'px', scale: 3, rotate: '0deg' },
+        { left: x - 45 + 'px', top: y - 60 + 'px', scale: 1, rotate: '720deg' }
+      ], { duration: 800, easing: 'ease-in', fill: 'forwards' }).finished;
+      chair.remove();
+      if (now !== visit) return;
+      smash(x, y);
+      mimi.animate({ rotate: ['0deg', '-9deg', '6deg', '-3deg', '0deg'] }, { duration: 700 });
+    }
+    thud();
+    throwing = false;
+    const [mood, line] = HITS[Math.min(count++ % HITS.length, HITS.length - 1)];
+    say(mood, line, guilt);
+  };
+
+  // Reset each time the counter is opened
+  new MutationObserver(() => { if (!bar.hidden) main(); }).observe(bar, { attributeFilter: ['hidden'] });
+})();

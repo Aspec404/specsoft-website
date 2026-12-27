@@ -1,0 +1,26 @@
+#mimi{position:absolute;left:63%;bottom:21%;height:47%;translate:-50% 0;pointer-events:none}
+#vn{position:fixed;inset:auto 0 0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom));font-family:'Chakra Petch',sans-serif;color:#fff}
+#vn-menu{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#vn button,#vn input{font:600 14px 'Chakra Petch',sans-serif;color:#fff;background:#120a1ee8;border:1.5px solid #d9c8f0;padding:8px 14px}
+#vn button{cursor:pointer;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
+#vn button:hover,#vn button:focus-visible{background:#7e3bc4}
+#vn-box{box-sizing:border-box;width:min(720px,100%);min-height:110px;padding:18px 90px 18px 34px;background:url(tfp-kitty-panel.webp) center/100% 100%;cursor:pointer}
+#vn-box b{color:#d8a8ff}
+#vn-box p{margin:4px 0 0;font-size:clamp(13px,2.2vw,17px)}
+#vn-form{display:flex;gap:6px;width:min(720px,100%)}
+#vn-form input{flex:1;min-width:0}
+#bar-front{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* Same buttons as Akira's */
+#vn-menu{flex-direction:column;gap:8px;position:fixed;right:14px;top:50%;translate:0 -50%;width:min(250px,40vw)}
+#vn:has(#vn-box[hidden]) #vn-menu{position:static;translate:none;width:min(320px,92vw);padding-bottom:16px}
+#vn #vn-menu button,#vn #vn-form button{clip-path:none;background:none;border-style:solid;border-width:0 22px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 22px;min-height:46px;padding:4px 2px;letter-spacing:.08em;text-transform:uppercase;font-size:.9rem;filter:drop-shadow(0 4px 6px #000a);transition:translate .15s,filter .15s}
+#vn #vn-menu button:hover,#vn #vn-form button:hover{translate:0 -2px;filter:brightness(1.6) drop-shadow(0 0 8px var(--neon))}
+#vn-box.more p::after{content:" \25BC";font-size:.7em;color:#d8a8ff}
+@media (max-height:500px){#vn{gap:3px}#vn #vn-menu{gap:3px;top:8px;translate:none}#vn #vn-menu button{min-height:32px;font-size:.75rem}#vn-box{min-height:80px;padding-top:10px;padding-bottom:10px}}
+#vn #yeet-mimi,#yeet-mimi{position:fixed;left:12px;top:100px;width:60px;height:78px;padding:5px;border-radius:30px;background:radial-gradient(#8b5cf6aa,#111014 72%);border:2px solid #eeeaf5;cursor:pointer}
+#yeet-mimi img{width:100%;height:100%;object-fit:contain}
+#yeet-mimi.cooling img{filter:grayscale(1) brightness(.4)}
+#yeet-mimi b{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+/* chair sits middle right; chat buttons make room for it */
+#yeet-mimi{left:auto;right:12px;top:50%;translate:0 -50%}
+#vn #vn-menu{right:86px}
