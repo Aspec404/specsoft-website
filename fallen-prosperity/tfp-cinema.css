@@ -1,0 +1,26 @@
+/* Cinematic layer for the visual novel. Load after tfp-gallery.css */
+#gal .cine,#gal .cine i{position:absolute;inset:0;display:block;margin:0;pointer-events:none;overflow:hidden}
+/* soft vignette (no black bars: they were cutting off heads) */
+#gal .cine{box-shadow:inset 0 0 14vmin #0009}
+#gal .cine i{opacity:0;transition:opacity 1.2s}
+#gal .cine .sun{background:radial-gradient(circle at 80% 18%,#ffd9a0aa,#0000 55%);mix-blend-mode:screen}
+#gal .cine .drops{inset:-120px 0 0;background:repeating-linear-gradient(103deg,#0000 0 37px,#dbe8ff55 37px 38px,#0000 38px 71px);-webkit-mask:repeating-linear-gradient(#000 0 45px,#0000 70px 120px);mask:repeating-linear-gradient(#000 0 45px,#0000 70px 120px)}
+#gal .cine .hot{background:radial-gradient(ellipse,#0000 62%,#8a1030aa 100%)}
+#gal .cine .hit{background:#fff;transition:none}
+#gal #cut[data-scene=morning] .sun{opacity:1}
+#gal #cut[data-scene=rain] .drops{opacity:1}
+#gal #cut.fever .hot{opacity:.45}
+#gal #cut.silent .vn-bg{filter:grayscale(1) brightness(.4)}
+@media (prefers-reduced-motion:no-preference){
+  #gal .cine .drops{animation:rain .45s linear infinite}
+  #gal #cut.fever .hot{animation:pulse 1.1s ease-in-out infinite}
+}
+@keyframes rain{to{translate:-28px 120px}}
+@keyframes pulse{20%{opacity:.2}40%{opacity:.5}}
+/* office: the whole room, not a zoomed corner */
+#gal article #cut.vn[data-scene=office] .vn-bg{background:url(tfp-bg-office.webp?v=1) center/cover,url(tfp-bg-meeting.webp?v=1) center/cover,#2a3038;filter:brightness(1.15) saturate(.85)}
+/* Xandra: closer framing, head fully below the buttons, no purple glow */
+#gal article #cut.vn img[src*=tfp-full-xandra]{--show:.5;top:56px;height:calc((100% - var(--box) - 62px) / var(--show));clip-path:inset(0 0 50% 0);filter:drop-shadow(0 6px 18px #000a)}
+@media (max-width:600px){#gal article #cut.vn img[src*=tfp-full-xandra]{top:100px;height:calc((100% - var(--box) - 106px) / var(--show))}}
+/* wider dialogue box on big screens */
+#gal article .vn-box{width:min(1040px,96cqw)}

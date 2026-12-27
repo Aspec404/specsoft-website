@@ -126,7 +126,7 @@
       ['sleepy', 'Mm... I was not napping. I was resting my eyes professionally.']
     ]), service);
   }
-  const service = () => options([['Buy a drink', drinks], ['Ask Mimi', ask], ['Goodbye', bye]]);
+  const service = () => options([['Buy a drink', drinks], ['Ask Mimi', ask], ['Game wiki', () => say('cheer', 'Wiki time! What should I explain?', wiki)], ['Goodbye', bye]]);
   const bye = () => say(...pick([
     ['content', 'Take care out there. My counter is always warm for you.'],
     ['happy', 'Bye bye! Eat something proper, okay?'],
@@ -187,6 +187,19 @@
       ['crying', 'Was that... really what you think? Waaah!']
     ]
   };
+  // Mimi's wiki: fixed pages, so they are exact and work without the AI
+  const WIKI = {
+    'How to win': 'Empty your hand first, or push Akira up to the hand limit. Match the color or the number. Cards with no color go any time. And 6 counts as 9!',
+    'Special cards': 'Skip and reverse give you another turn. Plus cards stack, so answer with an attack, skip or reverse, or take it all. SWAP trades hands. REFRESH rerolls one hand. COLOR changes the color.',
+    'UNO and draw pile': 'Down to one card? Shout UNO within one second, or draw two. When the draw pile is empty, the button says Spin. Seven placed cards restock it.',
+    'Levels and souls': 'There are twenty levels, and later ones need more wins. You have three souls, refilled by each win. Lose all three and you go back to level one, unless a Revival Cross saves you.',
+    'Shop items': 'Ice Pick costs 40 and gives you five new cards, but the third in one round kills you! The Eye costs 25 and shows her hand. The Mind costs 30 and shows her next move. Revival Cross costs 100.'
+  };
+  const wiki = () => options([
+    ...Object.entries(WIKI).map(([title, line]) => [title, () => say('happy', line, wiki)]),
+    ['Back', service]
+  ]);
+
   function ask() {
     say('neutral', 'You can ask me anything. Well, almost.', () => options([
       ...Object.keys(TOPICS).map(t => [t, () => say(...pick(TOPICS[t]), ask)]),

@@ -82,3 +82,49 @@
 #gal article #cut{--top:10px}
 #gal article #cut.vn img{bottom:calc(var(--box) + 6px);height:calc(100% - var(--box) - var(--top) - 6px)}
 @media (max-width:600px){#gal article #cut{--top:100px}}
+/* full-body art: the whole girl stands above the dialogue box, in the booth and in the live cutscenes */
+#cut.vn img[src*=tfp-full]{bottom:calc(9% + 162px);height:calc(91% - 170px)}
+#cut:not(.vn) img[src*=tfp-full]{bottom:calc(8% + 110px);height:calc(92% - 120px);transform-origin:50% 14%}
+@media (orientation:landscape) and (max-height:500px){#cut.vn img[src*=tfp-full]{bottom:calc(9% + 100px);height:calc(91% - 106px)}}
+/* half-body framing: zoom in, then trim the legs exactly at the dialogue box so nothing sits behind it */
+#cut img[src*=tfp-full]{--show:.62}
+#cut.vn img[src*=tfp-full],#gal article #cut.vn img[src*=tfp-full]{top:9%;bottom:auto;height:calc((82% - 156px) / var(--show));clip-path:inset(0 0 38% 0)}
+#gal article #cut.vn img[src*=tfp-full]{top:var(--top);height:calc((100% - var(--box) - var(--top) - 6px) / var(--show))}
+#cut:not(.vn) img[src*=tfp-full],#gal article #cut:not(.vn) img[src*=tfp-full]{top:9%;bottom:auto;height:calc((83% - 110px) / var(--show));clip-path:inset(0 0 38% 0);transform-origin:50% 12%}
+@media (orientation:landscape) and (max-height:500px){#cut.vn img[src*=tfp-full]{height:calc((82% - 100px) / var(--show))}}
+/* ---------- story polish: sharp room, cinematic shading, choices, chapter card ---------- */
+#gal article #cut.vn .vn-bg{inset:0;filter:brightness(.8) saturate(1.1)}
+#gal article #cut.vn .vn-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 75% at 50% 45%,#b266ff26,#0000 70%),linear-gradient(#0008,#0000 18% 62%,#08040ee6)}
+#gal article #cut.vn img[src*=tfp-full]{filter:drop-shadow(0 0 18px #b266ff66)}
+#gal article #cut.vn.calling img{filter:brightness(.55) saturate(.7)}
+#gal article .vn-text{font-size:clamp(1rem,1.7vw,1.35rem);letter-spacing:.02em}
+#gal article .vn-name{color:#e6c7ff;letter-spacing:.12em;text-transform:uppercase}
+#gal article .vn-pick{position:absolute;z-index:4;left:50%;translate:-50% 0;bottom:calc(var(--box) + var(--name) + 24px);width:min(560px,92cqw);display:flex;flex-direction:column;gap:10px;list-style:none}
+#gal article .vn-pick[hidden]{display:none}
+#gal article .vn-pick button{min-height:48px;padding:10px 20px;font-size:1rem;background:linear-gradient(90deg,#0b0712e6,#3b1c63f2 50%,#0b0712e6);border:1px solid #eeeaf5;outline:1px solid #ffffff40;outline-offset:3px;text-shadow:0 1px 3px #000;transition:scale .15s}
+#gal article .vn-pick button::before{content:"\25C6  ";color:#d8a8ff}
+#gal article .vn-pick button:hover,#gal article .vn-pick button:focus-visible{scale:1.04;background:#7e3bc4}
+#gal article .vn-title{position:absolute;left:0;right:0;top:40%;z-index:6;padding:18px;text-align:center;pointer-events:none;font:400 clamp(1.4rem,4vw,2.6rem) 'Rubik Glitch',sans-serif;color:#fff;background:linear-gradient(90deg,#0000,#000d 25% 75%,#0000);opacity:0}
+@media (prefers-reduced-motion:no-preference){#gal article .vn-title{animation:vn-card 2s ease forwards}@keyframes vn-card{0%{opacity:0;letter-spacing:.3em}20%,70%{opacity:1;letter-spacing:.06em}100%{opacity:0}}}
+@media (max-height:500px){#gal article .vn-pick{gap:6px;bottom:calc(var(--box) + 8px)}#gal article .vn-pick button{min-height:34px;padding:4px 12px;font-size:.85rem}}
+/* ---------- prologue scenes: drop in tfp-bg-<name>.webp later; until then the colours stand in ---------- */
+#gal article #cut.vn[data-scene] .vn-bg{filter:none;background:url(tfp-bg-room.webp?v=1) center/cover,radial-gradient(ellipse at 70% 30%,#4a3a63,#120d1c 70%)}
+#gal article #cut.vn[data-scene=morning] .vn-bg{background:url(tfp-bg-morning.webp?v=1) center/cover,linear-gradient(160deg,#f0b37a,#7a5a78 45%,#1b1526)}
+#gal article #cut.vn[data-scene=street] .vn-bg{background:url(tfp-bg-street.webp?v=1) center/cover,linear-gradient(#7c93ad,#44506a 55%,#14161f)}
+#gal article #cut.vn[data-scene=office] .vn-bg{background:url(tfp-bg-office.webp?v=1) center/cover,repeating-linear-gradient(90deg,#0000 0 118px,#0003 118px 122px),linear-gradient(#aeb7c2,#4b515e 60%,#1a1c22)}
+#gal article #cut.vn[data-scene=meeting] .vn-bg{background:url(tfp-bg-meeting.webp?v=1) center/cover,radial-gradient(ellipse at 50% 20%,#6f747c,#15161a 70%)}
+#gal article #cut.vn[data-scene=rain] .vn-bg{background:url(tfp-bg-rain.webp?v=1) center/cover,repeating-linear-gradient(105deg,#0000 0 23px,#cfe0ff22 23px 24px),linear-gradient(#2b3a55,#0b0f1a)}
+#gal article #cut.vn:is([data-scene=dark],[data-scene=knock]) .vn-bg{background:radial-gradient(ellipse at 50% 45%,#15101f,#000 70%)}
+#gal article #cut.vn:is([data-scene=eyes],[data-scene=black]) .vn-bg{background:url(tfp-hall.webp) center/cover,#16081f}
+#gal article #cut.vn[data-scene=black] .vn-bg{background:#000}
+/* your eyes opening */
+#gal article #cut.vn[data-scene=eyes]::before,#gal article #cut.vn[data-scene=eyes]::after{content:"";display:block;position:absolute;left:0;right:0;height:50%;background:#000;z-index:1}
+#gal article #cut.vn[data-scene=eyes]::before{top:0;transform-origin:top;transform:scaleY(.35)}
+#gal article #cut.vn[data-scene=eyes]::after{bottom:0;transform-origin:bottom;transform:scaleY(.35)}
+@media (prefers-reduced-motion:no-preference){#gal article #cut.vn[data-scene=eyes]::before,#gal article #cut.vn[data-scene=eyes]::after{animation:vn-wake 3s ease both}@keyframes vn-wake{0%{transform:scaleY(1)}30%{transform:scaleY(.82)}45%{transform:scaleY(.98)}100%{transform:scaleY(.35)}}}
+/* the knock and the waking both happen in your room: knock keeps the door in shot */
+#gal article #cut.vn[data-scene=knock] .vn-bg{background:url(tfp-bg-room.webp?v=1) 85% 50%/cover,#000;filter:brightness(.55)}
+#gal article #cut.vn[data-scene=eyes] .vn-bg{background:url(tfp-bg-room.webp?v=1) 85% 50%/cover,#000}
+/* office has no picture yet: borrow the blinds corner of the meeting room, brighter */
+#gal article #cut.vn[data-scene=office] .vn-bg{background:url(tfp-bg-office.webp?v=1) center/cover,url(tfp-bg-meeting.webp?v=1) 22% 30%/230%,#2a3038;filter:brightness(1.35) saturate(.8)}
+#gal article .vn-fade{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#000;color:#eeeaf5;font:600 clamp(1.3rem,3.5vw,2.2rem) 'Chakra Petch',sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:0;pointer-events:none}
