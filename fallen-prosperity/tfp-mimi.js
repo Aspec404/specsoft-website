@@ -174,26 +174,55 @@
     ]));
   }
 
-  // Keyword replies for now (no AI yet)
-  const REPLIES = [
-    [/hate|stupid|ugly|shut up|dumb/i, [['crying', 'That hurt... Please be a little gentler with me.']]],
-    [/love|cute|pretty|beautiful/i, [['flustered', 'S-so sudden! Drink some water, you are clearly unwell.']]],
-    [/sad|tired|lonely|hurt|bad day/i, [['content', 'Then stay a while. You do not have to be cheerful here.']]],
-    [/hi\b|hello|hey/i, [['cheer', 'Hello, hello! I am so glad you stopped by.']]],
-    [/akira/i, TOPICS['About Lady Akira']],
-    [/thank/i, [['happy', 'You are very welcome.']]]
-  ];
+  // AI replies come from the spectra-chat Edge Function (mode 'mimi'). sb and getSession live in tfp-ai.js.
+  let history = [], owner = null, waiting = false; // she remembers until the page reloads, per account
   function free() {
     say('wondering', 'I am listening. Tell me anything.');
     form.hidden = false;
+    input.focus();
   }
-  form.onsubmit = e => {
+  form.onsubmit = async e => {
     e.preventDefault();
-    const msg = input.value.trim();
-    if (!msg) return;
-    input.value = '';
-    const hit = REPLIES.find(([re]) => re.test(msg));
-    say(...pick(hit ? hit[1] : [['thinking', 'Mm, I see. Tell me more.'], ['neutral', 'Go on. I have all night.'], ['curious', 'Oh? And then what happened?'], ['content', 'I am listening. Take your time.']]));
+    const message = input.value.trim();
+    if (!message || waiting) return;
+    if (!sb) return say('neutral', '(Check the Supabase URL and anon key in tfp-config.js.)');
+    waiting = true;
+    const now = visit;
+    const gone = () => now !== visit || bar.hidden; // Done, a chair, or leaving the counter
+    try {
+      const session = await getSession();
+      if (gone()) return;
+      if (!session) return say('neutral', '(Log in to SPECSOFT first, then come back.)');
+      if (owner !== session.user.id) { owner = session.user.id; history = []; }
+      input.value = '';
+      say('thinking', 'Mm...');
+      let status = 0, data = null;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/spectra-chat`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'mimi', message, history }),
+          signal: AbortSignal.timeout(30000)
+        });
+        status = res.status;
+        data = await res.json();
+      } catch (err) { console.log('Mimi chat failed:', status, err); }
+      if (gone()) return;
+      if (!data?.text) {
+        input.value = message;
+        console.log('Mimi chat: status', status, data);
+        const why = status === 0 ? 'Could not reach spectra-chat. Check the URL.'
+          : status === 401 ? 'Login expired. Log in to SPECSOFT again.'
+          : status === 404 ? 'No function called spectra-chat at that URL.'
+          : status === 429 ? 'Too fast. Wait a minute.'
+          : data && 'text' in data ? 'Gemini gave no reply. Try again.'
+          : 'spectra-chat has no mimi mode yet. Redeploy index.ts.';
+        return say('neutral', `(${why})`);
+      }
+      // safety replies are never remembered
+      if (!data.care) history = [...history, { r: 'you', t: message }, { r: 'mimi', t: data.text }].slice(-8);
+      say(data.mood || 'neutral', data.text);
+    } finally { waiting = false; }
   };
 
   // ---------- meme mode only: yeet a chair at Mimi (and regret it) ----------
