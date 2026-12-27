@@ -1,0 +1,84 @@
+#gal{width:min(900px,96vw);height:min(680px,94dvh);max-height:94dvh;padding:14px;border:2px solid #eeeaf5;border-image:none;border-radius:4px;background:linear-gradient(#ffffff08 1px,#0000 1px) 0 0/22px 22px,linear-gradient(90deg,#ffffff08 1px,#0000 1px) 0 0/22px 22px,#0d0b12;box-shadow:0 0 0 5px #0d0b12,0 0 0 6px #8b8796;color:var(--bone);overflow:hidden}
+#gal[open]{display:flex;flex-direction:column;gap:10px}
+#gal header{display:flex;justify-content:space-between;align-items:center;padding:0}
+#gal h2{width:min(300px,70%);aspect-ratio:389/72;display:flex;align-items:center;padding:8px 0 0 98px;white-space:nowrap;font:700 clamp(.85rem,3vw,1.1rem) 'Chakra Petch',sans-serif;letter-spacing:.06em;background:url(tfp-gui-plate.webp) center/100% 100%}
+#gal button{border:0;border-image:none;border-radius:0;background:none center/100% 100% no-repeat;padding:0;min-height:0;color:var(--bone)}
+#gal [data-close]{width:40px;height:39px;background-image:url(tfp-gui-close.webp)}
+#gal>nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#gal>nav button{width:min(150px,18%);height:36px;background-image:url(tfp-gui-tab.webp);text-transform:uppercase;letter-spacing:.08em;font-size:.85rem}
+#gal>nav button[aria-pressed=true]{filter:invert(.9)}
+#gal button:hover:not(:disabled){filter:brightness(1.5) drop-shadow(0 0 6px var(--neon))}
+#gal>nav button[aria-pressed=true]:hover{filter:invert(.9)}
+#gal section{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;grid-auto-rows:max-content;align-content:start;padding:8px;scrollbar-width:thin;scrollbar-color:#8b8796 #0000}
+#gal section>p{grid-column:1/-1;color:var(--ash)}
+/* a portrait inside the bunny frame */
+#gal .shot{position:relative;width:100%;aspect-ratio:154/277}
+#gal .shot::after{content:"";position:absolute;inset:0;background:url(tfp-gui-frame.webp) center/100% 100%;pointer-events:none}
+#gal .shot img{position:absolute;left:9%;top:20%;width:81%;height:67%;object-fit:cover;object-position:top;background:radial-gradient(#4c2a75,#120a1e)}
+#gal .shot span{position:absolute;z-index:1;left:4%;right:4%;bottom:2%;font-size:.7rem;text-transform:capitalize;text-shadow:0 1px 3px #000,0 0 4px #000}
+#gal .shot.locked{background-image:url(tfp-gui-back.webp)}
+#gal .shot.locked::after{display:none}
+#gal .shot.locked b{position:absolute;inset:auto 0 16%;font-size:1.4rem}
+#gal .shot.locked span{text-transform:none;bottom:6%}
+/* scenes are landscape */
+#gal section.wide{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+#gal .wide .shot{aspect-ratio:16/9;border:3px double #eeeaf5}
+#gal .wide .shot::after{display:none}
+#gal .wide .shot img{inset:0;width:100%;height:100%;object-position:center}
+#gal .wide .shot.locked{background:#17141f}
+#gal .wide .shot.locked b{inset:30% 0 auto}
+#gal section.list{display:flex;flex-direction:column;align-items:center;gap:12px}
+#gal .list>p{width:min(640px,100%);min-height:84px;flex:none;display:grid;place-items:center;padding:12px 17% 12px 9%;color:var(--bone);background:url(tfp-gui-box.webp) center/100% 100%}
+#gal audio{width:min(360px,100%);flex:none}
+#gal figure{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000e;cursor:pointer}
+#gal figure img{max-width:84%;max-height:74%;object-fit:contain}
+#gal figcaption{width:min(560px,92vw);height:74px;display:grid;place-items:center;text-transform:capitalize;font-weight:700;background:url(tfp-gui-caption.webp) center/100% 100%}
+#gal [data-step]{position:absolute;top:45%;width:48px;height:48px}
+#gal [data-step="-1"]{left:8px;background-image:url(tfp-gui-prev.webp)}
+#gal [data-step="1"]{right:8px;background-image:url(tfp-gui-next.webp)}
+@media (max-height:500px){#gal{padding:8px}#gal[open]{gap:5px}#gal h2{width:200px;padding-left:68px;font-size:.75rem}#gal>nav button{height:28px;font-size:.7rem}#gal section{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}#gal section.wide{grid-template-columns:1fr 1fr}#gal figcaption{height:48px}}
+@media (prefers-reduced-motion:no-preference){#gal section{animation:galin .18s ease-out}@keyframes galin{from{opacity:0}}}
+#gal [data-back]{margin-left:auto;margin-right:8px;width:96px;height:32px;background-image:url(tfp-gui-tab.webp)}
+#gal[data-mode=menu] [data-back]{visibility:hidden}
+#gal:not([data-mode=gallery])>nav{display:none}
+#gal[data-mode=menu] section{justify-content:center}
+#gal section.list>button{flex:none;width:min(560px,100%);min-height:64px;padding:8px 14% 8px 9%;background-image:url(tfp-gui-box.webp);text-transform:uppercase;letter-spacing:.06em}
+#gal section.list>button:disabled{opacity:.45}
+#gal[data-mode=play]{width:min(1100px,98vw);height:96dvh;max-height:96dvh;padding:8px}
+#gal article{flex:1;min-height:0;position:relative;overflow:hidden;container-type:size;background:#000}
+/* dialog styles must not leak onto the cutscene pieces */
+#gal article div{margin:0;display:block}
+#gal article #cut,#gal article .fx.jackpot{position:absolute;inset:0;z-index:1}
+#gal article .fx.jackpot{z-index:5;pointer-events:none}
+#gal article #cut.vn nav{--w:min(440px,96cqw);top:6px;right:6px}
+#gal article #cut.vn img{bottom:0;height:92%}
+#gal article .vn-box{position:absolute;bottom:8px;width:min(860px,96cqw)}
+#gal article .vn-name{position:absolute;display:grid;left:0}
+#gal article .vn-choices{position:absolute;display:flex;flex-direction:column;align-items:center;gap:8px;top:28%}
+#gal article .vn-choices button{aspect-ratio:274/61;width:min(330px,60cqw);padding:0 3% 0 18%;font-size:clamp(.7rem,2.4cqw,.9rem);background:url(tfp-ui-menu.png) center/100% 100% no-repeat}
+#gal article .vn-panel{position:absolute}
+#gal article .vn-panel button{display:block;width:180px;margin:8px auto 0;padding:8px;border:1.5px solid #eeeaf5}
+#gal .wide .shot span{font-size:.8rem;bottom:5px}
+#gal .wide .shot.locked{aspect-ratio:16/9;background:#17141f url(tfp-gui-back.webp) center/auto 100% no-repeat}
+#gal .wide .shot.locked span{bottom:5px}
+@media (max-height:500px){#gal article .vn-box{min-height:88px;border-width:14px 56px 22px 26px}#gal article .vn-name{height:32px;width:160px}#gal[data-mode=play] header{display:flex}#gal[data-mode=play] h2{visibility:hidden;height:0}}
+/* full screen story: the dialogue has its own strip, nobody stands behind it */
+#gal[data-mode=play]{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;background:#000}
+#gal[data-mode=play] header{position:absolute;left:8px;top:8px;z-index:6;gap:8px;display:flex;flex-direction:row-reverse}
+#gal[data-mode=play] h2{display:none}
+#gal[data-mode=play] [data-back]{margin:0}
+#gal article #cut{--box:clamp(110px,26cqh,180px);--name:44px;--top:56px}
+#gal article #cut::before,#gal article #cut::after{display:none}
+#gal article #cut.vn nav{--w:min(440px,calc(100cqw - 180px));top:10px;right:8px}
+#gal article #cut.vn img{bottom:calc(var(--box) + var(--name) + 16px);height:calc(100% - var(--box) - var(--name) - var(--top) - 16px)}
+#gal article .vn-box{bottom:8px;height:var(--box);min-height:0}
+#gal article .vn-name{height:var(--name)}
+#gal article .vn-text{height:100%;overflow-y:auto}
+#gal article #cut:not(.vn) img{bottom:30%;height:calc(70% - 56px)}
+@media (max-height:500px){#gal article #cut{--box:96px;--name:32px;--top:50px}}
+@media (max-width:600px){#gal article #cut{--top:100px}#gal article #cut.vn nav{--w:96cqw;top:56px}}
+/* she stands right on the top edge of the dialogue box: no floating, nothing over her face */
+#gal[data-mode=play] [data-close]{display:none}
+#gal article #cut{--top:10px}
+#gal article #cut.vn img{bottom:calc(var(--box) + 6px);height:calc(100% - var(--box) - var(--top) - 6px)}
+@media (max-width:600px){#gal article #cut{--top:100px}}
