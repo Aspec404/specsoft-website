@@ -32,3 +32,6 @@
 #mimi-bond div{position:relative;width:187px;height:35px;background:url(tfp-bond-bar.webp) center/100% 100%}
 #mimi-bond i{position:absolute;left:8%;top:28%;height:44%;max-width:84%;background:linear-gradient(90deg,#7e3bc4,#e6b3ff);transition:width .5s}
 #mimi-bond span{position:absolute;inset:0;display:grid;place-items:center;text-shadow:0 1px 3px #000,0 0 3px #000}
+
+/* she moves from the waist, so the bottom edge stays behind the counter */
+#mimi{transform-origin:50% 100%}

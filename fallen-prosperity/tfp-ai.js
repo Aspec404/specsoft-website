@@ -142,8 +142,10 @@ const EMOTES = { question: '???', shock: '!!!', star: '\u2B50', heart: '\uD83D\u
 function act(who, action, emote) {
   if (!who) return;
   if (MOVES[action] && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const [duration, frames] = MOVES[action];
-    who.animate(frames.map(transform => ({ transform })), { duration, easing: 'ease-in-out', composite: 'add' });
+    let [duration, frames] = MOVES[action];
+    // Mimi is half a body behind a counter: stretch from her waist so the cut edge never lifts into view
+    if (who.id === 'mimi' && action === 'hop') frames = ['scale(1,1)', 'scale(1.04,.96)', 'scale(.97,1.06)', 'scale(1.02,.98)', 'scale(1,1)'];
+    who.animate(frames.map(transform => ({ transform, easing: 'cubic-bezier(.45,0,.55,1)' })), { duration: duration * 1.25, composite: 'add' });
   }
   if (!EMOTES[emote]) return;
   const r = who.getBoundingClientRect();

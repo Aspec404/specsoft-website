@@ -17,11 +17,12 @@
     walk = null;
     if (still.matches) { if (then) then(); return; }
     const frames = [];
-    for (let i = 0; i <= 12; i++) {
-      const away = leaving ? i / 12 : 1 - i / 12;
-      frames.push({ left: 63 + away * 52 + '%', transform: `translateY(${i % 2 ? -1.8 : 0}%) rotate(${i % 2 ? (i % 4 === 1 ? 1 : -1) : 0}deg)` });
+    for (let i = 0; i <= 48; i++) {
+      const away = leaving ? i / 48 : 1 - i / 48;
+      const step = Math.sin(i / 48 * Math.PI * 6); // six soft steps, only ever dipping down
+      frames.push({ left: 63 + away * 52 + '%', transform: `translateY(${Math.abs(step) * 1.4}%) rotate(${step * .7}deg)` });
     }
-    walk = mimi.animate(frames, { duration: 1700, easing: 'linear', fill: leaving ? 'forwards' : 'none' });
+    walk = mimi.animate(frames, { duration: 2000, easing: 'linear', fill: leaving ? 'forwards' : 'none' });
     if (then) walk.onfinish = then;
   }
 
@@ -59,7 +60,11 @@
     list.forEach(([label, fn]) => el('button', { type: 'button', textContent: label, onclick: fn }, menu));
   };
   const face = name => {
-    mimi.src = DIR + name + '.webp?v=1';
+    const src = DIR + name + '.webp?v=5';
+    if (mimi.getAttribute('src') !== src) {
+      mimi.src = src;
+      if (!mimi.hidden) mimi.animate({ opacity: [.55, 1] }, { duration: 220, easing: 'ease-out' }); // soft face change
+    }
     if (mimi.hidden) { mimi.hidden = false; stroll(false); }
   };
 
