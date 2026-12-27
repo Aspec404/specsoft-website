@@ -148,8 +148,62 @@
     N('TO BE CONTINUED', 'black')
   ];
 
+  // Episode 2. C is Old Man Crane (no art yet), P is you, pick() is a choice written in place
+  const C = (text, scene) => ['Old Man Crane', text, null, scene];
+  const P = text => ['You', text, null];
+  const pick = (...options) => ({ options: options.map(([label, ...replies]) => label[0] === '“' ? [label, P(label), ...replies] : [label, ...replies]) });
+  const INVITATION = () => [
+    N('BANG. BANG. BANG.', 'knock'),
+    C('Open the damn door. I can hear you breathing.'),
+    N('Your eyes open. The room tilts. The fever has not moved an inch.', 'eyes'),
+    N('BANG BANG BANG.', 'knock'),
+    C('Don’t you play dead on me. Dead people don’t leave the lights on!'),
+    N('You drag yourself up and open the door. It is raining again.', 'door'),
+    N('Old Man Crane. Slippers, stained undershirt, and the notebook where he writes down every debt.'),
+    C('Where is my payment? Where is my rent?'),
+    C('Two months. TWO. I’ve seen mold pay more attention to this apartment than you.'),
+    pick(['“Good evening, Mr. Crane.”', C('Don’t “good evening” me. It stopped being good when you stopped paying.')],
+      ['“Do you know what time it is?”', C('Yeah. It’s rent o’clock, you mouthy little freeloader.')]),
+    P('I got fired today.'),
+    N('He stares at you. For one second you think he might be kind.'),
+    C('Fired. FIRED? Oh, for fuck’s sake.'),
+    C('Of course you did. Look at you. I wouldn’t hire you to hold a door shut.'),
+    C('And what do I do with that, huh? Pay the water bill with your sad little story?'),
+    C('I’ve got a roof to patch and pills that cost more than your whole damn couch.'),
+    pick(['“Give me until Friday.”', C('You said that last Friday. I wrote it down. Page nine.')],
+      ['“Take half from my final pay.”', C('Half. When? I want a date, in writing, signed. Your word is worth shit to me.')],
+      ['“You can’t just throw me out.”', C('No, I can’t. There’s a process, smartass. Written notice. I start it tomorrow.')]),
+    C('And don’t cry. Crying isn’t currency.'),
+    N('Your throat burns. You hate that your eyes are stinging anyway.'),
+    pick(['Snap back.', P('I’m sick, I’m broke, and you’re enjoying this.'), C('Enjoying it? I’m sixty-eight and climbing stairs for money that’s already mine. Piss off.')],
+      ['Swallow it.', N('You nod. Every word he says goes somewhere deep and stays there.'), C('Good. Nodding’s free. Rent isn’t.')]),
+    N('Your knees give. You catch the door frame.'),
+    C('...Shit. You look like death.'),
+    N('For a moment the anger drains out of his face, and he is only tired.'),
+    C('Seven days. The full amount, or you get the written notice.'),
+    C('Drink some water. A corpse can’t pay me.'),
+    N('His slippers slap down the stairs. You shut the door and slide to the floor.', 'room'),
+    N('Seven days. No job. You count your money twice. It does not grow.'),
+    N('Something brushes your hand. A black envelope, lying on your side of the door.'),
+    N('That was not there before. Nobody slid it under. You were sitting right here.'),
+    N('The card inside is warm. “Debts can be settled. You are invited.”'),
+    N('Under it, in fresh ink: your name. And the number of days Crane gave you.'),
+    pick(['Tear it up.', N('You rip it in half. When you look down, it is whole again.')],
+      ['Keep it.', N('You hold it to your chest. It feels like it is breathing.')]),
+    N('On the back is an address. Three streets away. You have never seen it.'),
+    N('You should sleep. You should call someone. Instead, you put on your shoes.'),
+    N('The rain has quit again. Only puddles are left to remember it.', 'walk'),
+    N('Every shop is closed. The names on the signs are all slightly wrong.'),
+    N('The card grows warmer with each step, like it is pleased with you.'),
+    N('One door at the end of the street is lit violet.'),
+    N('It opens before you can touch it.', 'hall'),
+    [...akira('You’re late.', 'CHECK'), 'hall'],
+    N('TO BE CONTINUED', 'black')
+  ];
+
   const EPISODES = [
     ['An Ordinary Day', () => true, '', '', PROLOGUE],
+    ['The Invitation', () => true, '', '', INVITATION],
     ['Check-In', () => got.counter, 'Visit the counter', 'smirk', () => INTRO.map(l => akira(l[1], l[2]))],
     ['Counter Talk', () => got.counter, 'Visit the counter', 'dreamy', () => LINES.chat.flat().map(l => akira(l[1], l[2]))],
     ['The Bartender', () => got.mimi.length, 'Visit her bar', 'cheer', () => [
@@ -211,7 +265,7 @@
       ['“Say it to my face, Xandra.”', Y('Say it to my face, Xandra.', 'crossed'), X('Fine. You’re done here.', 'snap'), X('...Go home. You look awful.', 'facepalm')]]],
       [24, [
       ['“Who is it?”', N('No answer. Only the knock, waiting for you.')],
-      ['Pretend to be asleep.', N('“I know you’re awake,” says a voice, very softly.')]]]],
+      ['Pretend to be asleep.', N('“I can hear you breathing in there,” a voice growls.')]]]],
     'Check-In': [[0, [
       ['I came to see you.', A('...Say that again. Slower. I want to keep it.', 'HEART')],
       ['I came to win.', A('Cute. Bring that confidence to the table, sweetie.', 'CHECK')],
@@ -248,7 +302,7 @@
       '<menu class="vn-pick" hidden></menu><strong class="vn-title"></strong><span class="vn-fade"></span>' +
       '<div class="vn-panel" hidden></div><div class="vn-box"><b class="vn-name"></b><div class="vn-text" aria-live="polite"></div></div></div>';
     const q = x => stage.querySelector(x), cut = q('#cut'), img = q('img'), name = q('.vn-name'), text = q('.vn-text'), panelBox = q('.vn-panel'), pickBox = q('.vn-pick'), history = [];
-    if (lines.some(l => l[3])) ['morning', 'street', 'office', 'meeting', 'rain', 'room'].forEach(n => { new Image().src = `tfp-bg-${n}.webp?v=1`; });
+    if (lines.some(l => l[3])) ['morning', 'street', 'office', 'meeting', 'rain', 'room', 'door', 'midnight'].forEach(n => { new Image().src = `tfp-bg-${n}.webp?v=1`; });
     if (lines.some(l => l[0] === 'Xandra')) ['crossed', 'cold', 'facepalm', 'snap'].forEach(n => { new Image().src = `tfp-full-xandra-${n}.webp?v=1`; });
     q('.vn-title').textContent = `Episode ${number}: ${title}`;
     const [autoButton, skipButton, logButton, setButton] = cut.querySelectorAll('nav button');
@@ -273,11 +327,11 @@
       clear();
       if (script[at].options) return choose(script[at].options);
       const scene = script[at][3];
-      if (scene && cut.dataset.scene && scene !== cut.dataset.scene && !['knock', 'eyes'].includes(scene) && !calm()) return change(scene);
+      if (scene && cut.dataset.scene && scene !== cut.dataset.scene && !['knock', 'eyes', 'door'].includes(scene) && cut.dataset.scene !== 'door' && !calm()) return change(scene);
       show();
     }
     // fade to black, swap the room, fade back in
-    const CARDS = { street: 'The commute', office: 'Work', meeting: '12:00 PM', rain: 'On the way home', room: 'Home', black: '' };
+    const CARDS = { street: 'The commute', office: 'Work', meeting: '12:00 PM', rain: 'On the way home', walk: 'Midnight', room: 'Home', black: '' };
     function change(scene) {
       moving = true; typing = false; text.textContent = ''; name.style.visibility = 'hidden';
       const fade = q('.vn-fade');

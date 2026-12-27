@@ -24,3 +24,7 @@
 @media (max-width:600px){#gal article #cut.vn img[src*=tfp-full-xandra]{top:100px;height:calc((100% - var(--box) - 106px) / var(--show))}}
 /* wider dialogue box on big screens */
 #gal article .vn-box{width:min(1040px,96cqw)}
+/* Episode 2 */
+#gal article #cut.vn[data-scene=walk] .vn-bg{background:url(tfp-bg-midnight.webp?v=1) center/cover,#14161f;filter:none}
+#gal article #cut.vn[data-scene=door] .vn-bg{background:url(tfp-bg-door.webp?v=1) center/cover,#120d1c;filter:none}
+#gal article #cut.vn[data-scene=hall] .vn-bg{background:url(tfp-hall.webp) center/cover,#16081f;filter:none}

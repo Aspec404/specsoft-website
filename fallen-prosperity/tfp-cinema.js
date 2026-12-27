@@ -44,14 +44,14 @@
 
   // [from, to] for each scene: scale and sideways drift
   const SHOTS = { morning: [1.18, 1], street: [1.15, 1.15, -4, 4], office: [1, 1.03], meeting: [1, 1.05], rain: [1.2, 1.05],
-    room: [1.05, 1.16], dark: [1.2, 1], knock: [1.1, 1.3], eyes: [1.35, 1] };
+    room: [1.05, 1.16], door: [1.05, 1.05], dark: [1.2, 1], knock: [1.1, 1.3], eyes: [1.35, 1] };
   function scene() {
     const name = cut.dataset.scene, [a, b, x = 0, y = 0] = SHOTS[name] || [1, 1.06];
     const bg = cut.querySelector('.vn-bg');
     bg.getAnimations().forEach(n => n.cancel());
     if (!still()) bg.animate([{ transform: `scale(${a}) translateX(${x}%)` }, { transform: `scale(${b}) translateX(${y}%)` }],
       { duration: name === 'knock' ? 900 : 14000, easing: 'ease-out', fill: 'forwards' });
-    setRain(name === 'rain' ? .12 : name === 'room' || name === 'dark' && !cut.classList.contains('silent') ? .04 : 0);
+    setRain(name === 'door' ? .1 : name === 'rain' ? .12 : name === 'room' || name === 'dark' && !cut.classList.contains('silent') ? .04 : 0);
     if (name === 'black') fever(false);
   }
 
@@ -65,7 +65,7 @@
     if (key === 'By no' || key === 'Thirt') fever(true);
     if (key === '...un') fever(false);
     if (key === 'Somet') { cut.classList.add('silent'); setRain(0); } // the rain just stops
-    if (key === 'KNOCK') {
+    if (key === 'KNOCK' || key.startsWith('BANG')) {
       thump(70);
       if (!still()) cut.querySelector('.hit').animate([{ opacity: .35 }, { opacity: 0 }], 260);
     }
