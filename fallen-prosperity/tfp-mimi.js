@@ -201,7 +201,7 @@
         const res = await fetch(`${SUPABASE_URL}/functions/v1/spectra-chat`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'mimi', message, history: mem.log.slice(-16), memories: memoriesFor(mem, message) }),
+          body: JSON.stringify({ mode: 'mimi', message, history: mem.log.slice(-16), memories: [...memoriesFor(mem, message), ...chairFact(mem)] }),
           signal: AbortSignal.timeout(30000)
         });
         status = res.status;
@@ -251,8 +251,25 @@
     yeetBtn.classList.toggle('cooling', left > 0);
   }, 250);
 
+  // saves a button moment (chair, sorry) so the AI knows it happened
+  async function note(did, line, chair) {
+    const session = await getSession();
+    if (!session) return;
+    const mem = recall(session, 'mimi');
+    mem.log = [...mem.log, { r: 'you', t: did }, { r: 'mimi', t: line }].slice(-200);
+    if (chair) { mem.chairs = (mem.chairs || 0) + 1; mem.chairAt = Date.now(); }
+    remember(session, mem, 'mimi');
+  }
+  const chairFact = m => m.chairs
+    ? [`The player (not anyone else) has thrown a chair at you, Mimi, ${m.chairs} time(s). The last one was ${Math.round((Date.now() - m.chairAt) / 60000)} minute(s) ago.`]
+    : [];
+
   const guilt = () => options([
-    ['Say sorry', () => say('shy', 'You mean it? ...Okay. I forgive you. I already made your tea.', service)],
+    ['Say sorry', () => {
+      const line = 'You mean it? ...Okay. I forgive you. I already made your tea.';
+      note('(I said sorry for the chair)', line);
+      say('shy', line, service);
+    }],
     ['Stay silent', () => say('crying', 'I see... I will just sweep up the pieces, then.', service)]
   ]);
 
@@ -322,6 +339,7 @@
     thud();
     throwing = false;
     const [mood, line] = HITS[Math.min(count++ % HITS.length, HITS.length - 1)];
+    note('(I just threw a chair at you)', line, true);
     say(mood, line, guilt);
   };
 
