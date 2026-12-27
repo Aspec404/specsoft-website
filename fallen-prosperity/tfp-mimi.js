@@ -175,7 +175,7 @@
   }
 
   // AI replies come from the spectra-chat Edge Function (mode 'mimi'). sb and getSession live in tfp-ai.js.
-  let history = [], owner = null, waiting = false; // she remembers until the page reloads, per account
+  let waiting = false; // what she remembers is saved in this browser, per account
   function free() {
     say('wondering', 'I am listening. Tell me anything.');
     form.hidden = false;
@@ -193,15 +193,15 @@
       const session = await getSession();
       if (gone()) return;
       if (!session) return say('neutral', '(Log in to SPECSOFT first, then come back.)');
-      if (owner !== session.user.id) { owner = session.user.id; history = []; }
+      const mem = recall(session, 'mimi');
       input.value = '';
-      say('thinking', 'Mm...');
+      say('thinking', 'Mimi is listening...');
       let status = 0, data = null;
       try {
         const res = await fetch(`${SUPABASE_URL}/functions/v1/spectra-chat`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'mimi', message, history }),
+          body: JSON.stringify({ mode: 'mimi', message, history: mem.log.slice(-16), memories: memoriesFor(mem, message) }),
           signal: AbortSignal.timeout(30000)
         });
         status = res.status;
@@ -220,7 +220,11 @@
         return say('neutral', `(${why})`);
       }
       // safety replies are never remembered
-      if (!data.care) history = [...history, { r: 'you', t: message }, { r: 'mimi', t: data.text }].slice(-8);
+      if (!data.care) {
+        mem.log = [...mem.log, { r: 'you', t: message }, { r: 'mimi', t: data.text }].slice(-200);
+        if (FACT.test(message)) mem.facts = [...mem.facts, message].slice(-40);
+        remember(session, mem, 'mimi');
+      }
       say(data.mood || 'neutral', data.text);
     } finally { waiting = false; }
   };
