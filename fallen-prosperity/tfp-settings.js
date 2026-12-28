@@ -200,3 +200,34 @@ $('hand').addEventListener('wheel', e => { $('hand').scrollLeft += e.deltaY; e.p
   sort();
   new MutationObserver(sort).observe(panel, { childList: true });
 }
+
+// ---------- our own dropdowns: the browser's popup ignores the custom cursor ----------
+panel.querySelectorAll('select').forEach(sel => {
+  const box = Object.assign(document.createElement('span'), { className: 'pick' });
+  const head = Object.assign(document.createElement('button'), { type: 'button' });
+  const list = Object.assign(document.createElement('span'), { className: 'list', hidden: true });
+  const open = on => { list.hidden = !on; head.setAttribute('aria-expanded', on); };
+  const draw = () => {
+    head.textContent = sel.selectedOptions[0]?.textContent || '';
+    list.replaceChildren(...[...sel.options].map(o => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: o.textContent });
+      b.setAttribute('aria-pressed', o.selected);
+      b.onclick = e => {
+        e.preventDefault();
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        draw(); open(false); head.focus();
+      };
+      return b;
+    }));
+  };
+  head.onclick = e => { e.preventDefault(); draw(); open(list.hidden); };
+  box.onkeydown = e => { if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopPropagation(); open(false); } };
+  panel.addEventListener('click', e => { if (!box.contains(e.target)) open(false); });
+  sel.hidden = true;
+  box.append(head, list);
+  sel.after(box);
+  draw(); open(false);
+  new MutationObserver(draw).observe(sel, { childList: true, subtree: true, characterData: true }); // language switch
+});
