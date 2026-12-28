@@ -1,5 +1,5 @@
 // Settings page. Loads after tfp.js and wraps its functions, so the game code stays untouched.
-const SET = Object.assign({ ost: 50, sfx: 70, hand: 'line', shake: true, track: true, scan: true, flash: false, lang: 'en' },
+const SET = Object.assign({ ost: 50, sfx: 70, hand: 'line', shake: true, track: true, scan: true, flash: false, lang: 'en', roulette: 'classic' },
   (() => { try { return JSON.parse(localStorage.getItem('tfp-settings')); } catch {} })());
 
 // ---------- Filipino ----------
@@ -54,7 +54,7 @@ const T = {
   'Your soul was devoured': 'Nilamon ang kaluluwa mo',
   // settings
   'Settings': 'Mga Setting', 'OST volume': 'Lakas ng musika', 'SFX volume': 'Lakas ng sound effects', 'Card handling': 'Ayos ng baraha', 'Horizontal line': 'Tuwid na linya', 'Bended curve': 'Nakakurba',
-  'Screen shake': 'Pagyanig ng screen', 'Cursor tracking': 'Pagsunod sa cursor', 'CRT scanlines': 'CRT na guhit', 'Language': 'Wika', 'Close': 'Isara'
+  'Screen shake': 'Pagyanig ng screen', 'Roulette style': 'Estilo ng roulette', 'Classic': 'Klasiko', 'Chamber': 'Chamber', 'Cursor tracking': 'Pagsunod sa cursor', 'CRT scanlines': 'CRT na guhit', 'Language': 'Wika', 'Close': 'Isara'
 };
 Object.entries(FIL).forEach(([k, list]) => list.forEach((s, i) => { T[LINES[k][i][1]] = s; }));
 LINES.chat.flat().forEach((l, i) => { T[l[1]] = CHAT_FIL[i]; });
@@ -121,6 +121,7 @@ panel.innerHTML = '<h2 data-t>Settings</h2>'
   + row('OST volume', '<input type="range" name="ost" min="0" max="100">')
   + row('SFX volume', '<input type="range" name="sfx" min="0" max="100">')
   + row('Card handling', '<select name="hand"><option value="line" data-t>Horizontal line</option><option value="curve" data-t>Bended curve</option></select>')
+  + row('Roulette style', '<select name="roulette"><option value="classic" data-t>Classic</option><option value="chamber" data-t>Chamber</option></select>')
   + row('Screen shake', '<input type="checkbox" name="shake">')
   + row('Cursor tracking', '<input type="checkbox" name="track">')
   + row('CRT scanlines', '<input type="checkbox" name="scan">')
@@ -160,3 +161,42 @@ panel.querySelector('button').onclick = () => panel.close();
 apply();
 // mouse wheel scrolls a big hand now that the scrollbar is gone
 $('hand').addEventListener('wheel', e => { $('hand').scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
+
+// ---------- settings tabs ----------
+// Sorts every row into a tab, including rows other scripts add later, so their code stays untouched.
+{
+  Object.assign(T, { General: 'Pangkalahatan', Audio: 'Tunog', Effects: 'Mga Epekto', Miscs: 'Iba pa' });
+  const names = ['General', 'Audio', 'Effects', 'Miscs'];
+  const bar = Object.assign(document.createElement('nav'), { className: 'tabs' });
+  const pages = names.map(() => Object.assign(document.createElement('section'), { className: 'page' }));
+  const show = i => {
+    pages.forEach((p, k) => p.hidden = k !== i);
+    [...bar.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  };
+  names.forEach((n, i) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: tr(n), onclick: () => show(i) });
+    b.dataset.t = ''; b.dataset.en = n;
+    bar.append(b);
+  });
+  panel.querySelector('h2').after(bar, ...pages);
+  show(0);
+
+  let inVolume = false; // rows under a "Volume" heading belong to Audio
+  const tabFor = el => {
+    const field = el.querySelector('input, select')?.name || '';
+    const text = `${el.querySelector('[data-en]')?.dataset.en || el.textContent} ${field}`;
+    if (/^\s*volume\s*$/i.test(el.textContent)) { inVolume = true; return 1; }
+    if (/volume|music|sound|\bsfx\b|\bost\b|voice/i.test(text)) return 1;
+    if (/card handling|roulette|language/i.test(text)) return 0;
+    if (/shake|scanline|flash|calm|tracking|effect/i.test(text)) return 2;
+    return inVolume ? 1 : 3;
+  };
+  const sort = () => [...panel.children].forEach(el => {
+    if (el === bar || pages.includes(el) || el.matches('h2, style, script, [aria-label="Close"]')) return;
+    // checkbox-first rows get flipped so every switch sits on the right
+    if (el.firstElementChild?.matches('input[type=checkbox]')) el.classList.add('flip');
+    pages[tabFor(el)].append(el);
+  });
+  sort();
+  new MutationObserver(sort).observe(panel, { childList: true });
+}

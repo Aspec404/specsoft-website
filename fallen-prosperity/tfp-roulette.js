@@ -14,6 +14,25 @@ const rollRoulette = () => {
   ).sort(() => Math.random() - .5);
 };
 
+// fair Fisher-Yates shuffle, so every chamber really is equally likely
+const mixUp = list => {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.random() * (i + 1) | 0;
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
+// 5-card cylinder: 30% from level 5 up, rare before that
+// Infernos are the "bullets": 3 cards hold 1-3, 5 cards hold 2-4 (never all 5). The weakest is +2 (Ember)
+const rollChamber = () => {
+  const size = Math.random() < (level >= 5 ? .3 : .05) ? 5 : 3;
+  const r = Math.random(), hots = (size === 5 ? 1 : 0) + (r < .1 ? 3 : r < .4 ? 2 : 1);
+  return mixUp(Array.from({ length: size }, (_, k) => k < hots
+    ? { hot: true, n: Math.random() < .25 ? 2 : 2 + (Math.random() * (infernoCap() - 1) | 0) }
+    : { hot: false, n: Math.random() < .35 ? 0 : 1 }
+  ));
+};
+
 // little bits that fly off a rectangle: dust for the void, shards for Obsidian
 function burst(rect, parent, color, count, size) {
   if (calm()) return;
@@ -48,7 +67,7 @@ const faceHTML = ({ hot, n }) => {
   return `<span class="face ${hot ? 'inferno' : 'divine'}${low ? ' ember' : ''}">${hot ? FLAME : ANGEL}<strong>+${n}</strong><small>${low ? 'Ember' : hot ? 'Inferno' : 'Divine'}</small><b>+${n}</b><b>+${n}</b>${'<i></i>'.repeat(6)}</span><span class="void"></span>`;
 };
 
-async function roulette(hand, next) {
+async function classicRoulette(hand, next) {
   const mine = hand === you, cards = rollRoulette();
   const owed = stack; // stacked +cards still count, on top of the pick
   const title = document.createElement('h2'), row = document.createElement('div'), note = document.createElement('p');
@@ -61,6 +80,7 @@ async function roulette(hand, next) {
     row.append(b);
     return b;
   });
+  wheel.classList.remove('chamber', 'hit', 'safe', 'aim');
   wheel.replaceChildren(title, row, note);
   wheel.showModal();
   const cover = k => buttons[k].classList.add('hidden');
@@ -155,6 +175,153 @@ async function roulette(hand, next) {
   wheel.close();
   if (mine && hot) window.panicHands?.();
 }
+
+async function chamberRoulette(hand, next) {
+  const mine = hand === you, cards = rollChamber();
+  const owed = stack; // stacked +cards still count, on top of the pick
+  const title = document.createElement('h2'), row = document.createElement('div'), note = document.createElement('p');
+  const size = cards.length, bullets = cards.filter(c => c.hot).length;
+  title.textContent = (mine ? 'Your turn' : 'Akira\'s turn') + (owed ? ` (+${owed} stacked)` : '');
+  row.className = 'cyl';
+  wheel.classList.add('chamber');
+  wheel.classList.remove('hit', 'safe');
+  note.textContent = `${size} chambers. ${bullets} loaded.`;
+  const buttons = cards.map(({ hot, n }) => {
+    const b = Object.assign(document.createElement('button'), { className: 'fate', type: 'button', disabled: true });
+    b.innerHTML = faceHTML({ hot, n });
+    b.setAttribute('aria-label', 'Roulette card');
+    row.append(b);
+    return b;
+  });
+  // where a card sits on the cylinder: swing out from the centre, then stay upright
+  const orbit = deg => `rotate(${deg}deg) translate(0,-32cqw) rotate(${-deg}deg)`;
+  const step = 360 / size;
+  buttons.forEach((b, k) => b.style.transform = orbit(k * step));
+  const hub = document.createElement('i');
+  hub.className = 'hub';
+  hub.innerHTML = `<b>${bullets}</b>LOADED`;
+  const leds = Object.assign(document.createElement('i'), { className: 'leds' });
+  row.append(leds, hub);
+  wheel.replaceChildren(title, row, note);
+  wheel.showModal();
+  const cover = k => buttons[k].classList.add('hidden');
+  const uncover = k => {
+    burst(buttons[k].getBoundingClientRect(), wheel, '#b77bff', 24, 6);
+    buttons[k].classList.remove('hidden');
+  };
+
+  await wait(1800);
+  note.textContent = 'The void takes them...';
+  sweep([520, 390, 260, 170, 90]);
+  buttons.forEach((_, k) => cover(k));
+  await wait(800);
+
+  if (!calm()) {
+    row.classList.add('shuffling');
+    note.textContent = 'Spinning the cylinder...';
+    // the browser animates one continuous curve, so it stays smooth on phones
+    let angle = 0;
+    const turn = async (to, duration, easing) => {
+      const timing = { duration, easing, fill: 'forwards' };
+      const moves = buttons.map((b, k) => b.animate([{ transform: orbit(k * step + angle) }, { transform: orbit(k * step + to) }], timing));
+      const disc = row.animate([{ rotate: `${angle}deg` }, { rotate: `${to}deg` }], { ...timing, pseudoElement: '::before' });
+      const from = angle;
+      let last = Math.floor(from / step), clicked = 0;
+      const tick = now => {
+        const p = moves[0].effect.getComputedTiming().progress ?? 1;
+        const at = Math.floor((from + (to - from) * p) / step);
+        if (at > last && now - clicked > 55) { beep(1400, .02, 'square'); clicked = now; }
+        last = at;
+        if (moves[0].playState === 'running') requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      await moves[0].finished;
+      angle = to;
+      buttons.forEach((b, k) => { b.style.transform = orbit(k * step + to); moves[k].cancel(); });
+      row.style.setProperty('--spun', `${to}deg`);
+      disc.cancel();
+    };
+    // every card also flips on its own axis while the ring flies around
+    const flips = buttons.map((b, k) => b.querySelector('.void').animate(
+      [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(1800deg)' }],
+      { duration: 4600, delay: k * 90, easing: 'cubic-bezier(.4,0,.2,1)' }));
+    const sparks = () => burst(row.getBoundingClientRect(), wheel, '#c79bff', 18, 5);
+    const end = 360 * 2 + step * (Math.random() * size | 0);
+    const way = Math.random() < .5 ? 1 : -1; // which way it launches
+    await turn(way * -30, 350, 'ease-out');                      // wind up
+    await turn(way * 900, 1700, 'cubic-bezier(.5,0,.3,1)');      // launch
+    sparks();
+    await turn(way * -540, 1600, 'cubic-bezier(.5,0,.3,1)');     // whip the other way
+    sparks();
+    await turn(end, 1800, 'cubic-bezier(.3,0,.1,1)');         // back again and lock in
+    await Promise.all(flips.map(f => f.finished));
+    row.classList.remove('shuffling');
+  }
+  // full RNG: the chambers are secretly reshuffled, so watching the spin can't help
+  mixUp(cards);
+  cards.forEach((card, k) => buttons[k].innerHTML = faceHTML(card));
+
+  // The Eye is still open: a short peek at where they landed
+  if (mine && seeing) {
+    note.textContent = 'The Eye sees...';
+    buttons.forEach((_, k) => uncover(k));
+    await wait(1200);
+    buttons.forEach((_, k) => cover(k));
+    await wait(500);
+  }
+
+  note.textContent = mine ? 'Pull one.' : 'She is choosing...';
+  let choice;
+  if (mine) {
+    buttons.forEach(b => b.disabled = false);
+    choice = await new Promise(done => buttons.forEach((b, k) => b.onclick = () => done(k)));
+    buttons.forEach(b => b.disabled = true);
+  } else {
+    await wait(900);
+    choice = Math.random() * size | 0;
+  }
+
+  // cards land and save before the reveal, so a refresh can't undo an Inferno
+  const { hot, n } = cards[choice];
+  if (owed) take(hand); // hands over the stack and clears it
+  hand.push(...Array.from({ length: n }, hot ? () => ({ v: 'OBS', c: null }) : mine ? draw : luckyDraw));
+  if (mine && typeof autosave === 'function') autosave(snapshot(next));
+
+  // cock the hammer, two heartbeats, then BANG or click
+  buttons[choice].classList.add('chosen');
+  note.textContent = '...';
+  wheel.classList.add('aim');
+  beep(900, .03, 'square');
+  await wait(350);
+  for (let k = 0; k < 2; k++) {
+    beep(70, .12, 'sine');
+    await wait(180);
+    beep(55, .12, 'sine');
+    await wait(520);
+  }
+  uncover(choice);
+  wheel.classList.remove('aim');
+  wheel.classList.add(hot ? 'hit' : 'safe');
+  if (hot) {
+    [160, 90, 45].forEach(f => beep(f, .45, 'sawtooth'));
+    burst(buttons[choice].getBoundingClientRect(), wheel, '#ffb020', 30, 12);
+    navigator.vibrate?.(200);
+  } else {
+    beep(1800, .03, 'square');
+    setTimeout(() => beep(880, .35, 'sine'), 140);
+  }
+  const parts = [owed && `${owed} stacked`, n && `${n}${hot ? ' Obsidian' : ''}`].filter(Boolean).join(' + ');
+  note.textContent = (hot ? 'BANG! ' : '*click* ') + (parts ? `${mine ? 'You take' : 'Akira takes'} ${parts}.` : 'Blank. No cards.');
+  await wait(1100);
+  buttons.forEach((_, k) => k !== choice && uncover(k));
+  await wait(1100);
+  wheel.close();
+  if (mine && hot) window.panicHands?.();
+}
+
+// which show to run comes from Settings > Roulette style (Classic unless changed)
+const roulette = (hand, next) =>
+  (typeof SET === 'object' && SET.roulette === 'chamber' ? chamberRoulette : classicRoulette)(hand, next);
 
 // the roulette spot on the counter: asleep until the draw pile is dry
 const zone = Object.assign(document.createElement('button'), { id: 'zone', type: 'button', innerHTML: '<i>1</i><i>2</i><i>3</i>', disabled: true });

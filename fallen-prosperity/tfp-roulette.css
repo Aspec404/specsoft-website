@@ -107,3 +107,42 @@ body.lobby #zone{visibility:hidden}
 
 /* tfp.css lets every dialog row wrap, which pushed the third card to a second line */
 #roulette div{flex-wrap:nowrap;margin-top:0}
+
+/* ===== Chamber style only. Classic uses everything above, untouched ===== */
+#roulette.chamber{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:10px;overflow:hidden;border:0;border-image:none;background:none;box-shadow:none;text-align:center}
+#roulette.chamber[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#roulette.chamber::backdrop{background:#000d}
+#roulette.chamber h2,#roulette.chamber p{flex:none;width:100%;margin:0;padding:0;line-height:1.35;color:#fff}
+#roulette.chamber h2{font-size:clamp(1rem,5vw,1.5rem);text-shadow:2px 0 #ff4f9a,-2px 0 #3be7ff}
+#roulette.chamber p{min-height:1.5em;font-weight:700;letter-spacing:.06em}
+#roulette.chamber div.cyl{display:block;flex:none;position:relative;container-type:inline-size;width:min(94vw,440px,calc(100dvh - 140px));aspect-ratio:1;margin:0;padding:0}
+/* steel drum with chamber spokes; it turns with the cards */
+.chamber .cyl::before{content:"";position:absolute;inset:4%;border-radius:50%;rotate:var(--spun,0deg);background:repeating-conic-gradient(#c79bff22 0 2deg,#0000 2deg 18deg),radial-gradient(circle,#0000 0 24%,#ff4f9a66 25%,#0000 26% 55%,#3be7ff44 56%,#0000 57%),conic-gradient(#3a3442,#15121b,#4b4457,#15121b,#3a3442,#15121b,#4b4457,#15121b,#3a3442);box-shadow:inset 0 0 0 4px #b9b2c9,inset 0 0 40px #000,0 0 40px #a855f7aa}
+/* light bulbs round the rim: they blink in place, they never travel */
+.chamber .leds{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(#ffe27a 0 3deg,#0000 3deg 15deg);-webkit-mask:radial-gradient(closest-side,#0000 94%,#000 95% 99%,#0000);mask:radial-gradient(closest-side,#0000 94%,#000 95% 99%,#0000)}
+.chamber .hub{position:absolute;inset:39%;border-radius:50%;display:grid;place-content:center;font:700 2.6cqw 'Chakra Petch',sans-serif;letter-spacing:.14em;color:#ffb4a8;background:radial-gradient(circle,#2a0808,#08060d 70%);border:2px solid #ff3b1f;box-shadow:0 0 18px #ff3b1f,inset 0 0 14px #ff3b1f88}
+.chamber .hub b{display:block;font-size:9cqw;line-height:1;color:#fff}
+.chamber .cyl::after{content:"";position:absolute;top:0;left:50%;translate:-50% 0;z-index:40;border:12px solid #0000;border-top:22px solid #ff3b1f;filter:drop-shadow(0 0 8px #ff3b1f)}
+#roulette.chamber .cyl .fate{position:absolute;left:37.5%;top:32.5%;box-sizing:border-box;width:25cqw;height:35cqw;min-height:0;margin:0;padding:0;border:0;border-image:none;background:none;opacity:1;animation:none;translate:none;rotate:none;scale:1;will-change:transform}
+#roulette.chamber .fate span{animation:none}
+#roulette.chamber .fate svg{width:70%;height:auto}
+#roulette.chamber .fate .face strong{font-size:8cqw}
+#roulette.chamber .fate .face small{font-size:2.8cqw;letter-spacing:.08em}
+#roulette.chamber .fate:not(:disabled):hover{filter:brightness(1.3) drop-shadow(0 0 16px #3be7ff)}
+#roulette.chamber .fate.chosen{z-index:30;filter:drop-shadow(0 0 20px #ffe27a)}
+/* lock-on: everything else goes dark while the hammer is cocked */
+#roulette.chamber.aim .fate:not(.chosen),#roulette.chamber.hit .fate:not(.chosen){filter:brightness(.45)}
+#roulette.chamber.aim .fate.chosen{filter:drop-shadow(0 0 22px #ff3b1f)}
+#roulette.chamber.hit p{color:#ff5a3c;font-size:1.3rem}
+#roulette.chamber.safe p{color:#ffe27a}
+#roulette.chamber.hit .fate.chosen{filter:drop-shadow(0 0 24px #ff3b1f)}
+#roulette.chamber.hit .fate.chosen::after{content:"";position:absolute;z-index:3;left:25%;top:20%;width:50%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#000 0 22%,#ffb020 24% 32%,#0000 34%),repeating-conic-gradient(#000c 0 3deg,#0000 3deg 40deg);-webkit-mask:radial-gradient(closest-side,#000 70%,#0000);mask:radial-gradient(closest-side,#000 70%,#0000)}
+@media (prefers-reduced-motion:no-preference){
+  .chamber .leds{animation:blink .8s steps(2,jump-none) infinite}
+  .chamber .cyl.shuffling .leds{animation-duration:.16s}
+  #roulette.chamber.aim .hub{animation:beat .7s infinite}
+  #roulette.chamber.hit::backdrop{animation:muzzle .5s ease-out}
+  @keyframes blink{50%{opacity:.25}}
+  @keyframes beat{25%{scale:1.14}}
+  @keyframes muzzle{0%{background:#fff}30%{background:#ff6a1fdd}}
+}
