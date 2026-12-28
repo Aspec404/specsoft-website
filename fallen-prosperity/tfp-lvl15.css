@@ -1,0 +1,83 @@
+#y15{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#y15>div{position:absolute;inset:0}
+/* a second copy of the bar that slides and melts over the real one */
+#y15 .y15-ghost{--ah:calc(var(--bh) * 1.04);--aw:calc(var(--ah) * 1456 / 819);inset:auto;left:calc(50% - var(--aw) / 2);top:calc(var(--line) - var(--bh) * .769);width:var(--aw);height:var(--ah);background:url(tfp-counter.webp) 0 0/100% 100%;opacity:0;animation:y15-melt 5.5s ease-in-out infinite;will-change:transform,opacity}
+@keyframes y15-melt{0%,100%{opacity:0;transform:none}35%{opacity:.2;transform:scale(1.05,1.02) skewX(2deg)}60%{opacity:.12;transform:translateX(-18px) skewX(-3deg)}}
+.y15-lights{background:radial-gradient(ellipse 60% 80% at 0 30%,#ff0f4fcc,#0000 70%),radial-gradient(ellipse 60% 80% at 100% 30%,#7c2dffcc,#0000 70%);animation:y15-siren 2.4s ease-in-out infinite}
+@keyframes y15-siren{0%,100%{opacity:.25;transform:scaleX(1)}50%{opacity:.8;transform:scaleX(-1)}}
+/* dying bulb: under three flashes a second */
+.y15-dark{background:radial-gradient(ellipse at 50% 45%,#0000 35%,#2a0012cc 100%)}
+.y15-dark::after{content:"";position:absolute;inset:0;background:#080006;opacity:.08;animation:y15-bulb 4s linear infinite;will-change:opacity}
+@keyframes y15-bulb{0%,40%,56%,100%{opacity:.08}42%{opacity:.65}48%{opacity:.18}52%{opacity:.5}}
+.y15-intro{background:#000;opacity:0;animation:y15-open 1.8s ease-out}
+@keyframes y15-open{0%,45%{opacity:1}100%{opacity:0}}
+#y15 .y15-art{--ah:calc(var(--bh) * 1.04);--aw:calc(var(--ah) * 1456 / 819);inset:auto;left:calc(50% - var(--aw) / 2);top:calc(var(--line) - var(--bh) * .769);width:var(--aw);height:var(--ah);translate:var(--sx,0px) var(--sy,0px)}
+.y15-eye{position:absolute;translate:-50% -50%;opacity:.92;animation:y15-blink 7s var(--d) infinite}
+.y15-eye::before{content:"";position:absolute;inset:-55% -30%;z-index:-1;background:radial-gradient(closest-side,#050002 45%,#05000200)}
+.y15-eye svg{display:block;width:100%}
+.y15-eye .iris{transition:translate .25s cubic-bezier(.2,2,.4,1)}
+@keyframes y15-blink{0%,4%{transform:scaleY(.04);opacity:0}9%,58%,64%,100%{transform:none;opacity:1}61%{transform:scaleY(.06)}}
+.y15-storm .card{position:absolute;left:0;top:0;margin:0;width:64px;height:94px;opacity:0;transition:none;animation:none;will-change:transform,opacity}
+.y15-storm .card span{font-size:1.6rem}
+#y15 u{position:absolute;text-decoration:none;white-space:nowrap;font:400 clamp(1.2rem,3vw,2.4rem) 'Rubik Glitch',sans-serif;color:#ff4f7a;text-shadow:3px 0 #7c2dff,0 0 14px #c0104f;animation:y15-word 8s ease-in-out infinite}
+@keyframes y15-word{0%,100%{opacity:0;transform:scale(.7)}30%{opacity:1;transform:scale(1.15) translateX(3px)}34%{transform:scale(1.1) translateX(-4px)}70%{opacity:.8;transform:scale(1)}}
+#y15 em{position:absolute;left:0;right:0;height:9px;background:linear-gradient(90deg,#0000,#ff1f5e88,#7c2dff88,#0000);animation:y15-tear 4s steps(7) infinite}
+@keyframes y15-tear{0%,100%{translate:-40% 0;opacity:0}20%,45%{translate:25% 22px;opacity:1}46%{opacity:0}}
+body.y15 #sprite{filter:drop-shadow(0 0 14px #ff1f5e);animation:y15-possess 3.2s ease-in-out infinite;transform-origin:50% 100%;will-change:transform}
+@keyframes y15-possess{0%,100%{transform:none}45%{transform:scale(1.07) rotate(-2.5deg)}55%{transform:scale(1.07) rotate(2deg)}}
+body.y15 #say{animation:y15-shake 1.6s steps(2) infinite}
+@keyframes y15-shake{25%{translate:-2px 1px}75%{translate:2px -1px}}
+body.y15 h1{text-shadow:6px 0 #ff1f3d,-6px 0 #a855f7}
+.y15-screen{position:absolute;inset:0;z-index:1;display:grid;place-items:center;text-align:center;white-space:pre;font:400 1.5em 'Rubik Glitch',sans-serif;color:#ff5a7d;background:#14000a;animation:y15-pop .25s steps(3)}
+.y15-screen svg{width:90%}
+@keyframes y15-pop{from{transform:scale(1.6,.1)}}
+#y15>.y15-ring{inset:auto;left:50%;top:40%;width:30vmax;height:30vmax;margin:-15vmax;border:6px solid #ff1f5e;border-radius:50%;animation:y15-ring 1.1s ease-out forwards}
+@keyframes y15-ring{from{transform:scale(.1);opacity:.8}to{transform:scale(3.5);opacity:0}}
+#y15-safe{position:fixed;right:8px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:7;padding:6px 12px;font:700 .75rem 'Chakra Petch';color:#fff;background:#000d;border:1.5px solid #eeeaf5;border-radius:2px 12px}
+/* calm mode: still eyes, words and darkness only */
+body.y15-safe .y15-eye,body.y15-safe .y15-dark::after,body.y15-safe #y15 u,body.y15-safe #sprite,body.y15-safe #say{animation:none}
+body.y15-safe .y15-ghost,body.y15-safe .y15-lights,body.y15-safe .y15-storm,body.y15-safe .y15-intro,body.y15-safe #y15 em,body.y15-safe #y15>b{display:none}
+
+/* ---------- panic pass ---------- */
+/* she holds perfectly still and stares */
+body.y15 #sprite{animation:none!important} /* leave her position alone */
+/* each eye looks out of a torn hole in the wall */
+.y15-eye::before{inset:-48% -16%;background:#030001;clip-path:polygon(0 52%,14% 38%,11% 20%,30% 27%,42% 4%,53% 22%,71% 8%,74% 30%,92% 24%,86% 43%,100% 50%,83% 60%,90% 82%,68% 72%,59% 96%,47% 77%,28% 92%,27% 70%,8% 76%,16% 60%)}
+.y15-eye::after{content:"";position:absolute;inset:-110% -45%;z-index:-2;background:#1a0006;clip-path:polygon(0 18%,30% 44%,50% 40%,58% 0,56% 42%,100% 24%,70% 52%,96% 90%,60% 62%,44% 100%,44% 62%,6% 78%,32% 52%)}
+/* darkness swallows the screen as your time runs out */
+#y15::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,#0000 18%,#000 62%);opacity:var(--panic,0);transform:scale(calc(1.9 - var(--panic,0) * .8));will-change:transform,opacity}
+#y15 u{font-size:clamp(1.6rem,5vw,4.5rem);color:#c4001f;text-shadow:4px 0 #000,-3px 0 #fff3;animation:y15-slam 4s steps(12) infinite}
+@keyframes y15-slam{0%,100%{opacity:0;transform:scale(2.2)}8%{opacity:1;transform:scale(1)}12%{transform:translate(9px,-5px)}16%{transform:translate(-8px,4px)}20%{transform:none}55%{opacity:.85}70%{opacity:0}}
+body.y15-safe #y15 u{animation:none}
+#y15-clock{position:fixed;left:50%;top:58px;translate:-50% 0;z-index:7;width:min(420px,70vw);pointer-events:none;font:700 2.6rem 'Rubik Glitch',sans-serif;color:#fff;text-shadow:0 0 12px #ff0033}
+#y15-clock[hidden]{display:none}
+#y15-clock i{display:block;height:10px;background:#ff0033;box-shadow:0 0 14px #ff0033}
+#y15-clock.hot b{display:inline-block;color:#ff2a4d;animation:y15-hot .5s ease-in-out infinite}
+@keyframes y15-hot{50%{scale:1.45}}
+body.y15-safe #y15-clock b{animation:none}
+
+/* warped copy of the bar: behind Akira and the table, above the real background */
+#y15-bend{--ah:calc(var(--bh) * 1.04);--aw:calc(var(--ah) * 1456 / 819);position:fixed;z-index:-1;pointer-events:none;left:calc(50% - var(--aw) / 2);top:calc(var(--line) - var(--bh) * .769);width:var(--aw);height:var(--ah);translate:var(--sx,0px) var(--sy,0px);filter:brightness(.6) saturate(1.3)}
+body.y15-safe #y15-bend{display:none}
+body.y15 #say{animation:none}
+/* no cut-out shapes: eyes sit half-sunk in shadow */
+.y15-eye{opacity:.75}
+.y15-eye::before{inset:-90% -45%;clip-path:none;background:radial-gradient(closest-side,#000 40%,#0000)}
+.y15-eye::after{display:none}
+
+/* ---------- lean pass: no live filters, nothing big repainting ---------- */
+.y15-eye{filter:none;animation:none;opacity:.85}
+.y15-eye svg{animation:y15-lids 6s var(--d) infinite}
+@keyframes y15-lids{0%,46%,52%,100%{transform:scaleY(1)}49%{transform:scaleY(.05)}}
+body.y15 #sprite{filter:none}
+#y15-bend{filter:none}
+.y15-storm .card,.y15-storm .card *{box-shadow:none;text-shadow:none}
+body.y15-safe .y15-eye svg{animation:none}
+
+
+/* a dark stain that slowly soaks into the wall under each eye: no drops, no hard edges */
+.y15-seep{position:absolute;z-index:-1;left:18%;top:52%;width:64%;height:260%;pointer-events:none;
+  background:radial-gradient(50% 14% at 48% 9%,#3d0005 40%,#3d000500),radial-gradient(4% 48% at 34% 50%,#4a0006 55%,#4a000600),radial-gradient(2.5% 36% at 61% 40%,#380004 55%,#38000400),radial-gradient(10% 9% at 34% 91%,#2e0003 30%,#2e000300);animation:y15-soak 12s ease-out both}
+@keyframes y15-soak{from{opacity:0}}
+#y15>.y15-flash{position:absolute;inset:0;background:#d9d2ff;opacity:0}
+body.y15-safe .y15-seep{animation:none}

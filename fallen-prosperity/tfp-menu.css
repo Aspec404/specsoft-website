@@ -1,29 +1,37 @@
-/* --w is the button width. Everything scales from it, so the art is never stretched */
-#menu{--w:min(340px,88vw,54dvh);position:fixed;inset:0;z-index:900;overflow:auto;display:flex;padding:14px max(6vw,16px);
-  background:linear-gradient(90deg,#07040cf5 0 30%,#07040c99 55%,#07040c33),url(tfp-hall.webp) center/cover,#0d0616}
-.menu-col{position:relative;z-index:1;margin:auto 0;width:var(--w);display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left}
-#menu h1{font:700 calc(var(--w)*.14)/1 'Chakra Petch',sans-serif;color:#eeeaf5;text-shadow:3px 3px 0 #6b21a8,0 0 24px #a855f7}
-#menu h1 small{display:block;font-size:.4em;text-shadow:none}
-#menu .bow{flex:none;width:calc(var(--w)*.12);aspect-ratio:1.05;margin:2px 0 4px;background:url(tfp-ui-bow.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #fff8)}
-#menu button{flex:none;width:var(--w);aspect-ratio:274/61;padding:0 10% 0 38%;border:0;border-radius:0;text-align:left;white-space:nowrap;line-height:1.15;
-  font:700 calc(var(--w)*.047)/1.15 'Chakra Petch',sans-serif;color:#fff;background:url(tfp-ui-menu.png) center/100% 100% no-repeat;cursor:pointer;transition:translate .15s,filter .15s}
-#menu button:hover,#menu button:focus-visible{translate:10px 0;filter:drop-shadow(0 0 10px #c79bff);outline:none}
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap');
+#menu{position:fixed;inset:0;z-index:900;overflow:auto;display:flex;padding:24px clamp(22px,7vw,112px);
+  background:linear-gradient(90deg,#08050ef7,#08050ed9 30%,#08050e00 66%),url(tfp-hall.webp) center/cover,#08050e}
+.menu-col{margin:auto 0;width:min(360px,100%);display:flex;flex-direction:column;text-align:left}
+#menu .spark,#menu .bow{display:none}
+#menu h1{font:700 clamp(2.2rem,min(4.6vw,9dvh),3.8rem)/1.05 Cinzel,serif;letter-spacing:.02em;color:#f3eefc;text-shadow:0 0 34px #a855f766;margin:0}
+#menu h1 small{display:block;font:500 .36em Cinzel,serif;color:#c8a8ff;margin-bottom:6px}
+#menu h1::after{content:"";display:block;width:100%;height:1px;margin:22px 0 14px;background:linear-gradient(90deg,#d9c2ff,#d9c2ff00)}
+#menu button{position:relative;flex:none;width:100%;min-height:52px;padding:10px 16px 10px 34px;border:0;border-bottom:1px solid #d9c2ff1f;background:linear-gradient(90deg,#a855f74d,#a855f700) left/0 100% no-repeat;text-align:left;cursor:pointer;
+  font:500 1.08rem/1.25 Cinzel,serif;color:#d8d2e6;transition:background-size .25s,color .2s,padding .25s}
+#menu button::before{content:"";position:absolute;left:12px;top:50%;width:7px;height:7px;translate:0 -50%;rotate:45deg;border:1px solid #c8a8ff;transition:background .2s,box-shadow .2s}
+#menu button:hover,#menu button:focus-visible{background-size:100% 100%;color:#fff;padding-left:42px;outline:none}
+#menu button:hover::before,#menu button:focus-visible::before{background:#e9dcff;box-shadow:0 0 12px #c084fc}
 #menu button[hidden]{display:none}
-#menu button small{display:block;font-size:.75em;font-weight:400;color:#c9c5d6}
-#menu button[data-go=credits]{font-size:calc(var(--w)*.043)}
-.menu-note{min-height:2.4em;font:600 .8rem 'Chakra Petch',sans-serif;color:#ff8fbd}
-.spark{position:absolute;width:44px;height:46px;background:url(tfp-ui-spark.png) center/contain no-repeat;filter:drop-shadow(0 0 8px #c79bff);pointer-events:none}
-.s1{left:44%;top:12%}.s2{right:8%;top:18%;scale:.7}.s3{left:52%;bottom:14%;scale:.5}
-@media (prefers-reduced-motion:no-preference){.spark{animation:twinkle 2.6s ease-in-out infinite alternate}.s2{animation-delay:.9s}.s3{animation-delay:1.7s}
-  @keyframes twinkle{from{opacity:.25;rotate:-10deg}to{opacity:1;rotate:10deg}}}
-.s1{left:44%;top:12%}.s2{right:8%;top:18%;scale:.7}.s3{left:52%;bottom:14%;scale:.5}
-@media (orientation:portrait){.menu-col{margin:auto}.s1{left:80%}}
-/* phone held sideways: two columns of buttons */
-@media (orientation:landscape) and (max-height:500px){#menu{--w:min(236px,36vw)}
-  .menu-col{width:auto;display:grid;grid-template-columns:var(--w) var(--w);gap:14px 22px}
-  #menu h1,.menu-note{grid-column:1/-1}#menu h1 br,#menu .bow{display:none}#menu h1 small{display:inline;margin-right:8px}
-  #menu h1{font-size:2rem}
-  #menu button,#menu button[data-go=credits]{font-size:calc(var(--w)*.05)}}
+#menu button small{display:block;font:400 .76rem 'Chakra Petch',sans-serif;color:#a99cc4;margin-top:2px}
+#menu [data-go=continue]{min-height:72px;font-size:1.6rem;font-weight:700;color:#fff}
+.menu-note{min-height:2.4em;margin-top:10px;font:600 .8rem 'Chakra Petch',sans-serif;color:#ff8fbd}
+@media (orientation:portrait){#menu{background:linear-gradient(0deg,#08050efa 35%,#08050e66),url(tfp-hall.webp) 65% center/cover,#08050e}
+  .menu-col{margin:auto auto 0}}
+/* phone held sideways: tighter rows */
+@media (orientation:landscape) and (max-height:500px){#menu{padding-block:8px}
+  #menu h1{font-size:1.5rem}#menu h1 br{display:none}#menu h1 small{display:inline;margin-right:8px}#menu h1::after{margin:8px 0 2px}
+  #menu button{min-height:40px;padding-block:4px;font-size:.95rem}#menu button small{display:inline;margin-left:10px}
+  #menu [data-go=continue]{min-height:44px;font-size:1.15rem}.menu-note{min-height:1.2em;margin-top:4px}}
+/* menu icons: they replace the diamonds */
+#menu button{padding-left:50px}
+#menu button:hover,#menu button:focus-visible{padding-left:58px}
+#menu button::before{left:14px;width:22px;height:22px;rotate:none;border:0;background:#c8a8ff;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+#menu button:hover::before,#menu button:focus-visible::before{background:#fff;box-shadow:none}
+#menu [data-go=continue]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.500z'/%3E%3C/svg%3E")}
+#menu [data-go=new]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'/%3E%3C/svg%3E")}
+#menu [data-go=achievements]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.500 4 3.500 4M17 6h3c0 3-1.500 4-3.500 4M12 14v5M8 20h8'/%3E%3C/svg%3E")}
+#menu [data-go=settings]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9'/%3E%3Ccircle cx='16' cy='7' r='2.500'/%3E%3Ccircle cx='8' cy='17' r='2.500'/%3E%3C/svg%3E")}
+#menu [data-go=credits]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11z'/%3E%3C/svg%3E")}
 dialog#credits{width:min(420px,92vw);max-height:85dvh;padding:20px;color:#eeeaf5;background:#111014;border:3px solid #eeeaf5;border-image:none;border-radius:4px 22px}
 #credits dt{margin-top:12px;font-weight:700;color:#c79bff}
 #credits dd{font-size:.88rem}

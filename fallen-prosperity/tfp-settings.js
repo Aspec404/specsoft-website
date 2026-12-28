@@ -1,5 +1,5 @@
 // Settings page. Loads after tfp.js and wraps its functions, so the game code stays untouched.
-const SET = Object.assign({ ost: 50, sfx: 70, hand: 'line', shake: true, track: true, scan: true, lang: 'en' },
+const SET = Object.assign({ ost: 50, sfx: 70, hand: 'line', shake: true, track: true, scan: true, flash: false, lang: 'en' },
   (() => { try { return JSON.parse(localStorage.getItem('tfp-settings')); } catch {} })());
 
 // ---------- Filipino ----------
@@ -124,6 +124,8 @@ panel.innerHTML = '<h2 data-t>Settings</h2>'
   + row('Screen shake', '<input type="checkbox" name="shake">')
   + row('Cursor tracking', '<input type="checkbox" name="track">')
   + row('CRT scanlines', '<input type="checkbox" name="scan">')
+  + row('Level 15 calm mode', '<input type="checkbox" name="calm">')
+  + row('Flashing effects (seizure risk)', '<input type="checkbox" name="flash">')
   + row('Language', '<select name="lang"><option value="en">English</option><option value="fil">Filipino</option></select>')
   + '<button type="button" aria-label="Close"></button>';
 document.body.append(gear, panel);
