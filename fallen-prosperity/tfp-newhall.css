@@ -10,3 +10,9 @@
 #shop::after{content:"Cards"}
 #gallery::after{content:"Gallery Booth"}
 #mail::after{content:"Mailbox"}
+
+/* tags stay hidden until you point at the button (or reach it with the keyboard) */
+#shop::after,#gallery::after,#mail::after{opacity:0!important;visibility:hidden;transition:opacity .15s;
+  top:calc(100% + 18px)!important;left:calc(100% + 18px)!important;translate:-50% -50%!important;rotate:-45deg}
+@media (hover:hover){#shop:hover::after,#gallery:hover::after,#mail:hover::after{opacity:1!important;visibility:visible}}
+#shop:focus-visible::after,#gallery:focus-visible::after,#mail:focus-visible::after{opacity:1!important;visibility:visible}
