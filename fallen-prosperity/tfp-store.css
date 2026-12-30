@@ -1,0 +1,14 @@
+/* Kitty's store: the whole room on screen, no scrolling */
+#store{position:fixed;inset:0;z-index:2;overflow:hidden;display:grid;place-items:center;background:#12002b;touch-action:none}
+#store[hidden]{display:none}
+#store .room{width:min(100vw,177.7vh);width:min(100vw,177.7dvh);aspect-ratio:1672/941;background:url(tfp-kitty-store.webp) center/contain no-repeat}
+#store nav{position:fixed;left:50%;translate:-50% 0;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(320px,92vw);display:flex;flex-direction:column;gap:8px}
+#store nav button{min-height:44px;padding:4px 2px;border-style:solid;border-width:0 22px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 22px;background:none;color:#f3e8ff;font:600 .9rem 'Chakra Petch',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#store nav button:hover{filter:brightness(1.6)}
+#store nav button:disabled{opacity:.5}
+#store p{position:fixed;left:50%;translate:-50% 0;top:calc(12px + env(safe-area-inset-top,0px));width:min(540px,92vw);margin:0;padding:12px 18px;border:2px solid #c084fc;border-radius:10px;background:#12002bee;color:#f3e8ff;text-align:center}
+#store p:empty{display:none}
+@media (prefers-reduced-motion:no-preference){
+  #store:not([hidden]) .room{animation:step-in .5s ease-out}
+  @keyframes step-in{from{opacity:0}to{opacity:1}}
+}

@@ -8,7 +8,7 @@
 
   const mimi = el('img', { id: 'mimi', alt: 'Mimi the Bartender', hidden: true }, bar.querySelector('.stage'));
   // Counter items are drawn again on top of her, so she stands behind them
-  el('img', { id: 'bar-front', alt: '', src: 'tfp-bar-front.webp?v=2' }, bar.querySelector('.stage'));
+  el('img', { id: 'bar-front', alt: '', src: 'tfp-bar-front.webp?v=3' }, bar.querySelector('.stage'));
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let walk = null;
   // Walks in from the right, or away to the right, bobbing with each step
@@ -250,7 +250,7 @@
           : status === 401 ? 'Login expired. Log in to SPECSOFT again.'
           : status === 404 ? 'No function called spectra-chat at that URL.'
           : status === 429 ? 'Too fast. Wait a minute.'
-          : data && 'text' in data ? 'Gemini gave no reply. Try again.'
+          : data && 'text' in data ? 'The model gave no reply. Try again.'
           : 'spectra-chat has no mimi mode yet. Redeploy index.ts.';
         return say('neutral', `(${why})`);
       }

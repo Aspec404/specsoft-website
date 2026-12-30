@@ -108,7 +108,7 @@ $('chat').onsubmit = async e => {
         : status === 401 ? 'Login expired. Log in to SPECSOFT again.'
         : status === 404 ? 'No function called spectra-chat at that URL.'
         : status === 429 ? 'Too fast. Wait a minute.'
-        : data && 'text' in data ? 'Gemini gave no reply. Check the function logs for AKIRA.'
+        : data && 'text' in data ? 'The model gave no reply. Check the function logs for AKIRA.'
         : 'spectra-chat has no akira mode yet. Redeploy the new index.ts.';
       return say(`(${why})`);
     }

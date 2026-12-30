@@ -1,7 +1,7 @@
 /* Right side of the lobby: Kitty's Store */
 #kitty{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
 #kitty[hidden]{display:none}
-#kitty .stage{aspect-ratio:1672/941;background-image:url(tfp-kitty-store.webp?v=2)}
+#kitty .stage{aspect-ratio:1672/941;background-image:url(tfp-kitty-store.webp?v=4)}
 .way{position:absolute;top:56%;translate:-50% -50%;width:56px;height:56px;padding:0;border:0;background:center/contain no-repeat;filter:drop-shadow(0 0 8px var(--neon))}
 .way.r{left:94%;background-image:url(tfp-arrow-r.webp)}
 .way.l{left:6%;background-image:url(tfp-arrow-l.webp)}
@@ -15,4 +15,35 @@
 
 /* Mimi's bar counter */
 #kbar{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
-#kbar .stage{aspect-ratio:1672/941;background-image:url(tfp-bar-counter.webp?v=2)}
+#kbar .stage{aspect-ratio:1672/941;background-image:url(tfp-bar-counter.webp?v=3)}
+
+/* Inside Kitty's Store: whole room on screen, no scrolling */
+#kpov{position:fixed;inset:0;z-index:2;overflow:hidden;display:grid;place-items:center;background:#12002b;touch-action:none}
+#kpov[hidden]{display:none}
+#kpov .room{width:min(100vw,177.7vh);width:min(100vw,177.7dvh);aspect-ratio:1672/941;background:url(tfp-kitty-pov.webp?v=2) center/contain no-repeat}
+#kpov .room{transform:translate(var(--px,0px),var(--py,0px)) scale(1.04);transition:transform .35s ease-out}
+/* Kitty sits on top of the display case */
+#kpov .cat{position:absolute;left:50%;bottom:36.1%;height:31%;aspect-ratio:300/256;translate:-50% 0;min-height:0;padding:0;border:0;border-image:none;background:none}
+#kpov .cat:hover{filter:none}
+#kpov .cat img{display:block;width:100%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+/* whole picture stays visible while it drifts */
+#kpov .room{position:relative;width:calc(min(100vw,177.7vh) - 32px);width:calc(min(100vw,177.7dvh) - 32px);transform:translate(var(--px,0px),var(--py,0px))}
+/* sideways screens: fill the whole screen, with just enough spare edge for the drift */
+@media (orientation:landscape){
+  #kpov .room{position:absolute;left:50%;top:50%;translate:-50% -50%;width:calc(max(100vw,177.7vh) + 32px);width:calc(max(100vw,177.7dvh) + 32px)}
+}
+
+/* visual novel dialogue, same pieces as Mimi's */
+#kpov .vn{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px));font-family:'Chakra Petch',sans-serif;color:#fff}
+#kpov .box{box-sizing:border-box;width:min(720px,100%);min-height:110px;padding:18px 90px 18px 34px;background:url(tfp-kitty-panel.webp) center/100% 100%}
+#kpov .box b{color:#d8a8ff}
+#kpov .box p{margin:4px 0 0;font-size:clamp(13px,2.2vw,17px)}
+#kpov nav{position:fixed;right:14px;top:50%;translate:0 -50%;width:min(250px,40vw);display:flex;flex-direction:column;gap:8px}
+#kpov form{display:flex;gap:6px;width:min(720px,100%)}
+#kpov nav[hidden],#kpov form[hidden]{display:none}
+#kpov input{flex:1;min-width:0;padding:8px 14px;border:1.5px solid #d9c8f0;background:#120a1ee8;color:#fff;font:600 14px 'Chakra Petch',sans-serif}
+#kpov .vn button{min-height:46px;padding:4px 2px;border-style:solid;border-width:0 22px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 22px;background:none;color:#fff;font:600 .9rem 'Chakra Petch',sans-serif;letter-spacing:.08em;text-transform:uppercase;filter:drop-shadow(0 4px 6px #000a);transition:translate .15s,filter .15s}
+#kpov .vn button:hover{translate:0 -2px;filter:brightness(1.6) drop-shadow(0 0 8px #a855f7)}
+#kpov .vn button:disabled{opacity:.5}
+@media (orientation:portrait){#kpov nav{position:static;translate:none;width:min(320px,92vw);order:-1}}
+@media (max-height:500px){#kpov nav{gap:3px;top:8px;translate:none}#kpov .vn button{min-height:32px;font-size:.75rem}#kpov .box{min-height:80px;padding-top:10px;padding-bottom:10px}}
