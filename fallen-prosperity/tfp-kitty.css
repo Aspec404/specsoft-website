@@ -1,7 +1,7 @@
 /* Right side of the lobby: Kitty's Store */
 #kitty{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
 #kitty[hidden]{display:none}
-#kitty .stage{aspect-ratio:1672/941;background-image:url(tfp-kitty-store.webp)}
+#kitty .stage{aspect-ratio:1672/941;background-image:url(tfp-kitty-store.webp?v=2)}
 .way{position:absolute;top:56%;translate:-50% -50%;width:56px;height:56px;padding:0;border:0;background:center/contain no-repeat;filter:drop-shadow(0 0 8px var(--neon))}
 .way.r{left:94%;background-image:url(tfp-arrow-r.webp)}
 .way.l{left:6%;background-image:url(tfp-arrow-l.webp)}
@@ -15,4 +15,4 @@
 
 /* Mimi's bar counter */
 #kbar{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--ink);scrollbar-width:none}
-#kbar .stage{aspect-ratio:1672/941;background-image:url(tfp-bar-counter.webp)}
+#kbar .stage{aspect-ratio:1672/941;background-image:url(tfp-bar-counter.webp?v=2)}

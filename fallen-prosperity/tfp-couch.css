@@ -4,7 +4,7 @@
 .couch-scroll::-webkit-scrollbar{display:none}
 /* always covers the screen and keeps the art's shape, so the tap zone stays on the book */
 .couch-stage{flex:none;position:relative;margin:auto;aspect-ratio:1346/758;
-  width:max(100vw,calc(var(--app-h,100dvh)*1346/758));background:url(tfp-couch.webp) center/100% 100%}
+  width:max(100vw,calc(var(--app-h,100dvh)*1346/758));background:url(tfp-couch.webp?v=2) center/100% 100%}
 /* the same pulsing circle as the lobby (.spot in tfp.css), sitting on the book */
 #journal{left:44.3%;top:79%}
 

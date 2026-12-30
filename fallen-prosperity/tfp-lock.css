@@ -1,0 +1,13 @@
+/* TFP lock: no page scroll, no blue highlights. Load this LAST. */
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+
+/* Hall: no up/down scroll. Sideways swipe stays so phones can reach every spot. */
+#hall{overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior:none;touch-action:pan-x}
+/* Wide screens: crop top and bottom evenly instead of scrolling */
+#hall .stage{margin-top:calc((100vh - max(100vh,56.32vw)) / 2);margin-top:calc((100dvh - max(100dvh,56.32vw)) / 2)}
+
+/* No blue tap flash, text selection or image dragging */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none}
+:focus:not(:focus-visible){outline:none}

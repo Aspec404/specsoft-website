@@ -1,0 +1,12 @@
+/* Warm cafe hall. Link this LAST in tfp-index.html */
+#hall .stage{background-image:url(tfp-hall.webp?v=3)!important}
+
+/* name tags (this art has none) */
+#shop::after,#gallery::after,#mail::after{
+  position:absolute;inset:auto;top:calc(100% + 6px);left:50%;translate:-50% 0;transform:none;
+  width:max-content;height:auto;padding:4px 10px;border:1px solid #c79bff;border-radius:99px;
+  background:#160d20dd;color:#f1e6ff;font:600 .75rem 'Chakra Petch',sans-serif;
+  animation:none!important;opacity:1;pointer-events:none}
+#shop::after{content:"Cards"}
+#gallery::after{content:"Gallery Booth"}
+#mail::after{content:"Mailbox"}

@@ -24,18 +24,20 @@
 <link rel="stylesheet" href="tfp-roulette.css?v=10">
 <link rel="stylesheet" href="tfp-icepick.css?v=5">
 <link rel="stylesheet" href="tfp-tap.css?v=1">
-<link rel="stylesheet" href="tfp-spirit.css?v=2">
-<link rel="stylesheet" href="tfp-couch.css?v=3">
+<link rel="stylesheet" href="tfp-spirit.css?v=3">
+<link rel="stylesheet" href="tfp-couch.css?v=4">
 <link rel="stylesheet" href="tfp-mail.css?v=5">
 <link rel="stylesheet" href="tfp-coins.css?v=2">
 <link rel="stylesheet" href="tfp-menu.css?v=9">
 <link rel="stylesheet" href="tfp-landscape.css?v=5">
-<link rel="stylesheet" href="tfp-kitty.css?v=3">
+<link rel="stylesheet" href="tfp-kitty.css?v=5">
 <link rel="stylesheet" href="tfp-mimi.css?v=5">
 <link rel="stylesheet" href="tfp-gallery.css?v=17">
 <link rel="stylesheet" href="tfp-cinema.css?v=5">
 <link rel="stylesheet" href="tfp-lvl15.css?v=10">
 <link rel="stylesheet" href="tfp-theme.css?v=7">
+<link rel="stylesheet" href="tfp-lock.css?v=1">
+<link rel="stylesheet" href="tfp-newhall.css?v=2">
 <link rel="manifest" href="tfp.webmanifest">
 <meta name="theme-color" content="#08060d">
 <link rel="apple-touch-icon" href="tfp-icon-192.png">
@@ -124,10 +126,15 @@
 <script src="tfp-menu.js?v=4"></script>
 <script src="tfp-landscape.js?v=1"></script>
 <script src="tfp-kitty.js?v=3"></script>
-<script src="tfp-mimi.js?v=7"></script>
+<script src="tfp-mimi.js?v=8"></script>
 <script src="tfp-gallery.js?v=11"></script>
 <script src="tfp-cinema.js?v=4"></script>
 <script src="tfp-lvl15.js?v=10"></script>
+<script>
+// No right-click or long-press menu, except in text boxes
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
+document.addEventListener('dragstart', e => e.preventDefault());
+</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('tfp-sw.js').catch(e => console.log('Offline setup failed:', e));</script>
 </body>
 </html>
