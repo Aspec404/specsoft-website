@@ -27,10 +27,139 @@
     b.onclick = () => {
       tfpTapFx.burst(b, [...bits]);
       if (name === 'Spirit Couch') tfpCouch.sit();
-      else tfpTapFx.toast(name + ': coming soon');
+      else open(name);
     };
     floor.append(b);
   }
+
+  // ---- what each spot opens ----
+  const panel = document.createElement('div');
+  panel.id = 'spirit-panel'; panel.hidden = true;
+  panel.innerHTML = '<section role="dialog" aria-modal="true"><h2></h2><div></div><button>Close</button></section>';
+  room.append(panel);
+  const [title, body, shut] = panel.firstChild.children;
+  let cleanup = null;
+  const close = () => { cleanup?.(); cleanup = null; panel.hidden = true; };
+  shut.onclick = close;
+  panel.onclick = e => { if (e.target === panel) close(); };
+
+  const el = (tag, text = '', parent = body) => {
+    const n = document.createElement(tag); n.textContent = text; parent.append(n); return n;
+  };
+  const any = a => a[Math.random() * a.length | 0];
+  const load = () => { try { return JSON.parse(localStorage.getItem('tfp-wishes')) || []; } catch { return []; } };
+
+  const spots = {
+    'Memory Wall'() {
+      el('p', `Level ${level}. ${coins} Soul Coins. The wall remembers.`);
+      for (const [at, text] of [[1, 'The first hand you were dealt.'], [3, 'Akira smiled, and meant it. Maybe.'],
+        [5, 'The first time the chamber clicked.'], [8, 'She stopped going easy on you.'],
+        [12, 'A seat at the counter that stays yours.'], [15, 'The night you refused to leave.']])
+        el('p', level >= at ? text : `Sealed until level ${at}`).className = level >= at ? 'memory' : 'memory sealed';
+    },
+    'Celestial Spirit Tree'() {
+      el('p', 'Hang a wish on the branches. The tree keeps your last 6.');
+      const input = el('input'); input.maxLength = 80; input.placeholder = 'I wish...'; input.setAttribute('aria-label', 'Your wish');
+      const hang = el('button', 'Hang wish'), list = el('ul');
+      const draw = () => { list.textContent = ''; load().forEach(w => el('li', w, list)); };
+      hang.onclick = () => {
+        const w = input.value.trim(); if (!w) return;
+        try { localStorage.setItem('tfp-wishes', JSON.stringify([w, ...load()].slice(0, 6))); } catch { return tfpTapFx.toast('Could not save the wish'); }
+        input.value = ''; draw(); tfpTapFx.burst(hang, ['❀', '✿']);
+      };
+      draw();
+    },
+    'Astral Observatory'() {
+      const note = el('p', 'Tap the stars in order, 1 to 7.'), sky = el('div'); sky.className = 'sky';
+      sky.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline/></svg>';
+      const line = sky.querySelector('polyline'), pts = [];
+      [[12, 70], [28, 40], [45, 55], [52, 18], [68, 42], [88, 25], [80, 78]].forEach(([x, y], i) => {
+        const b = el('button', i + 1, sky); b.style.left = x + '%'; b.style.top = y + '%';
+        b.onclick = () => {
+          if (i !== pts.length) return;
+          pts.push(x + ',' + y); b.disabled = true; line.setAttribute('points', pts.join(' '));
+          if (pts.length === 7) note.textContent = 'Constellation found: The Gambler’s Crown.';
+        };
+      });
+    },
+    'Spirit Plush'() {
+      const note = el('p', 'A small rabbit plush. It looks like it has been waiting.');
+      const hug = el('button', 'Hug the plush'); let n = 0;
+      hug.onclick = () => {
+        const lines = ['It is warm. That is strange.', 'One ear flops onto your hand.', 'You hear a tiny sigh.', 'It hugs back. Do not think about it.'];
+        note.textContent = `${lines[Math.min(n++, 3)]} (Hugs: ${n})`; tfpTapFx.burst(hug, ['♥']);
+      };
+    },
+    'Gramophone'() {
+      // add more records here: ['Name shown', 'file.mp3']
+      const tracks = [['Main theme', 'tfp-ost.mp3?v=10'], ['Lobby', 'tfp-lobby.mp3'],
+        ['Rock mix', 'tfp-ost-rock.mp3'], ['Kitty’s Shop', 'TFP_Kitty_s_Shop_OST.mp3']];
+      const disc = el('div'); disc.className = 'disc';
+      const note = el('p', 'Pick a record.'); note.setAttribute('aria-live', 'polite');
+      const player = new Audio(); player.loop = true; player.volume = .5;
+      const wasPlaying = !ost.paused;
+      let current = null;
+      const rest = () => {
+        player.pause(); disc.classList.remove('spin');
+        if (current) current.b.textContent = '▶ ' + current.name;
+        current = null;
+      };
+      tracks.forEach(([name, file]) => {
+        const b = el('button', '▶ ' + name);
+        b.onclick = async () => {
+          if (current?.b === b) { rest(); note.textContent = 'Pick a record.'; return; }
+          rest();
+          if (ost.muted) { note.textContent = 'Unmute the game first.'; return; }
+          ost.pause(); current = { b, name }; player.src = file;
+          try {
+            await player.play();
+            if (current?.b !== b) return;
+            b.textContent = '■ ' + name; disc.classList.add('spin'); note.textContent = 'Now spinning: ' + name;
+          } catch (e) {
+            if (e.name === 'AbortError') return;
+            rest(); note.textContent = 'That record would not play. Check that ' + file.split('?')[0] + ' is in the game folder.';
+          }
+        };
+      });
+      cleanup = () => { rest(); if (wasPlaying) music(); };
+    },
+    'The Spirit Circle'() {
+      el('p', 'Ask the spirits a yes or no question.');
+      const input = el('input'); input.maxLength = 120; input.placeholder = 'Will I win tonight?'; input.setAttribute('aria-label', 'Your question');
+      const ask = el('button', 'Ask'), answer = el('p'); answer.setAttribute('aria-live', 'polite');
+      ask.onclick = () => {
+        if (!input.value.trim()) return;
+        answer.textContent = any(['Yes. The candles agree.', 'No. Sit this one out.', 'Ask again when she is not listening.',
+          'Yes, but it will cost you.', 'The spirits are laughing. That means no.', 'Only if you are brave.']);
+        tfpTapFx.burst(ask, ['✧']);
+      };
+    },
+    'Memory Table'() {
+      const note = el('p', 'Match all 6 pairs.'), grid = el('div'); grid.className = 'pairs';
+      const faces = ['Violet', 'Bone', 'Ash', 'Rose', 'Akira', 'Kitty'];
+      const deck = [...faces, ...faces];
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      let first = null, wait = false, found = 0, tries = 0, timer;
+      deck.forEach(face => {
+        const b = el('button', '?', grid);
+        b.onclick = () => {
+          if (wait || b === first?.b || b.disabled) return;
+          b.textContent = face;
+          if (!first) { first = { b, face }; return; }
+          const a = first; first = null; tries++;
+          if (a.face === face) {
+            a.b.disabled = b.disabled = true;
+            if (++found === 6) note.textContent = `All matched in ${tries} tries.`;
+          } else { wait = true; timer = setTimeout(() => { a.b.textContent = b.textContent = '?'; wait = false; }, 800); }
+        };
+      });
+      cleanup = () => clearTimeout(timer);
+    }
+  };
+  const open = name => {
+    close(); title.textContent = name; body.textContent = '';
+    spots[name](); panel.hidden = false; shut.focus();
+  };
 
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fade = (from, to, ms) => dark.animate([{ opacity: from }, { opacity: to }], { duration: ms, fill: 'forwards' }).finished;

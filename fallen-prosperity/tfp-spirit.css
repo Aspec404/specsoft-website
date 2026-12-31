@@ -7,3 +7,23 @@
 .spirit-spot:focus-visible{background:#a855f766;box-shadow:0 0 20px var(--neon)}
 #spirit-back{position:fixed;left:12px;top:12px;z-index:1;min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid #c79bff;background:#160d20dd;color:#f1e6ff}
 #walk-dark{position:fixed;inset:0;z-index:45;background:#12061f;pointer-events:none;opacity:0}
+#spirit-panel{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:16px;background:#000a}
+#spirit-panel[hidden]{display:none}
+#spirit-panel section{width:min(360px,100%);max-height:85dvh;overflow:auto;padding:18px;text-align:center;background:#160d20;color:#f1e6ff;border:2px solid #c79bff;border-radius:14px}
+#spirit-panel h2{margin:0}
+#spirit-panel section>div{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0}
+#spirit-panel p{margin:4px 0}
+#spirit-panel input{width:100%;box-sizing:border-box;padding:10px;font:1rem 'Chakra Petch',sans-serif;background:#08060d;color:#f1e6ff;border:1px solid #a855f7;border-radius:8px}
+#spirit-panel ul{margin:0;padding:0;list-style:none;overflow-wrap:anywhere;width:100%}
+#spirit-panel li,#spirit-panel .memory{width:100%;box-sizing:border-box;margin:3px 0;padding:8px;border:1px solid #a855f7;border-radius:8px}
+#spirit-panel .sealed{opacity:.5;border-style:dashed}
+#spirit-panel .sky{position:relative;display:block;width:100%;height:220px;background:#08060d;border-radius:10px}
+.sky svg{position:absolute;inset:0;width:100%;height:100%}
+.sky polyline{fill:none;stroke:#c79bff;stroke-width:.8}
+#spirit-panel .sky button{position:absolute;translate:-50% -50%;width:36px;height:36px;padding:0;border-radius:50%}
+#spirit-panel .pairs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+#spirit-panel .pairs button{width:100%;min-height:64px;padding:4px}
+#spirit-panel .disc{width:120px;height:120px;margin:0;border-radius:50%;background:radial-gradient(circle,#a855f7 0 16%,#0000 17%),conic-gradient(#000,#3a2a4d,#000 50%,#3a2a4d,#000)}
+.disc.spin{animation:disc-spin 2s linear infinite}
+@keyframes disc-spin{to{rotate:1turn}}
+@media (prefers-reduced-motion:reduce){.disc.spin{animation:none}}

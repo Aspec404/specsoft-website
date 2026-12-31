@@ -196,6 +196,23 @@
   option('Just... nevermind', () => goPov(false));
   kitty.onclick = () => { if (!busy && !patting && form.hidden) talk(...POKES[pokes++ % POKES.length]); };
 
+  // Her theme plays inside the store, in place of the main OST. Follows the game's mute and volume
+  const theme = new Audio('TFP_Kitty_s_Shop_OST.mp3');
+  theme.loop = true; theme.preload = 'none';
+  const match = () => { theme.muted = ost.muted; theme.volume = ost.volume; };
+  ost.addEventListener('volumechange', match);
+  ost.addEventListener('play', () => { if (!pov.hidden && !theme.error) ost.pause(); });
+  let resume = false;
+  const playTheme = () => { match(); theme.play().catch(e => { if (e.name !== 'AbortError' && !pov.hidden) { console.log('Kitty theme failed:', e); music(); } }); };
+  function tune(open) {
+    if (open) { resume = !ost.paused; ost.pause(); theme.currentTime = 0; playTheme(); }
+    else { theme.pause(); if (resume) music(); }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (pov.hidden) return;
+    if (document.hidden) theme.pause(); else playTheme();
+  });
+
   function goPov(open) {
     clearTimeout(timer);
     setPat(false);
@@ -203,6 +220,7 @@
     busy = call.disabled = false;
     side.inert = open;
     pov.hidden = !open;
+    tune(open);
     chatting(false);
     if (open) talk('happy', "Wewcome to Kitty's Stowe! Niyce to see you hwere!");
     else line.textContent = '';
