@@ -1,0 +1,48 @@
+/* Mimi's card guide. Load after tfp-cards.css */
+.wk{box-sizing:border-box;width:min(760px,96vw);max-height:92dvh;padding:12px;color:#fff;background:radial-gradient(120% 60% at 50% 0,#4c1d95,#0000 70%),#08060d;border:2px solid #c79bff;border-radius:18px;font-family:'Chakra Petch',sans-serif}
+.wk[open]{display:flex;flex-direction:column;gap:10px}
+.wk::backdrop{background:#000b}
+.wk header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0}
+.wk h2{margin:0;font-size:1.15rem}
+.wk nav{display:flex;flex-wrap:wrap;gap:6px}
+.wk nav button,.wk .wk-x{font:600 14px 'Chakra Petch',sans-serif;color:#fff;background:#120a1e;border:1.5px solid #d9c8f0;border-radius:99px;padding:7px 12px;cursor:pointer}
+.wk nav button[aria-pressed=true]{background:#7e3bc4}
+.wk-body{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;overflow:auto;min-height:0;padding:8px 2px}
+.wk-hint{width:100%;margin:0;text-align:center;color:#d8a8ff}
+.wk-card{flex:none;width:136px;height:216px;padding:0;background:none;border:0;color:#fff;font:inherit;cursor:pointer;perspective:700px}
+.wk-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.wk-card.flipped .wk-in{transform:rotateX(var(--rx,0deg)) rotateY(calc(180deg + var(--ry,0deg)))}
+.wk-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.wk .wk-face .card{position:relative;inset:auto;flex:none;display:grid;place-items:center;width:128px;height:186px;margin:0;padding:0;translate:none;transform:none;zoom:1;box-shadow:0 10px 20px -6px var(--a),0 0 14px var(--a)}
+.wk .wk-face .card span{display:grid;place-items:center;border-radius:8px;font-size:2.8rem}
+.wk .wk-face .card span.long{font-size:1.05rem}
+.wk-name{font-size:.85rem}
+.wk-rear{box-sizing:border-box;justify-content:center;padding:12px;transform:rotateY(180deg);background:#160c26;border:2px solid #c79bff;border-radius:12px;text-align:center}
+.wk-rear p{margin:0;font-size:.85rem;line-height:1.35}
+.wk section{display:flex;gap:12px;width:100%;padding:8px 12px;box-sizing:border-box;border-bottom:1px solid #c79bff55}
+.wk section i{font-style:normal;font-size:1.6rem}
+.wk section p{margin:2px 0 0}
+@media (prefers-reduced-motion:no-preference){.wk-in{transition:transform .35s}}
+.wk-body .wk-card{margin-top:6px}
+.wk-icon{position:absolute;top:-6px;right:0;z-index:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#08060d;border:2px solid #c79bff;box-shadow:0 0 12px #a855f7;font-style:normal}
+@media (prefers-reduced-motion:no-preference){
+  .wk-card{animation:wk-float 3.6s ease-in-out var(--d,0s) infinite}
+  @keyframes wk-float{0%,100%{transform:perspective(700px) translateY(0) rotateY(-14deg) rotateX(5deg)}50%{transform:perspective(700px) translateY(-9px) rotateY(14deg) rotateX(-3deg)}}
+}
+/* undo the game's global dialog styles inside the guide */
+dialog.wk{border-image:none;background-color:#08060d;color:#fff}
+.wk div{margin-top:0;gap:8px}
+.wk .wk-body{gap:14px}
+.wk div.wk-in{display:block}
+.wk button{border-image:none;min-height:0}
+.wk .wk-card{padding:0;border:0;background:none}
+.wk .card em{font-style:normal}
+.wk .wk-fate{position:relative;flex:none;width:128px;height:186px;animation:none}
+.wk .wk-fate span{animation:none}
+.wk .wk-fate .void{display:none}
+.wk .wk-fate svg{width:82%}
+.wk .wk-card.flipped{animation:none}
+.wk .wk-face .card{grid-template:100%/100%}
+.wk-art{height:186px;width:128px;object-fit:contain;filter:drop-shadow(0 0 10px #a855f7)}
+.wk-svg{width:20px;height:20px;fill:none;stroke:#e9d5ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wk section i .wk-svg{width:28px;height:28px}

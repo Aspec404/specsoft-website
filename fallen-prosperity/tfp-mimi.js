@@ -44,7 +44,9 @@
   const meter = el('div', { id: 'mimi-bond', hidden: true, innerHTML: '<img src="tfp-bond-heart.webp" alt=""><div><i></i><span></span></div>' }, bar);
   const bondOf = m => m.bond || 1;
   const addBond = (m, n) => { m.bond = Math.min(100, Math.max(1, bondOf(m) + n)); showBond(m); };
+  let lastBond = 1;
   function showBond(m) {
+    lastBond = bondOf(m);
     meter.hidden = false;
     meter.querySelector('i').style.width = bondOf(m) * .84 + '%';
     meter.querySelector('span').textContent = `Bond ${bondOf(m)}/100`;
@@ -126,7 +128,7 @@
       ['sleepy', 'Mm... I was not napping. I was resting my eyes professionally.']
     ]), service);
   }
-  const service = () => options([['Buy a drink', drinks], ['Ask Mimi', ask], ['Game wiki', () => say('cheer', 'Wiki time! What should I explain?', wiki)], ['Goodbye', bye]]);
+  const service = () => options([['Buy a drink', () => drinks()], ['Ask Mimi', ask], ['Game wiki', () => say('cheer', 'Wiki time! What should I explain?', wiki)], ['Goodbye', bye]]);
   const bye = () => say(...pick([
     ['content', 'Take care out there. My counter is always warm for you.'],
     ['happy', 'Bye bye! Eat something proper, okay?'],
@@ -137,19 +139,62 @@
     stroll(true, main);
   });
 
+  // [name, price, mood, line, what it does, why not (empty when you can), effect, icon]
   const DRINKS = [
-    ['Special Drink', '50', 'happy', 'My special! I put a little extra care in this one.'],
-    ['Memory Tea', '50', 'content', 'Memory Tea. Sip slowly, some things come back gently.'],
-    ['Void Soda', '40', 'surprised', 'Void Soda! It fizzes even when the glass is empty.'],
-    ['Rabbit Latte', '45', 'cheer', 'Rabbit Latte! Please look at the foam before you drink it.'],
-    ['Mystery Drink', '???', 'wink', 'Mystery Drink. No peeking, and no complaining.']
+    ['Special Drink', 50, 'happy', 'My special! All your souls, warm and full again.', 'Refills all your souls.',
+      () => losses > 0 ? '' : 'Your souls are already full.', () => { losses = 0; }, 'cross'],
+    ['Memory Tea', 50, 'content', 'Memory Tea. Sip slowly... you can almost hear her thinking.', 'The Mind for 3 rounds.',
+      () => mind >= 3 ? 'You are still reading her.' : '', () => { mind = 3; }, 'mind'],
+    ['Void Soda', 40, 'surprised', 'Void Soda! It fizzes those Ice Pick holes right away.', 'Heals your Ice Pick wounds.',
+      () => picks > 0 ? '' : 'You have no Ice Pick wounds.', () => { picks = 0; }, 'boba'],
+    ['Rabbit Latte', 45, 'cheer', 'Rabbit Latte! There is a Skip Pass under the saucer. Shh.', 'Comes with 1 Skip Pass.',
+      () => '', () => tfpGrant('pass'), 'pass'],
+    ['Mystery Drink', 35, 'wink', 'Mystery Drink. No peeking... check what came with it!', 'Comes with a random tool.',
+      () => '', () => { const k = pick(Object.keys(TFP_TOOLS)); tfpGrant(k); return TFP_TOOLS[k][0]; }, 'candy']
   ];
-  function drinks() {
-    say('wondering', 'What would you like? Tonight it is on the house.', () => options([
-      ...DRINKS.map(([name, price, mood, line]) =>
-        [`${name} (${price})`, () => say(mood, line, service)]),
-      ['Back', service]
-    ]));
+  const counterMenu = el('dialog', { id: 'mbar' }, document.body);
+  const price = cost => lastBond >= 50 ? Math.round(cost * .8) : cost; // close friends get 20% off
+  function drinks(note = '') {
+    menu.replaceChildren();
+    box.hidden = true;
+    const now = visit;
+    const head = el('div', { className: 'head' }, counterMenu);
+    counterMenu.replaceChildren(head);
+    el('h2', { textContent: 'Mimi’s bar' }, head);
+    el('b', { textContent: `${coins.toLocaleString()} Soul Coins` }, head);
+    const x = el('button', { type: 'button', className: 'x', onclick: () => counterMenu.close() }, head);
+    x.setAttribute('aria-label', 'Close');
+    el('p', { textContent: note || (lastBond >= 50 ? 'Friend discount: 20% off.' : 'Reach bond 50 for 20% off.') }, counterMenu);
+    const list = el('ul', {}, counterMenu);
+    let chosen = null;
+    DRINKS.forEach(drink => {
+      const [name, cost, , , about, why, , icon] = drink;
+      const li = el('li', {}, list);
+      el('img', { src: window.TFP_ICONS?.[icon] || '', alt: '' }, li);
+      el('b', { textContent: name }, li);
+      el('small', { textContent: about }, li);
+      el('button', { type: 'button', textContent: `Drink ${price(cost)}`, onclick: () => {
+        const no = why() || (coins < price(cost) ? 'Not enough Soul Coins.' : '');
+        if (no) return drinks(no);
+        chosen = drink;
+        counterMenu.close();
+      } }, li);
+    });
+    counterMenu.onclose = () => {
+      if (now !== visit) return;
+      if (!chosen) return say('wondering', 'Maybe later, then?', service);
+      serve(chosen);
+    };
+    if (!counterMenu.open) counterMenu.showModal();
+  }
+  function serve([name, cost, mood, line, , , effect]) {
+    coins -= price(cost);
+    const got = effect();
+    if (started) render();
+    const full = typeof got === 'string' ? `${line} You got a ${got}!` : line;
+    note(`(I bought your ${name})`, full).then(loadBond); // a drink also warms the bond
+    say(mood, full, service);
+    if (!still.matches) mimi.animate({ scale: ['1 1', '1.03 .96', '.99 1.02', '1 1'] }, { duration: 500, easing: 'ease-out' });
   }
 
   const TOPICS = {
@@ -195,7 +240,15 @@
     'Levels and souls': 'There are twenty levels, and later ones need more wins. You have three souls, refilled by each win. Lose all three and you go back to level one, unless a Revival Cross saves you.',
     'Shop items': 'Ice Pick costs 40 and gives you five new cards, but the third in one round kills you! The Eye costs 25 and shows her hand. The Mind costs 30 and shows her next move. Revival Cross costs 100.'
   };
+  WIKI['My drinks'] = 'Special Drink refills souls. Memory Tea gives you The Mind. Void Soda heals Ice Pick wounds. Rabbit Latte has a Skip Pass. Mystery Drink has a random tool.';
+  // loads the guide files by itself if the HTML does not have them
+  function openGuide() {
+    if (window.TFPWiki) return window.TFPWiki.open();
+    if (!document.querySelector('link[href*="tfp-wiki.css"]')) el('link', { rel: 'stylesheet', href: 'tfp-wiki.css' }, document.head);
+    el('script', { src: 'tfp-wiki.js', onload: () => window.TFPWiki.open(), onerror: () => say('scared', 'I cannot find tfp-wiki.js. Is it in the game folder?', wiki) }, document.head);
+  }
   const wiki = () => options([
+    ['Card guide', () => { openGuide(); wiki(); }],
     ...Object.entries(WIKI).map(([title, line]) => [title, () => say('happy', line, wiki)]),
     ['Back', service]
   ]);

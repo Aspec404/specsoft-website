@@ -36,7 +36,7 @@
   const mood = name => { img.src = `kitty-expressions/tfp-kitty-${name}.webp?v=3`; };
   mood('neutral');
   const talk = (name, text) => { mood(name); who.hidden = false; line.textContent = text; };
-  const POKES = [['happy', 'Hewwo!! Niyce to see you hwere!'], ['shock', 'Eep!! You poked mwee!'], ['boba', 'Mmm, boba bweak. Wan some? Buy youw own!'],
+  const POKES = [['happy', 'Hewwo!! Niyce to see you hwere!'], ['shock', 'Eep!! You poked mwee!'], ['smug', 'My weaw name is Katty, but evewyone cawws mwee Kitty~'], ['boba', 'Mmm, boba bweak. Wan some? Buy youw own!'],
     ['smug', "I'm Akiwa's favowite kitty, you knyow."], ['peace', 'Peace and dweals, nyaa~'], ['grumpy', 'No touchy the mewchandise. Ow the shopkeepew!']];
   let pokes = 0, busy = false, visit = 0;
   const vn = make('div', { className: 'vn' }, pov);
@@ -48,15 +48,93 @@
   const option = (text, onclick) => make('button', { type: 'button', textContent: text, onclick }, menu);
   let timer;
 
+  // Head pats: while patting, the glove is your cursor. It glides after the pointer and she squishes as you stroke
+  const hand = make('img', { className: 'pat-hand', src: 'tfp-hand-reach.webp', alt: '', hidden: true }, pov);
+  const PATS = [['love', 'Hehe~ mowe head pats, pwease!'], ['shy', 'O-ohh... that feews weawwy niyce...'], ['happy', 'Puwww~ You\'we good at this, nyaa!'],
+    ['smug', 'Of couwse you want to pat mwee. I\'m adowable.']];
+  let pats = 0, patting = false, frame = 0, to = null, pos, squish = 0, stroked = 0, last = 0;
+  function glide(time) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dt = Math.min(64, time - (last || time)); last = time;
+    if (to) {
+      pos ||= { ...to };
+      const ease = still ? 1 : 1 - Math.exp(-dt / 55); // same glide on 60 and 120 Hz screens
+      const dx = (to.x - pos.x) * ease, dy = (to.y - pos.y) * ease;
+      pos.x += dx; pos.y += dy;
+      const r = kitty.getBoundingClientRect();
+      const on = pos.x > r.left && pos.x < r.right && pos.y > r.top - r.height * .15 && pos.y < r.top + r.height * .6;
+      const moved = on ? Math.hypot(dx, dy) : 0;
+      squish += (Math.min(1, moved / 6) - squish) * (1 - Math.exp(-dt / 110));
+      const w = Math.round(r.width * .62) + 'px';
+      if (hand.style.width !== w) hand.style.width = w;
+      hand.style.transform = `translate3d(${pos.x}px,${pos.y}px,0) translate(-50%,-50%) rotate(${-40 + (still ? 0 : Math.max(-14, Math.min(14, dx * 1.4)))}deg)`;
+      if (!still) img.style.scale = `${1 + .05 * squish} ${1 - .07 * squish}`;
+      const before = stroked;
+      stroked += moved;
+      if (moved && (!before || Math.floor(before / 700) < Math.floor(stroked / 700))) talk(...PATS[pats++ % PATS.length]);
+    }
+    hand.hidden = !to;
+    const resting = !to || (Math.hypot(to.x - pos.x, to.y - pos.y) < .3 && squish < .01);
+    if (resting) { frame = last = 0; img.style.scale = ''; } else frame = requestAnimationFrame(glide);
+  }
+  function setPat(on) {
+    cancelAnimationFrame(frame);
+    patting = on; to = pos = null; squish = stroked = last = 0;
+    hand.hidden = true; img.style.scale = '';
+    pov.classList.toggle('patting', on);
+    patButton.textContent = on ? 'Stop patting' : 'Pat Kitty';
+    if (on) { talk('shy', 'Head pats?! Otay... move youw hand ovew my head.'); }
+    else frame = 0;
+  }
+  const follow = e => {
+    if (!patting) return;
+    to = e.target.closest('.vn') ? (pos = null) : { x: e.clientX, y: e.clientY };
+    if (!to) hand.hidden = true;
+    else frame ||= requestAnimationFrame(glide);
+  };
+  pov.addEventListener('pointermove', follow);
+  pov.addEventListener('pointerdown', follow);
+  pov.addEventListener('pointerleave', () => { to = pos = null; });
+
+  // Gifts are bought in the shop window (tfp-shop.js) and given back to her here
+  const owned = () => { try { return JSON.parse(localStorage.getItem('tfp-gifts')) || {}; } catch { return {}; } };
+  const keep = bag => { try { localStorage.setItem('tfp-gifts', JSON.stringify(bag)); return true; } catch { return false; } };
+  // She only takes 3 gifts a day, wears one crown ever, and notices repeats
+  const diary = () => {
+    let d = {};
+    try { d = JSON.parse(localStorage.getItem('tfp-kitty-day')) || {}; } catch {}
+    const day = new Date().toDateString();
+    return d.day === day ? d : { day, n: 0, last: '', crowned: d.crowned };
+  };
+  async function give() {
+    if (busy) return;
+    setPat(false);
+    if (diary().n >= 3) return talk('sigh', 'Mwe tummy and pockets awe fuww... come back tomowwow~');
+    const bag = owned(), have = Object.keys(TFP_GIFTS).filter(k => bag[k] > 0);
+    if (!have.length) return talk('sad', 'You don\'t have any gifts yet... buy one fwom mwee?');
+    const now = visit;
+    const key = await ask('Give Kitty a gift', [...have.map(k => [`${TFP_GIFTS[k][0]} (${bag[k]})`, k]), ['Cancel', null]]);
+    if (!key || now !== visit) return;
+    const d = diary();
+    if (key === 'crown' && d.crowned) return talk('smug', 'I awweady have a cwown, siwwy. Keep dat one.');
+    bag[key]--;
+    if (!keep(bag)) return;
+    const repeat = d.last === key && key !== 'fish';
+    d.n++; d.last = key; d.crowned ||= key === 'crown';
+    try { localStorage.setItem('tfp-kitty-day', JSON.stringify(d)); } catch {}
+    if (d.n === 3 && window.tfpGrant?.('charm')) return talk('love', `${TFP_GIFTS[key][2]} Hewe, a Souw Chawm fow being niyce!`);
+    if (repeat) return talk('question', 'Dat again?? You bought it fwom MY stowe, twice... I\'ww take it, tho.');
+    talk(key === 'fish' ? 'excited' : 'love', d.n === 1 ? `Wait, dat's fwom MY stowe! ...${TFP_GIFTS[key][2]}` : TFP_GIFTS[key][2]);
+  }
+
   const call = option('Buy something', async () => {
     const now = visit;
+    setPat(false);
     busy = call.disabled = true;
     talk('excited', 'Cowing! Wemme open the shop fow youu!');
     await new Promise(done => { timer = setTimeout(done, 1600); });
     if (now !== visit) return;
-    const before = coins;
-    await openShop();
-    if (coins < before) talk('love', 'Thaynk youu sou muchh! I apprecite it, and it\'s niyce to see you hwere!');
+    if (await openShop()) talk('love', 'Thaynk youu sou muchh! I apprecite it, and it\'s niyce to see you hwere!');
     else talk('sad', 'No shopping?... Otay, come back soon, pwease.');
     busy = call.disabled = false;
   });
@@ -75,7 +153,7 @@
     input.value = '';
     if (on) { talk('excited', 'Yay, chit chat!! Teww me anything!'); input.focus(); }
   }
-  option('Chat freely with Kitty', () => { if (!busy) chatting(true); });
+  option('Chat freely with Kitty', () => { if (!busy) { setPat(false); chatting(true); } });
 
   form.onsubmit = async e => {
     e.preventDefault();
@@ -113,11 +191,14 @@
       if (!gone()) { input.value = message; talk('sad', '(Could not reach Kitty. Try again.)'); }
     } finally { waiting = false; }
   };
+  const patButton = option('Pat Kitty', () => { if (!busy) setPat(!patting); });
+  option('Give a gift', give);
   option('Just... nevermind', () => goPov(false));
-  kitty.onclick = () => { if (!busy && form.hidden) talk(...POKES[pokes++ % POKES.length]); };
+  kitty.onclick = () => { if (!busy && !patting && form.hidden) talk(...POKES[pokes++ % POKES.length]); };
 
   function goPov(open) {
     clearTimeout(timer);
+    setPat(false);
     visit++;
     busy = call.disabled = false;
     side.inert = open;
@@ -170,7 +251,7 @@
     if (waiting) return;
     requestAnimationFrame(() => {
       for (const room of [side, bar, pov]) {
-        if (room.hidden) continue;
+        if (room.hidden || room.classList.contains('patting')) continue;
         room.style.setProperty('--px', (drift.clientX / innerWidth - .5) * 32 + 'px');
         room.style.setProperty('--py', (drift.clientY / innerHeight - .5) * 20 + 'px');
       }
