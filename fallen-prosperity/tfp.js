@@ -41,7 +41,11 @@ const FACE_OF = Object.fromEntries(Object.entries(FACES).flatMap(([face, says]) 
 let idle;
 [...new Set([...Object.values(MOODS).flat(), ...Object.keys(FACES)])].forEach(m => { new Image().src = `tfp-akira-${m}.webp?v=2`; }); // preload
 const DECEPTION = { pick: ['⛏', 'Ice Pick', 40], eye: ['👁', 'The Eye', 25], mind: ['✦', 'The Mind', 30] };
-let played = [], coins = 50, inv = { pick: 1, eye: 1, mind: 1 }, started = false, seeing = false, mind = 0, picks = 0;
+let played = [], coins = 50, inv = { pick: 1, eye: 1, mind: 1 }, started = false, seeing = false, mind = 0;
+// Ice Pick lives carry across rounds and reloads. Only dying refills them
+let picks = 0;
+try { picks = Math.min(2, Number(localStorage.getItem('tfp-picks')) || 0); } catch {}
+const setPicks = n => { picks = n; try { localStorage.setItem('tfp-picks', n); } catch {} };
 const pick = a => a[Math.random() * a.length | 0];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -315,7 +319,7 @@ function render() {
   clearTimeout(idle); // she naps if you take too long
   if (!busy && !document.body.classList.contains('lobby')) idle = setTimeout(() => bark('idle'), 30000);
   const [limit] = tier();
-  $('stats').textContent = `Level ${level} of 20${need() > 1 ? `   ★ ${wins}/${need()}` : ''}${cross ? `   ✝ ${cross}` : ''}   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}`;
+  $('stats').textContent = `Level ${level} of 20${need() > 1 ? `   ★ ${wins}/${need()}` : ''}${cross ? `   ✝ ${cross}` : ''}   Coins ${coins}   Souls left: ${'♥'.repeat(3 - losses)}   Pick lives: ${3 - picks}`;
   $('count').textContent = `Your hand: ${you.length} / ${limit}`;
   $('foe').replaceChildren(...akira.map(c => seeing ? face(c) : document.createElement('i')));
   $('foe').title = `Akira holds ${akira.length} cards`;
@@ -447,7 +451,7 @@ const luckyDraw = () => {
 };
 // you lost everything: a Revival Cross shatters to save you, or it is back to level 1
 async function fall(title) {
-  losses = 0;
+  losses = 0; setPicks(0);
   if (cross > 0) {
     cross--;
     window.cloudWallet?.('use', 'cross');
@@ -612,7 +616,8 @@ async function deceive(key) {
   inv[key]--;
   window.cloudWallet?.('use', key);
   if (key === 'pick') await window.pickStab?.();
-  if (key === 'pick' && ++picks === 3) {
+  if (key === 'pick') setPicks(picks + 1);
+  if (key === 'pick' && picks === 3) {
     bark('iceDeath');
     await wait(2000);
     await fall('The Ice Pick took you'); return start();
@@ -672,7 +677,7 @@ function start() {
   do topCard = draw(); while (!/^\d$/.test(topCard.v));
   pool = poolMax(); placed = 0;
   played = []; place(topCard);
-  color = topCard.c; stack = 0; busy = false; mind = 0; picks = 0;
+  color = topCard.c; stack = 0; busy = false; mind = 0;
   shouted = { you: false, akira: false };
   bonus = 0; lacks = null;
   $('uno').hidden = true;

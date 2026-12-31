@@ -23,7 +23,17 @@
 #spirit-panel .sky button{position:absolute;translate:-50% -50%;width:36px;height:36px;padding:0;border-radius:50%}
 #spirit-panel .pairs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
 #spirit-panel .pairs button{width:100%;min-height:64px;padding:4px}
-#spirit-panel .disc{width:120px;height:120px;margin:0;border-radius:50%;background:radial-gradient(circle,#a855f7 0 16%,#0000 17%),conic-gradient(#000,#3a2a4d,#000 50%,#3a2a4d,#000)}
-.disc.spin{animation:disc-spin 2s linear infinite}
-@keyframes disc-spin{to{rotate:1turn}}
-@media (prefers-reduced-motion:reduce){.disc.spin{animation:none}}
+/* record player. gp- names so other stylesheets leave it alone */
+#spirit-panel .gp-record{flex:none;width:144px;height:144px;margin:4px 0;border-radius:50%;background:radial-gradient(circle,#f1e6ff 0 3px,#0000 4px),radial-gradient(circle,#a855f7 0 30%,#0000 31%),conic-gradient(#0000,#ffffff26 8%,#0000 18% 50%,#ffffff26 58%,#0000 68%),repeating-radial-gradient(circle,#0b0710 0 2px,#21162c 3px 4px);box-shadow:0 0 0 4px #2b1b3d,0 8px 20px #000a;transition:box-shadow .3s}
+#spirit-panel .gp-record.gp-on{animation:gp-turn 2s linear infinite;box-shadow:0 0 0 4px #a855f7,0 0 26px #a855f7}
+#spirit-panel .gp-title{font-weight:700;font-size:1.05rem}
+#spirit-panel .gp-bar{display:block;width:100%;height:4px;margin:0;border-radius:4px;background:#ffffff1f;overflow:hidden}
+#spirit-panel .gp-bar div{width:0;height:100%;margin:0;background:#c79bff}
+#spirit-panel .gp-list{display:flex;flex-direction:column;gap:6px;width:100%;margin:4px 0 0}
+#spirit-panel .gp-list button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin:0;padding:0 14px;border:1px solid #ffffff1f;border-image:none;border-radius:10px;background:#ffffff0a;color:#f1e6ff;font:600 .95rem 'Chakra Petch',sans-serif}
+#spirit-panel .gp-list button:hover{border-color:#a855f7}
+#spirit-panel .gp-list button[aria-pressed=true]{background:#a855f733;border-color:#c79bff}
+#spirit-panel .gp-list small{opacity:.65;font-variant-numeric:tabular-nums}
+@keyframes gp-turn{to{rotate:1turn}}
+@media (prefers-reduced-motion:reduce){#spirit-panel .gp-record.gp-on{animation:none}}
+@media (max-height:560px){#spirit-panel .gp-record{width:90px;height:90px}}

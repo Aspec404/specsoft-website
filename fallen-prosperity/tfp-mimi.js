@@ -128,7 +128,7 @@
       ['sleepy', 'Mm... I was not napping. I was resting my eyes professionally.']
     ]), service);
   }
-  const service = () => options([['Buy a drink', () => drinks()], ['Ask Mimi', ask], ['Game wiki', () => say('cheer', 'Wiki time! What should I explain?', wiki)], ['Goodbye', bye]]);
+  const service = () => options([['Buy a drink', () => drinks()], ['Ask Mimi', ask], ['Play cards', () => playCards()], ['Game wiki', () => say('cheer', 'Wiki time! What should I explain?', wiki)], ['Goodbye', bye]]);
   const bye = () => say(...pick([
     ['content', 'Take care out there. My counter is always warm for you.'],
     ['happy', 'Bye bye! Eat something proper, okay?'],
@@ -241,6 +241,14 @@
     'Shop items': 'Ice Pick costs 40 and gives you five new cards, but the third in one round kills you! The Eye costs 25 and shows her hand. The Mind costs 30 and shows her next move. Revival Cross costs 100.'
   };
   WIKI['My drinks'] = 'Special Drink refills souls. Memory Tea gives you The Mind. Void Soda heals Ice Pick wounds. Rabbit Latte has a Skip Pass. Mystery Drink has a random tool.';
+  function playCards() {
+    menu.replaceChildren();
+    box.hidden = true;
+    const start = () => window.TFPMimiCards.open(DIR, () => say('happy', 'That was fun! Come practice with me anytime.', service));
+    if (window.TFPMimiCards) return start();
+    el('link', { rel: 'stylesheet', href: 'tfp-mimi-cards.css?v=2' }, document.head);
+    el('script', { src: 'tfp-mimi-cards.js?v=2', onload: start, onerror: () => say('scared', 'I cannot find tfp-mimi-cards.js. Is it in the game folder?', service) }, document.head);
+  }
   // loads the guide files by itself if the HTML does not have them
   function openGuide() {
     if (window.TFPWiki) return window.TFPWiki.open();

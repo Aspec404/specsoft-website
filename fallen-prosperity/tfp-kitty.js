@@ -201,12 +201,24 @@
   theme.loop = true; theme.preload = 'none';
   const match = () => { theme.muted = ost.muted; theme.volume = ost.volume; };
   ost.addEventListener('volumechange', match);
-  ost.addEventListener('play', () => { if (!pov.hidden && !theme.error) ost.pause(); });
-  let resume = false;
-  const playTheme = () => { match(); theme.play().catch(e => { if (e.name !== 'AbortError' && !pov.hidden) { console.log('Kitty theme failed:', e); music(); } }); };
+  // Silence every other looping track in here, whichever script started it
+  const loops = new Set([ost]), held = new Set();
+  const realPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this !== theme && this.loop) {
+      loops.add(this);
+      if (!pov.hidden && !theme.error) { held.add(this); return Promise.resolve(); }
+    }
+    return realPlay.call(this);
+  };
+  const playTheme = () => { match(); theme.play().catch(e => { if (e.name !== 'AbortError') console.log('Kitty theme failed:', e); }); };
+  theme.addEventListener('error', () => { if (!pov.hidden) release(); });
+  const release = () => { held.forEach(a => realPlay.call(a).catch(() => {})); held.clear(); };
   function tune(open) {
-    if (open) { resume = !ost.paused; ost.pause(); theme.currentTime = 0; playTheme(); }
-    else { theme.pause(); if (resume) music(); }
+    if (open) {
+      loops.forEach(a => { if (!a.paused) { held.add(a); a.pause(); } });
+      theme.currentTime = 0; playTheme();
+    } else { theme.pause(); release(); }
   }
   document.addEventListener('visibilitychange', () => {
     if (pov.hidden) return;

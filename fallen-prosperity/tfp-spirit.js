@@ -91,33 +91,37 @@
       };
     },
     'Gramophone'() {
-      // add more records here: ['Name shown', 'file.mp3']
-      const tracks = [['Main theme', 'tfp-ost.mp3?v=10'], ['Lobby', 'tfp-lobby.mp3'],
-        ['Rock mix', 'tfp-ost-rock.mp3'], ['Kitty’s Shop', 'TFP_Kitty_s_Shop_OST.mp3']];
-      const disc = el('div'); disc.className = 'disc';
-      const note = el('p', 'Pick a record.'); note.setAttribute('aria-live', 'polite');
+      // add more records here: ['Name', 'file.mp3', 'length']
+      const tracks = [['Main theme', 'tfp-ost.mp3?v=10', '3:21'], ['Lobby', 'tfp-lobby.mp3', '3:25'],
+        ['Rock mix', 'tfp-ost-rock.mp3', '4:05'], ['Kitty’s Shop', 'TFP_Kitty_s_Shop_OST.mp3', '3:45']];
+      const disc = el('div'); disc.className = 'gp-record';
+      const note = el('p', 'Pick a record'); note.className = 'gp-title'; note.setAttribute('aria-live', 'polite');
+      const bar = el('div'); bar.className = 'gp-bar';
+      const fill = el('div', '', bar);
+      const list = el('div'); list.className = 'gp-list';
       const player = new Audio(); player.loop = true; player.volume = .5;
+      player.ontimeupdate = () => { fill.style.width = (player.currentTime / player.duration * 100 || 0) + '%'; };
       const wasPlaying = !ost.paused;
       let current = null;
       const rest = () => {
-        player.pause(); disc.classList.remove('spin');
-        if (current) current.b.textContent = '▶ ' + current.name;
-        current = null;
+        player.pause(); disc.classList.remove('gp-on'); fill.style.width = '0';
+        current?.setAttribute('aria-pressed', 'false'); current = null;
       };
-      tracks.forEach(([name, file]) => {
-        const b = el('button', '▶ ' + name);
+      tracks.forEach(([name, file, length]) => {
+        const b = el('button', '', list); b.setAttribute('aria-pressed', 'false');
+        el('span', name, b); el('small', length, b);
         b.onclick = async () => {
-          if (current?.b === b) { rest(); note.textContent = 'Pick a record.'; return; }
+          if (current === b) { rest(); note.textContent = 'Pick a record'; return; }
           rest();
-          if (ost.muted) { note.textContent = 'Unmute the game first.'; return; }
-          ost.pause(); current = { b, name }; player.src = file;
+          if (ost.muted) { note.textContent = 'Unmute the game first'; return; }
+          ost.pause(); current = b; player.src = file;
           try {
             await player.play();
-            if (current?.b !== b) return;
-            b.textContent = '■ ' + name; disc.classList.add('spin'); note.textContent = 'Now spinning: ' + name;
+            if (current !== b) return;
+            b.setAttribute('aria-pressed', 'true'); disc.classList.add('gp-on'); note.textContent = name;
           } catch (e) {
             if (e.name === 'AbortError') return;
-            rest(); note.textContent = 'That record would not play. Check that ' + file.split('?')[0] + ' is in the game folder.';
+            rest(); note.textContent = 'Could not play ' + file.split('?')[0];
           }
         };
       });

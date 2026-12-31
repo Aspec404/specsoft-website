@@ -1,0 +1,69 @@
+/* Mimi's counter table, laid out like Akira's. Selectors undo the game's global dialog styles */
+dialog.mc{box-sizing:border-box;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;overflow:hidden;border:0;border-image:none;border-radius:0;background:#150d11;color:#fff;font-family:'Chakra Petch',sans-serif;text-align:center;--line:50dvh;--w:min(108px,22vw,16vh)}
+.mc[open]{display:block}
+.mc div{margin-top:0}
+.mc div.mc-scene{display:block;position:absolute;left:50%;translate:-50% 0;--sw:max(100vw,150dvh);width:var(--sw);aspect-ratio:1346/758;top:calc(var(--line) - var(--sw) * .563 * .79);background:url(tfp-hall.webp) center/cover}
+.mc-mimi{position:absolute;left:50%;bottom:21%;height:47%;translate:-50% 0}
+.mc-front{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mc header{position:absolute;z-index:2;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;padding:0;text-shadow:0 1px 4px #000}
+.mc div.mc-tv{display:block;position:absolute;z-index:1;left:4vw;top:calc(var(--line) - 170px);width:150px;padding:14px;white-space:pre;text-align:left;line-height:1.6;font:700 15px monospace;color:#7dffb0;background:#04130b;border:10px solid #5a3d2b;border-radius:16px;box-shadow:inset 0 0 18px #1f8f55,0 8px 16px #000a;text-shadow:0 0 6px #39ff88}
+.mc div.mc-talk{display:block;position:absolute;z-index:1;top:48px;left:50%;translate:-50% 0;width:min(440px,94vw)}
+.mc-talk b{display:grid;place-items:center;width:150px;aspect-ratio:390/74;padding-left:20px;background:url(tfp-ui-name.webp) center/100% 100%}
+.mc-talk p{display:grid;place-items:center;box-sizing:border-box;min-height:80px;margin:-4px 0 0;padding:14px 48px 18px 36px;background:url(tfp-ui-dialog.webp) center/100% 100%;text-shadow:0 1px 3px #000}
+.mc div.mc-table{display:flex;flex-wrap:nowrap;justify-content:center;gap:34px;position:absolute;z-index:1;left:0;right:0;top:calc(var(--line) + 9.5dvh - var(--w) * .73)}
+.mc div.mc-pile{display:block;position:relative;width:var(--w);height:calc(var(--w) * 1.46)}
+.mc div.mc-bottom{display:block;position:absolute;z-index:2;left:0;right:0;bottom:0}
+.mc div.mc-info{display:inline-block;padding:3px 12px;font-size:.85rem;background:#08060de6;border:1px solid #ff4f9a55;border-radius:99px}
+.mc div.mc-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px 0}
+.mc .mc-btn{min-height:34px;margin:0;padding:2px 6px;font:600 13px 'Chakra Petch',sans-serif;text-transform:uppercase;color:#fff;background:none;border-style:solid;border-width:0 18px;border-image:url(tfp-ui-bar.webp) 0 28 fill/0 18px;cursor:pointer}
+.mc .card{position:relative;top:0;flex:none;display:grid;grid-template:100%/100%;place-items:center;width:var(--w);height:calc(var(--w) * 1.46);min-height:0;margin:0;padding:0;border:3px solid #f4f0ff;border-image:none;translate:none;zoom:1;color:#fff;transform-origin:50% 100%}
+.mc .mc-hand .card+.card{margin-left:var(--overlap,0)}
+.mc .card span{display:grid;place-items:center;border-radius:6px;font-size:calc(var(--w) * .4)}
+.mc .card span.long,.mc .card.back span{font-size:calc(var(--w) * .17)}
+.mc .card b{font-size:calc(var(--w) * .14)}
+.mc .card.back:not(:disabled){cursor:pointer;box-shadow:0 0 16px #a855f7}
+/* wide screens: her speech box sits beside her, like Akira's */
+@media (min-width:900px){.mc div.mc-talk{left:calc(50% + 190px);translate:none;top:calc(var(--line) - 240px);width:min(360px,50vw - 200px)}}
+@media (max-width:700px){.mc div.mc-tv{left:8px;top:150px;width:auto;padding:6px 10px;font-size:11px;border-width:5px}}
+@media (max-height:500px){dialog.mc{--line:35dvh;--w:min(48px,13vh)}.mc div.mc-talk{top:40px;left:auto;right:8px;translate:none;width:300px}.mc-talk b{display:none}.mc-talk p{min-height:56px;font-size:.8rem}.mc div.mc-tv{left:8px;top:44px;padding:4px 8px;font-size:11px;border-width:4px}.mc div.mc-info{font-size:.7rem}}
+.mc .card.back span{position:relative;z-index:1;color:#fff;visibility:visible;opacity:1}
+@media (max-height:500px){.mc div.mc-table{padding-bottom:4px}}
+/* lying flat on the counter, like Akira's */
+.mc .mc-table .card{transform:perspective(600px) rotateX(55deg) rotateZ(var(--spin,0deg));transform-origin:50% 50%}
+.mc .mc-pile .card{position:absolute;inset:0;box-shadow:0 3px 0 #bdb6cc,0 7px 8px #000a}
+.mc .mc-table .card.back{--spin:-4deg;box-shadow:0 3px 0 #d9d2e9,0 6px 0 #4c1d95,0 9px 0 #d9d2e9,0 16px 14px #000c}
+@media (max-height:500px){.mc div.mc-table{top:calc(var(--line) + 6dvh - var(--w) * .73)}}
+.mc div.mc-info{margin-right:8px;vertical-align:middle}
+.mc div.mc-row{display:inline-flex;vertical-align:middle}
+.mc .mc-real{visibility:visible;pointer-events:none}
+/* counter top only: rows 79% to 94.5% of the room art, stretched to the bottom edge */
+.mc div.mc-counter{display:block;position:absolute;left:50%;translate:-50% 0;--sw:max(100vw,150dvh);width:var(--sw);top:calc(var(--line) - 1px);bottom:0;--ch:calc(100dvh - var(--line) + 1px);background:url(tfp-hall.webp) no-repeat 0 calc(var(--ch) * -5.097)/100% calc(var(--ch) * 6.452)}
+.mc div.mc-table{top:calc(64dvh - var(--w) * .73)}
+@media (max-height:500px){.mc div.mc-table{top:calc(50dvh - var(--w) * .73)}}
+/* ---------- your hand: same size, height, lift and glow as Akira's ---------- */
+/* one row of controls above the cards */
+.mc div.mc-hand{display:flex;flex-wrap:nowrap;justify-content:center;gap:0;position:relative;z-index:1;margin:0;padding:12px 8px 24px;pointer-events:none;touch-action:manipulation}
+.mc .mc-hand .card{width:calc(78px * var(--k,1));height:calc(114px * var(--k,1));pointer-events:auto;cursor:pointer;filter:brightness(1)}
+.mc .mc-hand .card span{font-size:calc(2rem * var(--k,1))}
+.mc .mc-hand .card span.long{font-size:calc(.8rem * var(--k,1))}
+.mc .mc-hand .card span::before{font-size:calc(3.2rem * var(--k,1))}
+.mc .mc-hand .card b{font-size:calc(.75rem * var(--k,1))}
+.mc .mc-hand .card.off{filter:brightness(.55)}
+.mc .mc-hand .card:not(.off){--up:-8px;box-shadow:0 10px 18px -4px var(--a),0 0 16px var(--a),0 0 0 1px var(--a)}
+@media (hover:hover){.mc .mc-hand .card:not(.off):hover,.mc .mc-hand .card:hover{--up:-30px;z-index:2}}
+.mc .mc-hand .card.picked{--up:-34px;z-index:2;box-shadow:0 0 0 2px #fff,0 0 18px #c084fc}
+.mc .mc-hand .card.facedown{background:#12081f;border-color:var(--neon)}
+.mc .mc-hand .card.facedown>*{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){
+  .mc .mc-hand .card{transition:transform .2s cubic-bezier(.3,1.6,.5,1),rotate .3s,translate .35s cubic-bezier(.3,1.2,.5,1),scale .18s}
+  .mc .mc-hand .card:not(.off) span::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,#0000 38%,#fff8 50%,#0000 62%) 150% 0/300% 100% no-repeat;animation:sheen 2.8s ease-in-out infinite}
+}
+/* palms sit behind the cards */
+.mc .mc-glove{position:absolute;z-index:0;max-width:none;pointer-events:none;filter:drop-shadow(0 8px 10px #000b) drop-shadow(0 0 8px #a855f777);transition:left .25s,top .25s,opacity .25s}
+.mc .away .mc-glove:last-of-type{opacity:0}
+/* cards in the air */
+.mc .card.mc-air{position:fixed;z-index:4;pointer-events:none;translate:none}
+.mc .glove{z-index:5}
+@media (max-width:600px) and (orientation:portrait){.mc div.mc-hand{padding:12px 8px 26px}}
+@media (max-height:500px){.mc div.mc-hand{padding:10px 8px 8px}}
+@media (min-height:501px){.mc div.mc-table{top:calc(62dvh - var(--w) * .73)}}
