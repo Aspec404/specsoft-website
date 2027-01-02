@@ -236,10 +236,9 @@
     const cover = document.createElement('div');
     cover.id = 'ti-cover';
     cover.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#000;display:grid;place-items:center';
-    cover.innerHTML = `<video playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s"></video>
-      <button type="button" disabled style="position:relative;font:700 1.1rem 'Chakra Petch',sans-serif;color:#fff;background:#000;border:1px solid #c8a8ff;border-radius:8px;padding:14px 28px;cursor:pointer">Loading...</button>`;
+    cover.innerHTML = `<video playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s"></video>`;
     document.body.appendChild(cover);
-    const clip = cover.querySelector('video'), go = cover.querySelector('button');
+    const clip = cover.querySelector('video');
     let done = false, guard;
 
     const finish = () => {
@@ -247,7 +246,6 @@
       done = true;
       clearTimeout(guard);
       hideCursor(true);
-      go.remove();
       clip.style.opacity = 0; // fade to black
       setTimeout(() => {
         clip.remove();
@@ -259,22 +257,27 @@
       }, 4000); // 1s fade + 3s black
     };
     const watch = ms => { clearTimeout(guard); guard = setTimeout(finish, ms); };
-    const ready = () => {
-      if (!go.disabled) return;
-      go.disabled = false;
-      go.textContent = 'Click to start';
-      go.focus();
-    };
-
-    go.onclick = () => {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-      go.style.display = 'none';
-      hideCursor(true);
+    // plays by itself: with sound if the browser allows it, silently if not
+    let started = false;
+    const play = () => {
+      if (started || done) return;
+      started = true;
       clip.style.opacity = 1;
       watch(8000);
-      clip.play().catch(finish);
+      clip.play().catch(() => { clip.muted = true; clip.play().catch(finish); });
     };
-    clip.oncanplaythrough = ready;
+    // any tap or key turns the sound on and goes fullscreen, no button needed
+    const unmute = () => {
+      if (done) return;
+      clip.muted = false;
+      if (clip.paused && started) clip.play().catch(() => {});
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    };
+    cover.addEventListener('pointerdown', unmute);
+    addEventListener('keydown', unmute, { once: true });
+    hideCursor(true);
+    watch(20000); // covers a very slow download
+    clip.oncanplaythrough = play;
     clip.ontimeupdate = () => { if (done) return; watch(8000); if (clip.currentTime >= 10) finish(); };
     clip.onended = finish;
     clip.onerror = () => { console.warn('TFP intro video failed to load', clip.error); finish(); };
@@ -284,7 +287,7 @@
     fetch(FILE).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
       .then(blob => { clip.src = URL.createObjectURL(new Blob([blob], { type: 'video/mp4' })); })
       .catch(() => { clip.src = FILE; })
-      .finally(() => setTimeout(() => { if (!done) ready(); }, 5000));
+      .finally(() => setTimeout(play, 5000));
   }
 
   function start() {
