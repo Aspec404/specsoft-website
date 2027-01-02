@@ -221,21 +221,33 @@
     setTimeout(() => a.close(), 1800);
   }
 
+  // hides the mouse, including a game-drawn cursor, while the intro is up
+  const hideCursor = on => document.documentElement.classList.toggle('ti-nocursor', on);
+  function cursorRule() {
+    const st = document.createElement('style');
+    st.textContent = `html.ti-nocursor,html.ti-nocursor *{cursor:none!important}
+      html.ti-nocursor body>:not(#tfp-intro):not(#ti-cover),html.ti-nocursor>:not(head):not(body){visibility:hidden!important}`;
+    document.head.appendChild(st);
+  }
+
   // SPECSOFT video first, then 3s of black, then the loading screen fades in
   function video() {
+    cursorRule();
     const cover = document.createElement('div');
-    cover.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#000;display:grid;place-items:center;cursor:pointer';
-    cover.innerHTML = `<video src="specsoft-intro-for-tfp.mp4" playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity 1s"></video>
-      <button type="button" style="position:relative;display:none;font:700 1.1rem 'Chakra Petch',sans-serif;color:#fff;background:#000c;border:1px solid #c8a8ff;border-radius:8px;padding:14px 28px;cursor:pointer">Tap to start</button>`;
+    cover.id = 'ti-cover';
+    cover.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#000;display:grid;place-items:center';
+    cover.innerHTML = `<video playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s"></video>
+      <button type="button" disabled style="position:relative;font:700 1.1rem 'Chakra Petch',sans-serif;color:#fff;background:#000;border:1px solid #c8a8ff;border-radius:8px;padding:14px 28px;cursor:pointer">Loading...</button>`;
     document.body.appendChild(cover);
-    const clip = cover.querySelector('video'), tap = cover.querySelector('button');
+    const clip = cover.querySelector('video'), go = cover.querySelector('button');
     let done = false, guard;
 
     const finish = () => {
       if (done) return;
       done = true;
       clearTimeout(guard);
-      tap.style.display = 'none';
+      hideCursor(true);
+      go.remove();
       clip.style.opacity = 0; // fade to black
       setTimeout(() => {
         clip.remove();
@@ -246,18 +258,33 @@
         setTimeout(() => cover.remove(), 1200);
       }, 4000); // 1s fade + 3s black
     };
-    // if the video stalls, move on anyway
-    const watch = () => { clearTimeout(guard); guard = setTimeout(finish, 6000); };
-    const play = () => clip.play().then(() => { tap.style.display = 'none'; watch(); }, e => {
-      // browsers block sound until the person taps once
-      if (e.name === 'NotAllowedError') tap.style.display = 'block'; else finish();
-    });
+    const watch = ms => { clearTimeout(guard); guard = setTimeout(finish, ms); };
+    const ready = () => {
+      if (!go.disabled) return;
+      go.disabled = false;
+      go.textContent = 'Click to start';
+      go.focus();
+    };
 
-    clip.ontimeupdate = () => { watch(); if (clip.currentTime >= 10) finish(); };
-    clip.onended = clip.onerror = finish;
-    cover.onclick = () => { if (!done && clip.paused) play(); };
-    watch();
-    play().then(() => { if (clip.paused && !done) clearTimeout(guard); }); // wait for the tap
+    go.onclick = () => {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+      go.style.display = 'none';
+      hideCursor(true);
+      clip.style.opacity = 1;
+      watch(8000);
+      clip.play().catch(finish);
+    };
+    clip.oncanplaythrough = ready;
+    clip.ontimeupdate = () => { if (done) return; watch(8000); if (clip.currentTime >= 10) finish(); };
+    clip.onended = finish;
+    clip.onerror = () => { console.warn('TFP intro video failed to load', clip.error); finish(); };
+
+    // download the whole video before offering to play it, so it can't stall halfway
+    const FILE = 'specsoft-intro-hd.mp4';
+    fetch(FILE).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then(blob => { clip.src = URL.createObjectURL(new Blob([blob], { type: 'video/mp4' })); })
+      .catch(() => { clip.src = FILE; })
+      .finally(() => setTimeout(() => { if (!done) ready(); }, 5000));
   }
 
   function start() {
@@ -334,6 +361,7 @@
       ready = false;
       try { sessionStorage.setItem(SEEN, '1'); } catch {}
       clearInterval(tipTimer);
+      hideCursor(false);
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.classList.add('ti-out');
         return setTimeout(() => el.remove(), 600);
