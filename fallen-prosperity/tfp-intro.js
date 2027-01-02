@@ -241,12 +241,13 @@
     const clip = cover.querySelector('video');
     let done = false, guard;
 
-    const finish = () => {
+    const finish = skipped => {
       if (done) return;
       done = true;
       clearTimeout(guard);
       hideCursor(true);
       clip.style.opacity = 0; // fade to black
+      if (skipped === true) clip.pause();
       setTimeout(() => {
         clip.remove();
         start(); // builds the loading screen underneath the black
@@ -254,7 +255,7 @@
         cover.style.opacity = 0;
         cover.style.pointerEvents = 'none';
         setTimeout(() => cover.remove(), 1200);
-      }, 4000); // 1s fade + 3s black
+      }, skipped === true ? 1200 : 4000); // normally 1s fade + 3s black
     };
     const watch = ms => { clearTimeout(guard); guard = setTimeout(finish, ms); };
     // plays by itself: with sound if the browser allows it, silently if not
@@ -273,7 +274,11 @@
       if (clip.paused && started) clip.play().catch(() => {});
       document.documentElement.requestFullscreen?.().catch(() => {});
     };
-    cover.addEventListener('pointerdown', unmute);
+    // click skips; if the browser forced silence, the first click turns sound on instead
+    cover.addEventListener('click', () => {
+      if (clip.muted) unmute();
+      else finish(true);
+    });
     addEventListener('keydown', unmute, { once: true });
     hideCursor(true);
     watch(20000); // covers a very slow download
